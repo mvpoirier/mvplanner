@@ -30,6 +30,7 @@ import { SyncStatusChip } from './components/SyncStatusChip';
 import type { SearchHit } from './engine/search';
 import { useLocalFileSync } from './hooks/useLocalFileSync';
 import { useDesktopApp } from './hooks/useDesktopApp';
+import { captureSpread } from './components/PageTurn';
 import type { PhoneLayout } from './components/SidePanel';
 import type { PlannerWorkspace } from './types/planner';
 
@@ -206,6 +207,7 @@ export default function App() {
       const clamped = Math.min(Math.max(0, targetIdx), schedule.weeks.length - 1);
       if (clamped === safeWeekIdx) return;
       if (activeEdit) finishEditingCell();
+      captureSpread();
       setFlipDir(clamped > safeWeekIdx ? 'next' : 'prev');
       setFlipKey((k) => k + 1);
       setWeekIndex(clamped);

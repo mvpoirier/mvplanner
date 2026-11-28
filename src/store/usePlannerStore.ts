@@ -17,6 +17,8 @@ import {
   type WeeklyNoteItem,
   type NotesDisplay,
   DEFAULT_NOTES_DISPLAY,
+  type TitleLook,
+  DEFAULT_TITLE_LOOK,
 } from '../types/planner';
 import { createInitialWorkspace } from '../presets/demoBinder';
 import { smartBumpForward, type BumpScope } from '../engine/smartBumpEngine';
@@ -74,6 +76,7 @@ interface PlannerState {
   setPaperSize: (size: PaperSize) => void;
   setBinding: (binding: BindingStyle) => void;
   setNotesDisplay: (patch: Partial<NotesDisplay>) => void;
+  setTitleLook: (patch: Partial<TitleLook>) => void;
   showToast: (msg: string) => void;
 
   // Cell & note editing
@@ -273,6 +276,17 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
     schedulePersist(next, get().lockPassphrase);
   },
 
+  setTitleLook: (patch) => {
+    const ws = get().workspace;
+    const current = ws.uiPreferences.titleLook ?? DEFAULT_TITLE_LOOK;
+    const next: PlannerWorkspace = {
+      ...ws,
+      uiPreferences: { ...ws.uiPreferences, titleLook: { ...current, ...patch } },
+      updatedAt: new Date().toISOString(),
+    };
+    set({ workspace: next, dirtyRevision: get().dirtyRevision + 1 });
+    schedulePersist(next, get().lockPassphrase);
+  },
   setNotesDisplay: (patch) => {
     const ws = get().workspace;
     const current = ws.uiPreferences.notesDisplay ?? DEFAULT_NOTES_DISPLAY;

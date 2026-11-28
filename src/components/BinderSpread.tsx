@@ -3,9 +3,10 @@
 
 import React from 'react';
 import type { AcademicYearBinder, BinderCoverTheme } from '../types/planner';
-import { locateToday, formatWeekHeading, type ResolvedSchedule, type ResolvedWeek } from '../engine/cycleEngine';
+import { locateToday, formatWeekHeading, formatWeekCompact, type ResolvedSchedule, type ResolvedWeek } from '../engine/cycleEngine';
 import { usePlannerStore, type SelectedCell } from '../store/usePlannerStore';
 import { BinderTitle } from './BinderTitle';
+import { PageTurn } from './PageTurn';
 import { TimetableTable, WeeklyNotesPanel } from './TimetableTable';
 import { monthLabel } from '../engine/dateUtils';
 
@@ -145,13 +146,8 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
           ))
         )}
 
-        {/* 3D Page Flip Leaf */}
-        {flipDir && (
-          <div
-            key={flipKey}
-            className={`flip-leaf ${flipDir === 'next' ? 'flip-next' : 'flip-prev'}`}
-          />
-        )}
+        {/* Page turn: a bending sheet with the old page on the front, the new one on the back */}
+        <PageTurn dir={flipDir} turnKey={flipKey} />
 
         {/* Left Page (Verso): Mon–Wed */}
         <section className="paper-sheet paper-left">
@@ -167,10 +163,13 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
           />
           {canPrev && <div className="corner-hint corner-hint-prev">‹ Prev Week</div>}
 
-          <div className="page-meta-bar">
-            <span className="flex items-center gap-2.5 min-w-0">
-              <span className="font-bold text-slate-800 tracking-tight whitespace-nowrap">
-                {formatWeekHeading(week)}
+          <div className="page-meta-bar page-meta-bar-left">
+            <span className="flex items-center gap-2 flex-none">
+              <span
+                className="font-bold text-slate-800 tracking-tight whitespace-nowrap"
+                title={formatWeekHeading(week)}
+              >
+                {formatWeekCompact(week)}
               </span>
               {progressPct !== null && (
                 <span
@@ -186,9 +185,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
               )}
               {binder.archived && <span className="text-[10px] text-slate-500">Archived · Read-Only</span>}
             </span>
-            <span className="flex-1 flex justify-center min-w-0 pl-3">
-              <BinderTitle title={binder.title} readOnly={binder.archived} isDemo={!!binder.demoWeek} />
-            </span>
+            <BinderTitle title={binder.title} readOnly={binder.archived} isDemo={!!binder.demoWeek} />
           </div>
           {showDemoCard && (
             <div className="demo-week-card" role="note">

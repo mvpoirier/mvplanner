@@ -99,6 +99,31 @@ export const NotesHeading: React.FC = () => {
             </div>
           )}
           {mode('list', 'Bulleted list', 'Plain list, no sticky notes')}
+          <div className="border-t border-slate-200 pt-2 mt-1">
+            <div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Tilt</div>
+            <div
+              className={`flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 ${display.mode === 'list' ? 'opacity-50' : ''}`}
+              role="radiogroup"
+              aria-label="Note tilt"
+            >
+              {(['tilted', 'straight'] as const).map((t) => {
+                const on = (display.tilt ?? 'tilted') === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    disabled={display.mode === 'list'}
+                    onClick={() => setNotesDisplay({ tilt: t })}
+                    className={`flex-1 rounded-md px-2 py-1 text-[11.5px] font-semibold cursor-pointer disabled:cursor-default ${on ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+                  >
+                    {t === 'tilted' ? 'Tilted' : 'Straight'}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -321,42 +321,104 @@ body {
 .binding-notebook .paper-left { padding-right: 26px; border-radius: 6px 0 0 6px; }
 .binding-notebook .paper-right { padding-left: 26px; border-radius: 0 6px 6px 0; }
 
-.flip-leaf {
+/* ---- Page turn (see PageTurn.tsx) ---- */
+.page-turn-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 29; /* above everything on the pages, below the rings and stitching (30) */
+  pointer-events: none;
+  perspective: 2600px;
+  perspective-origin: 50% 40%;
+  visibility: hidden;
+  --turn: 0.7s;
+  --turn-ease: cubic-bezier(0.42, 0.06, 0.28, 1);
+}
+.page-turn-layer.turning { visibility: visible; }
+.turn-fill { position: absolute; inset: 0; overflow: hidden; }
+.turn-under { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
+.turn-next .turn-under { left: 0; }
+.turn-prev .turn-under { right: 0; }
+.turn-cast {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 50%;
-  z-index: 28;
-  pointer-events: none;
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  background: linear-gradient(90deg, #f2f1ec 0%, #fcfcfa 45%, #edece6 100%);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
   opacity: 0;
 }
-
-.flip-leaf.flip-next {
-  right: 0;
+.turn-next .turn-cast {
+  left: 50%;
   transform-origin: left center;
-  animation: pageFlipNext 0.46s cubic-bezier(0.35, 0.05, 0.25, 1) forwards;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0) 75%);
 }
-
-.flip-leaf.flip-prev {
-  left: 0;
+.turn-prev .turn-cast {
+  right: 50%;
   transform-origin: right center;
-  animation: pageFlipPrev 0.46s cubic-bezier(0.35, 0.05, 0.25, 1) forwards;
+  background: linear-gradient(270deg, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0) 75%);
 }
+.turning .turn-cast { animation: turnCast var(--turn) var(--turn-ease) forwards; }
 
-@keyframes pageFlipNext {
-  0% { opacity: 0.96; transform: rotateY(0deg); }
-  50% { opacity: 1; transform: rotateY(-90deg); }
-  100% { opacity: 0; transform: rotateY(-178deg); }
+.turn-leaf,
+.turn-seg {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: var(--seg-w);
+  transform-style: preserve-3d;
 }
+.turn-next .turn-leaf { left: 50%; transform-origin: left center; }
+.turn-prev .turn-leaf { right: 50%; transform-origin: right center; }
+.turn-next .turn-seg-1, .turn-next .turn-seg-2 { left: 100%; transform-origin: left center; }
+.turn-prev .turn-seg-1, .turn-prev .turn-seg-2 { right: 100%; transform-origin: right center; }
+.turn-leaf > .turn-seg-0 { left: 0; right: auto; }
+.turn-prev .turn-leaf > .turn-seg-0 { right: 0; left: auto; }
 
-@keyframes pageFlipPrev {
-  0% { opacity: 0.96; transform: rotateY(0deg); }
-  50% { opacity: 1; transform: rotateY(90deg); }
-  100% { opacity: 0; transform: rotateY(178deg); }
+.turn-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: #f9f9f6;
+}
+.turn-back { transform: rotateY(180deg); }
+.turn-shade-front, .turn-shade-back { position: absolute; inset: 0; opacity: 0; }
+.turn-next .turn-shade-front { background: linear-gradient(90deg, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.24)); }
+.turn-prev .turn-shade-front { background: linear-gradient(270deg, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.24)); }
+.turn-next .turn-shade-back { background: linear-gradient(270deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.5) 45%, rgba(0, 0, 0, 0.16)); }
+.turn-prev .turn-shade-back { background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.5) 45%, rgba(0, 0, 0, 0.16)); }
+
+.turning.turn-next .turn-leaf { animation: turnLeafNext var(--turn) var(--turn-ease) forwards; }
+.turning.turn-prev .turn-leaf { animation: turnLeafPrev var(--turn) var(--turn-ease) forwards; }
+.turning.turn-next .turn-seg-1 { animation: turnBendNext1 var(--turn) var(--turn-ease) forwards; }
+.turning.turn-next .turn-seg-2 { animation: turnBendNext2 var(--turn) var(--turn-ease) forwards; }
+.turning.turn-prev .turn-seg-1 { animation: turnBendPrev1 var(--turn) var(--turn-ease) forwards; }
+.turning.turn-prev .turn-seg-2 { animation: turnBendPrev2 var(--turn) var(--turn-ease) forwards; }
+.turning .turn-shade-front { animation: turnShadeFront var(--turn) var(--turn-ease) forwards; }
+.turning .turn-shade-back { animation: turnShadeBack var(--turn) var(--turn-ease) forwards; }
+
+@keyframes turnLeafNext { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
+@keyframes turnLeafPrev { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
+@keyframes turnBendNext1 {
+  0% { transform: rotateY(0deg); } 25% { transform: rotateY(-22deg); } 55% { transform: rotateY(-14deg); }
+  82% { transform: rotateY(7deg); } 100% { transform: rotateY(0deg); }
+}
+@keyframes turnBendNext2 {
+  0% { transform: rotateY(0deg); } 25% { transform: rotateY(-30deg); } 55% { transform: rotateY(-20deg); }
+  82% { transform: rotateY(10deg); } 100% { transform: rotateY(0deg); }
+}
+@keyframes turnBendPrev1 {
+  0% { transform: rotateY(0deg); } 25% { transform: rotateY(22deg); } 55% { transform: rotateY(14deg); }
+  82% { transform: rotateY(-7deg); } 100% { transform: rotateY(0deg); }
+}
+@keyframes turnBendPrev2 {
+  0% { transform: rotateY(0deg); } 25% { transform: rotateY(30deg); } 55% { transform: rotateY(20deg); }
+  82% { transform: rotateY(-10deg); } 100% { transform: rotateY(0deg); }
+}
+@keyframes turnShadeFront { 0% { opacity: 0; } 40% { opacity: 1; } 55%, 100% { opacity: 1; } }
+@keyframes turnShadeBack { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes turnCast {
+  0% { opacity: 0; transform: scaleX(1); } 25% { opacity: 1; transform: scaleX(0.9); }
+  60% { opacity: 0.5; transform: scaleX(0.35); } 100% { opacity: 0; transform: scaleX(0); }
 }
 
 /* Flex-height table wrapper & Right-page CSS Grid (ZERO rowspan misalignment!) */
@@ -955,33 +1017,118 @@ body {
 }
 .page-meta-bar-right > span:first-child { padding-right: 2px; }
 
-/* Timetable title: label-maker tape in the cover colour */
-.title-tape {
-  --tape: #1d3f7a;
-  display: inline-block;
-  max-width: 100%;
-  padding: 2px 11px 3px;
-  border: none;
-  border-radius: 2px;
-  background: var(--tape);
-  box-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
-  color: #f1f5f9;
-  font: 700 11.5px/1.35 "SF Mono", ui-monospace, Menlo, Consolas, monospace;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.18);
-  transform: rotate(-1.2deg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: text;
+/* Timetable title at the top of the left page (see BinderTitle.tsx) */
+.page-meta-bar { height: 30px; }
+.page-meta-bar-left { gap: 12px; }
+.binder-title {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  container-type: inline-size;
 }
-.title-tape-input { outline: 2px solid #93c5fd; text-transform: none; letter-spacing: 0.04em; }
-.cover-nist-blue .title-tape { --tape: #1d3f7a; }
-.cover-charcoal .title-tape { --tape: #2b3039; }
-.cover-forest .title-tape { --tape: #1c4a3a; }
-.cover-burgundy .title-tape { --tape: #5f1a2b; }
-.cover-linen .title-tape { --tape: #7f6f59; }
+.binder-title-btn {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: none;
+  line-height: 1.1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.binder-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.title-look-banner .binder-title-btn,
+.title-look-emboss .binder-title-btn,
+.title-look-plain .binder-title-btn { flex: 1; height: 100%; padding: 0 14px; border-radius: 9px; }
+.title-look-banner .binder-title-btn {
+  box-shadow: 0 3px 7px rgba(15, 23, 42, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.title-look-emboss .binder-title-btn {
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.18), inset 0 -1px 0 rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.title-look-plain .binder-title-btn { background: transparent; padding: 0 4px; }
+.title-look-tape .binder-title-btn {
+  max-width: 100%;
+  padding: 3px 12px 4px;
+  border-radius: 2px;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+}
+.binder-title-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+
+.title-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 330px;
+  z-index: 60;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  color: #334155;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.title-menu-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  margin-top: 4px;
+}
+.title-menu-input {
+  height: 32px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  outline-color: #93c5fd;
+}
+.title-menu-chip {
+  height: 28px;
+  min-width: 32px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.title-menu-chip.on { background: #1d3f7a; border-color: #1d3f7a; color: #fff; }
+.title-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #cbd5e1;
+  cursor: pointer;
+}
+.title-swatch.on { box-shadow: 0 0 0 2px #1d4ed8; }
+
+/* Sticky notes: Straight option */
+.sticky-note { transition: transform 0.3s ease; }
+.notes-straight .sticky-note::before { transform: none; }
+
 .title-demo-tag {
   font: 700 8.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
   letter-spacing: 0.08em;
@@ -1179,3 +1326,6 @@ body {
 .font-handwritten .note-list-item, .font-handwritten .note-list-add {
   font-family: "Comic Sans MS", "Bradley Hand", "Segoe Print", cursive, sans-serif;
 }
+
+/* While a page turns, overlays on the real pages stay hidden under the sheet */
+.spread-wrapper:has(> .page-turn-layer.turning) > .paper-sheet .demo-week-card { visibility: hidden; }

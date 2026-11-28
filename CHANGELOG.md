@@ -10,6 +10,15 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.6.0] — 2026-11-29
+### Added
+- **Realistic page turn**: the sheet bends as it lifts, shades as it tilts and casts a shadow on the page below, with this week on its front and next week on its back. It turns around the rings (2- or 3-ring) or the notebook seam. Skipped when the system's Reduce Motion is on.
+- **Notes tilt**: click the Notes heading → Tilt → **Tilted** (default) or **Straight**.
+- **Title menu** (click the timetable name): rename, and choose **Style** (Label tape, Rounded banner, Plain text, Embossed), **Colour** (match the cover, a cover colour, butter yellow or any colour), **Font** (Sans, Round, Serif, Hand, Type), **Size** (S, M, L, Fit) and **Format** (bold, all caps, left or centre). Text switches dark or light to stay readable.
+### Changed
+- The title now fills the band at the top of the left page (Rounded banner is the new default).
+- The week is shown as **Week 14/38** in the top-left corner.
+
 ## [1.5.0] — 2026-11-28
 ### Added
 - **Binding** choice in ☰ → Binding: **Notebook** (stitched seam, no rings), **2-ring** (default) or **3-ring**.
