@@ -430,7 +430,7 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) =>
     isList
       ? {}
       : {
-          transform: `rotate(${TILT[i % TILT.length]})`,
+          transform: notesDisplay.tilt === 'straight' ? 'none' : `rotate(${TILT[i % TILT.length]})`,
           background:
             notesDisplay.mode === 'palette'
               ? notesDisplay.palette[i % notesDisplay.palette.length]
@@ -455,7 +455,7 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) =>
   );
 
   return (
-    <div className="notes-panel">
+    <div className={`notes-panel ${notesDisplay.tilt === 'straight' ? 'notes-straight' : ''}`}>
       <NotesHeading />
       <div className="notes-panel-body">
         {notes.map((n, i) => {

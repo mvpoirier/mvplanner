@@ -213,6 +213,14 @@ export function formatWeekHeading(week: ResolvedWeek): string {
   return `Non-Teaching Week · ${week.nonTeachingLabel ?? 'Break'}`;
 }
 
+/** Compact form for the binder's top-left corner: "Week 14/38". */
+export function formatWeekCompact(week: ResolvedWeek): string {
+  if (week.isTeachingWeek && week.teachingWeekNumber !== null) {
+    return `Week ${week.teachingWeekNumber}/${week.teachingWeekNumber + week.teachingWeeksRemaining}`;
+  }
+  return week.nonTeachingLabel ?? 'Break';
+}
+
 export function formatWeekShortLabel(week: ResolvedWeek): string {
   if (week.isTeachingWeek && week.teachingWeekNumber !== null) {
     return `Week ${week.teachingWeekNumber} of ${week.teachingWeekNumber + week.teachingWeeksRemaining} · ${week.dateRange}`;

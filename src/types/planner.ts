@@ -94,11 +94,36 @@ export interface NotesDisplay {
   mode: NotesDisplayMode;
   color: string; // single colour
   palette: string[]; // up to 4, cycled
+  /** Sticky notes sit at a slight angle (default) or square to the page. */
+  tilt?: 'tilted' | 'straight';
 }
 export const DEFAULT_NOTES_DISPLAY: NotesDisplay = {
   mode: 'single',
   color: '#fff59d',
   palette: ['#fff59d', '#f8c9dc', '#cdeccd', '#d3e5fb'],
+};
+
+/** How the timetable's name looks at the top of the left page. */
+export type TitleLookStyle = 'tape' | 'banner' | 'plain' | 'emboss';
+export type TitleFont = 'sans' | 'rounded' | 'serif' | 'hand' | 'type';
+export interface TitleLook {
+  style: TitleLookStyle;
+  /** 'cover' follows the cover colour; otherwise a hex colour. */
+  color: string;
+  font: TitleFont;
+  size: 'S' | 'M' | 'L' | 'fit';
+  bold: boolean;
+  caps: boolean;
+  align: 'left' | 'center';
+}
+export const DEFAULT_TITLE_LOOK: TitleLook = {
+  style: 'banner',
+  color: 'cover',
+  font: 'sans',
+  size: 'fit',
+  bold: true,
+  caps: true,
+  align: 'center',
 };
 
 export interface WeeklyNoteItem {
@@ -149,6 +174,8 @@ export interface PlannerWorkspace {
     notesDisplay?: NotesDisplay;
     /** Missing = 'ring2' (the original look). */
     binding?: BindingStyle;
+    /** Missing = DEFAULT_TITLE_LOOK. */
+    titleLook?: TitleLook;
   };
   /** @deprecated Google Drive sync was removed; kept so older saved workspaces still load. */
   googleSync?: {
