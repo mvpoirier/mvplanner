@@ -23,6 +23,7 @@ import type {
   NoteFontMode,
   ViewMode,
 } from '../types/planner';
+import { drawAppIcon } from '../platform/appIcon';
 import { usePlannerStore } from '../store/usePlannerStore';
 
 const BINDINGS: { id: BindingStyle; label: string; title: string }[] = [
@@ -74,6 +75,8 @@ interface SidePanelProps {
   onPhoneLayout: (l: PhoneLayout) => void;
   onOpenSetup: () => void;
   onOpenCalendarImport: () => void;
+  /** Class view, Saved versions, Clear lessons. */
+  onOpenTool: (tool: 'class' | 'versions' | 'clear') => void;
   onOpenExport: () => void;
   fileSyncStatus: FileSyncStatus;
   fileSyncName: string | null;
@@ -117,7 +120,17 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   onOpenFileSync,
   desktopApp,
   onOpenReminders,
+  onOpenTool,
 }) => {
+  const titleLook = usePlannerStore((s) => s.workspace.uiPreferences.titleLook);
+  const panelIcon = React.useMemo(() => {
+    try {
+      return drawAppIcon(64);
+    } catch {
+      return '';
+    }
+  }, []);
+  const setTitleLook = usePlannerStore((s) => s.setTitleLook);
   const reminders = useReminderPrefs();
   const binding = usePlannerStore((s) => s.workspace.uiPreferences.binding ?? 'ring2');
   const setBinding = usePlannerStore((s) => s.setBinding);
@@ -187,9 +200,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-[#1b4487] text-white font-bold text-[11px] flex items-center justify-center">
-              MV
-            </div>
+            <img src={panelIcon} alt="" width={28} height={28} className="w-7 h-7" />
             <div>
               <div className="text-xs font-bold text-slate-900 leading-tight">MVPlanner</div>
               <div className="text-[10.5px] text-slate-500 leading-tight">
@@ -449,6 +460,36 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               <CalendarPlus className="w-3.5 h-3.5 text-slate-600" />
               Import School Calendar (.ics / .csv)
             </button>
+
+            {([
+              ['class', 'Class view…', 'Every lesson for one class, with unit progress', 'text-slate-800'],
+              ['versions', 'Saved versions…', 'Daily backups for the last 30 days', 'text-slate-800'],
+              ['clear', 'Clear lessons…', 'Clear lesson text for a week, month, term or dates', 'text-red-700'],
+            ] as const).map(([id, label, title, color]) => (
+              <button
+                key={id}
+                type="button"
+                title={title}
+                onClick={() => {
+                  onClose();
+                  onOpenTool(id);
+                }}
+                className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold cursor-pointer ${color}`}
+              >
+                {label}
+              </button>
+            ))}
+
+            <label className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 cursor-pointer">
+              Show title
+              <input
+                type="checkbox"
+                role="switch"
+                checked={!titleLook?.hidden}
+                onChange={(e) => setTitleLook({ hidden: !e.target.checked })}
+                className="accent-green-600 w-4 h-4"
+              />
+            </label>
 
             {desktopApp.installState === 'available' && (
               <button

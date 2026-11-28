@@ -24,65 +24,9 @@ function dueSoon(items: AgendaItem[], nowMin: number, p: ReminderPrefs): string 
 }
 import { todayISO } from '../engine/dateUtils';
 import { getDesktop, type DesktopApi } from '../platform/desktop';
+import { drawAppIcon } from '../platform/appIcon';
 
 export type NotifyAccess = 'granted' | 'prompt' | 'denied' | 'unsupported';
-
-/** 256 px app icon: navy binder cover, ruled white page, rings, a tilted sticky note, "MV" + orange "P". */
-function drawIcon(): string {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d')!;
-  const rr = (x: number, y: number, w: number, h: number, r: number) => {
-    g.beginPath();
-    g.roundRect(x, y, w, h, r);
-  };
-  const cover = g.createLinearGradient(0, 0, 256, 256);
-  cover.addColorStop(0, '#2457a7');
-  cover.addColorStop(1, '#15376f');
-  rr(16, 16, 224, 224, 50);
-  g.fillStyle = cover;
-  g.fill();
-  // page
-  rr(62, 40, 156, 176, 10);
-  g.fillStyle = '#f8f8f5';
-  g.fill();
-  // light grey ruled lines
-  g.strokeStyle = '#d5dae2';
-  g.lineWidth = 2;
-  for (let y = 66; y < 206; y += 14) {
-    g.beginPath();
-    g.moveTo(74, y);
-    g.lineTo(206, y);
-    g.stroke();
-  }
-  // rings
-  for (const y of [88, 168]) {
-    rr(40, y - 8, 46, 16, 8);
-    g.fillStyle = '#c7ced9';
-    g.fill();
-  }
-  // tilted sticky note
-  g.save();
-  g.translate(174, 172);
-  g.rotate(-0.16);
-  g.shadowColor = 'rgba(0,0,0,0.25)';
-  g.shadowBlur = 6;
-  g.shadowOffsetY = 3;
-  g.fillStyle = '#fde68a';
-  g.fillRect(-25, -24, 50, 48);
-  g.restore();
-  // MV + orange P
-  g.font = '800 52px -apple-system, system-ui, sans-serif';
-  g.textBaseline = 'alphabetic';
-  const mv = 'MV';
-  const total = g.measureText('MVP').width;
-  const x0 = 140 - total / 2;
-  g.fillStyle = '#1d3f7a';
-  g.fillText(mv, x0, 132);
-  g.fillStyle = '#c2410c';
-  g.fillText('P', x0 + g.measureText(mv).width, 132);
-  return c.toDataURL('image/png');
-}
 
 /** Menu bar item: a small binder, drawn black on transparent (macOS tints it to match the bar). */
 function drawTrayIcon(): string {
@@ -155,7 +99,7 @@ export function useDesktopApp(binder: AcademicYearBinder, schedule: ResolvedSche
       if (!alive || !d) return;
       setDesktop(d);
       setInstallState(await d.install.state().catch(() => 'unavailable' as const));
-      if (d.fs) d.app?.dock.setIcon(drawIcon()).catch(() => undefined);
+      if (d.fs) d.app?.dock.setIcon(drawAppIcon(256)).catch(() => undefined);
       await refreshAccess(d);
     });
     return () => {

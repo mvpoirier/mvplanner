@@ -1,9 +1,9 @@
 // Lesson editor toolbar, anchored above the lesson being edited:
-//   Ink ▾ · Style ▾ · List ▾ · Link · Unit ▾ | Bump ▾ · Done
+//   Ink ▾ · Style ▾ (incl. Link) · List ▾ · Extras ▾ (Unit, Bump) | ✓ Done · 🗑 Clear
 // Formatting is stored as light markup in the note text (see engine/richText.ts).
 
 import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, Link2, List, SkipForward } from 'lucide-react';
+import { Check, ChevronDown, Link2, List, Sparkles, Trash2 } from 'lucide-react';
 import { cellKey, type AcademicYearBinder, type InkTone } from '../types/planner';
 import { resolveSlot, type ResolvedSchedule, type ResolvedWeek } from '../engine/cycleEngine';
 import { usePlannerStore } from '../store/usePlannerStore';
@@ -35,7 +35,7 @@ const INKS: [InkTone, string, string][] = [
   ['red', 'Red', '#c02323'],
 ];
 
-type MenuId = 'ink' | 'style' | 'list' | 'link' | 'unit' | 'bump' | null;
+type MenuId = 'ink' | 'style' | 'list' | 'link' | 'extras' | 'clear' | null;
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const mod = isMac ? '⌘' : 'Ctrl+';
@@ -100,6 +100,26 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
     };
   }, [open]);
 
+  // ⌘K (link) and ⌘⌫ (clear) typed in the lesson open the matching menu
+  useEffect(() => {
+    const onLink = () => {
+      const ta = document.querySelector<HTMLTextAreaElement>('textarea.inline-cell-editor');
+      setLinkText(ta ? ta.value.slice(ta.selectionStart, ta.selectionEnd) : '');
+      setLinkUrl('');
+      setOpen('link');
+    };
+    const onClear = () => {
+      const ta = document.querySelector<HTMLTextAreaElement>('textarea.inline-cell-editor');
+      if (ta?.value.trim()) setOpen('clear');
+    };
+    window.addEventListener('mvp-editor-link', onLink);
+    window.addEventListener('mvp-editor-clear', onClear);
+    return () => {
+      window.removeEventListener('mvp-editor-link', onLink);
+      window.removeEventListener('mvp-editor-clear', onClear);
+    };
+  }, []);
+
   const day = schedule.daysByIso[target.date];
   const period = binder.periods.find((p) => p.id === target.periodId);
   if (!day || !period) return null;
@@ -128,6 +148,17 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
     }
   };
 
+  const openLink = () => {
+    const ta = document.querySelector<HTMLTextAreaElement>('textarea.inline-cell-editor');
+    setLinkText(ta ? ta.value.slice(ta.selectionStart, ta.selectionEnd) : '');
+    setLinkUrl('');
+    setOpen('link');
+  };
+  const clearLesson = () => {
+    editActiveTextarea(() => ({ value: '', selStart: 0, selEnd: 0 }), save);
+    setOpen(null);
+  };
+
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const top = target.rect.top > 56 ? target.rect.top - 46 : target.rect.bottom + 6;
   const left = Math.min(Math.max(12, target.rect.left - 20), Math.max(12, vw - 600));
@@ -151,7 +182,7 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
     >
       {/* Ink */}
       <span className="relative">
-        <button type="button" className={btn} onClick={() => toggle('ink')} aria-haspopup="menu">
+        <button type="button" className={btn} onClick={() => toggle('ink')} aria-haspopup="menu" title="Ink: pen colour (black, blue or red)">
           <span className="w-2.5 h-2.5 rounded-full" style={{ background: ink[2] }} />
           {ink[1]}
           {chev}
@@ -181,7 +212,7 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
 
       {/* Style */}
       <span className="relative">
-        <button type="button" className={btn} onClick={() => toggle('style')} aria-haspopup="menu">
+        <button type="button" className={btn} onClick={() => toggle('style')} aria-haspopup="menu" title={`Style: bold ${mod}B, italic ${mod}I, strikethrough ${mod}⇧X, highlight ${mod}⇧H, link ${mod}K`}>
           <b>B</b>
           <i className="-ml-0.5 font-serif">I</i>
           Style
@@ -203,66 +234,11 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
               Highlight<span className={kbd}>{mod}⇧H</span>
             </button>
             <div className="h-px bg-slate-100 my-1" />
-            <button
-              type="button"
-              className={item}
-              onClick={() => updateCellPlan(target.date, target.periodId, { circled: !plan?.circled })}
-            >
-              <span className="w-3.5 h-3.5 rounded-full border-[1.5px] border-slate-800 mx-px" />
-              Circle first line
-              {plan?.circled && <span className="ml-auto text-blue-700">✓</span>}
-            </button>
-            <button
-              type="button"
-              className={item}
-              onClick={() => updateCellPlan(target.date, target.periodId, { star: !plan?.star })}
-            >
-              <span className="w-4 text-center">★</span>Star this lesson
-              {plan?.star && <span className="ml-auto text-blue-700">✓</span>}
+            <button type="button" className={item} onClick={openLink}>
+              <Link2 className="w-3.5 h-3.5 mx-px" />Link…<span className={kbd}>{mod}K</span>
             </button>
           </div>
         )}
-      </span>
-
-      {/* Lists */}
-      <span className="relative">
-        <button type="button" className={btn} onClick={() => toggle('list')} aria-haspopup="menu">
-          <List className="w-3.5 h-3.5" />
-          List
-          {chev}
-        </button>
-        {open === 'list' && (
-          <div className={menu} role="menu">
-            <button type="button" className={item} onClick={() => list('bullet')}>
-              <span className="w-4 text-center">•</span>Bulleted list
-            </button>
-            <button type="button" className={item} onClick={() => list('number')}>
-              <span className="w-4 text-center text-[11px] font-bold">1.</span>Numbered list
-            </button>
-            <button type="button" className={`${item} text-slate-500`} onClick={() => list('none')}>
-              <span className="w-4" />
-              No list
-            </button>
-          </div>
-        )}
-      </span>
-
-      {/* Link */}
-      <span className="relative">
-        <button
-          type="button"
-          className={btn}
-          onClick={() => {
-            const ta = document.querySelector<HTMLTextAreaElement>('textarea.inline-cell-editor');
-            setLinkText(ta ? ta.value.slice(ta.selectionStart, ta.selectionEnd) : '');
-            setLinkUrl('');
-            toggle('link');
-          }}
-          aria-label="Add link"
-        >
-          <Link2 className="w-3.5 h-3.5" />
-          Link
-        </button>
         {open === 'link' && (
           <form
             className={`${menu} w-64 p-2.5 space-y-2`}
@@ -303,17 +279,48 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
         )}
       </span>
 
-      {/* Unit */}
+      {/* Lists */}
       <span className="relative">
-        <button type="button" className={btn} onClick={() => toggle('unit')} aria-haspopup="menu" disabled={!slot.courseId}>
-          <BookOpen className="w-3.5 h-3.5" />
-          {plan?.unit && binder.units?.[plan.unit.id]
-            ? `U${binder.units[plan.unit.id].number} L${plan.unit.lesson}`
-            : 'Unit'}
+        <button type="button" className={btn} onClick={() => toggle('list')} aria-haspopup="menu" title="List: bulleted or numbered">
+          <List className="w-3.5 h-3.5" />
+          List
           {chev}
         </button>
-        {open === 'unit' && (
-          <div className={`${menu} min-w-[230px]`} role="menu">
+        {open === 'list' && (
+          <div className={menu} role="menu">
+            <button type="button" className={item} onClick={() => list('bullet')}>
+              <span className="w-4 text-center">•</span>Bulleted list
+            </button>
+            <button type="button" className={item} onClick={() => list('number')}>
+              <span className="w-4 text-center text-[11px] font-bold">1.</span>Numbered list
+            </button>
+            <button type="button" className={`${item} text-slate-500`} onClick={() => list('none')}>
+              <span className="w-4" />
+              No list
+            </button>
+          </div>
+        )}
+      </span>
+
+      {/* Extras: unit planning and bumping */}
+      <span className="relative">
+        <button
+          type="button"
+          className={btn}
+          onClick={() => toggle('extras')}
+          aria-haspopup="menu"
+          disabled={!slot.courseId}
+          title="Extras: plan a unit, make a sequence, bump lessons along"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          {plan?.unit && binder.units?.[plan.unit.id]
+            ? `U${binder.units[plan.unit.id].number} L${plan.unit.lesson}`
+            : 'Extras'}
+          {chev}
+        </button>
+        {open === 'extras' && (
+          <div className={`${menu} min-w-[250px]`} role="menu">
+            <div className="px-2 pt-1 pb-0.5 text-[9.5px] font-bold tracking-wider text-slate-400">UNIT</div>
             <button type="button" className={item} onClick={() => { setOpen(null); onPlanUnit?.(); }}>
               Plan a unit from here…
             </button>
@@ -335,48 +342,61 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
                 {x.label}
               </button>
             ))}
+            {canBump && (
+              <>
+                <div className="h-px bg-slate-100 my-1" />
+                <div className="px-2 pt-1 pb-0.5 text-[9.5px] font-bold tracking-wider text-slate-400">BUMP</div>
+                <button type="button" className={item} disabled={!hasText} onClick={() => bump('next')}>
+                  Text to next lesson<span className={kbd}>default</span>
+                </button>
+                <button type="button" className={item} disabled={!hasText} onClick={() => bump('blank')}>
+                  Text to next blank lesson
+                </button>
+                <button type="button" className={item} onClick={() => bump('term')}>
+                  Move all lessons from here
+                </button>
+              </>
+            )}
           </div>
         )}
       </span>
 
       <span className="w-px h-5 bg-slate-200 mx-0.5" />
 
-      {/* Bump */}
-      {canBump && (
-        <span className="relative">
-          <button
-            type="button"
-            onClick={() => toggle('bump')}
-            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md bg-blue-700 text-white font-semibold hover:bg-blue-800 cursor-pointer"
-            aria-haspopup="menu"
-          >
-            <SkipForward className="w-3 h-3" /> Bump
-            <ChevronDown className="w-3 h-3 text-blue-200" />
-          </button>
-          {open === 'bump' && (
-            <div className={`${menu} min-w-[230px]`} role="menu">
-              <button type="button" className={item} disabled={!hasText} onClick={() => bump('next')}>
-                Text to next lesson<span className={kbd}>default</span>
-              </button>
-              <button type="button" className={item} disabled={!hasText} onClick={() => bump('blank')}>
-                Text to next blank lesson
-              </button>
-              <button type="button" className={item} onClick={() => bump('term')}>
-                Move all lessons from here
-              </button>
-            </div>
-          )}
-        </span>
-      )}
-
       <button
         type="button"
         onClick={onDone}
-        title={`Done (Esc or ${mod}↵)`}
-        className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold cursor-pointer"
+        aria-label="Done"
+        title={`Done: keeps your changes (Esc or ${mod}↵)`}
+        className="inline-flex items-center justify-center h-7 w-8 rounded-md bg-green-600 hover:bg-green-700 border border-green-700 text-white cursor-pointer"
       >
-        Done <span className="text-[10px] text-slate-400">{mod}↵</span>
+        <Check className="w-4 h-4" strokeWidth={3} />
       </button>
+      <span className="relative">
+        <button
+          type="button"
+          onClick={() => toggle('clear')}
+          aria-label="Clear this lesson"
+          title={`Clear this lesson (${mod}⌫). Undo brings it back.`}
+          disabled={!hasText}
+          className="inline-flex items-center justify-center h-7 w-8 rounded-md bg-white hover:bg-red-50 border border-red-200 text-red-600 cursor-pointer disabled:opacity-40 disabled:cursor-default"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+        {open === 'clear' && (
+          <div className={`${menu} left-auto right-0 w-56 p-2.5 space-y-2`} role="alertdialog" aria-label="Clear this lesson?">
+            <div className="font-bold text-slate-900">Clear this lesson?</div>
+            <div className="flex gap-1.5">
+              <button type="button" autoFocus onClick={clearLesson} className="flex-1 h-7 rounded-md bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer">
+                Clear
+              </button>
+              <button type="button" onClick={() => setOpen(null)} className="flex-1 h-7 rounded-md border border-slate-300 bg-white font-semibold cursor-pointer">
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+      </span>
     </div>
   );
 };

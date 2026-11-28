@@ -35,6 +35,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ binder, schedule, onPick, 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if ((e.target as HTMLElement | null)?.classList?.contains('inline-cell-editor')) return;
         e.preventDefault();
         inputRef.current?.focus();
         inputRef.current?.select();

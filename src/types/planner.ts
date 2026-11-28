@@ -115,6 +115,8 @@ export interface TitleLook {
   bold: boolean;
   caps: boolean;
   align: 'left' | 'center';
+  /** Title switched off: the band shows only the week. */
+  hidden?: boolean;
 }
 export const DEFAULT_TITLE_LOOK: TitleLook = {
   style: 'banner',
