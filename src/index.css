@@ -941,6 +941,9 @@ body {
 
 .binder-tab:hover { transform: translateX(3px); }
 .binder-tab.active { transform: translateX(7px); box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.32); }
+/* Every tab the same size, so the Today marker matches the month dividers exactly */
+.binder-tab { height: 50px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.binder-tab-today { background: #fde2dc; color: #b91c1c; border-color: rgba(185, 28, 28, 0.28); }
 
 .callout-chip {
   font-size: 10px;

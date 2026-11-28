@@ -116,6 +116,16 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
     <div className={`binder-shell cover-${coverTheme} binding-${binding}`}>
       {/* Right-edge monthly binder divider tabs */}
       <div className="binder-tabs hidden lg:flex">
+        {/* Today marker: same size as a month tab, soft red, above the first month */}
+        <button
+          type="button"
+          onClick={onJumpToday}
+          className="binder-tab binder-tab-today"
+          aria-label={todayTip}
+          title={`${todayTip} (T)`}
+        >
+          Today
+        </button>
         {monthTabs.map((tab) => (
           <button
             key={tab.label}
@@ -238,14 +248,6 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
             title="Next week"
           />
           {canNext && <div className="corner-hint corner-hint-next">Next Week ›</div>}
-
-          {/* Today ribbon: top-right corner, no text; tooltip says where it goes */}
-          <button type="button" className="today-ribbon-btn" onClick={onJumpToday} aria-label={todayTip}>
-            <span className="today-ribbon-shape" aria-hidden="true" />
-            <span className="binder-tip binder-tip-left" role="tooltip">
-              {todayTip} <kbd>T</kbd>
-            </span>
-          </button>
 
           {/* Sync status: bottom-right of the planner */}
           {statusSlot && <div className="binder-status-slot">{statusSlot}</div>}
