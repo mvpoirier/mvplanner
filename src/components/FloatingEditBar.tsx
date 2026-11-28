@@ -100,6 +100,26 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
     };
   }, [open]);
 
+  // ⌘K (link) and ⌘⌫ (clear) typed in the lesson open the matching menu
+  useEffect(() => {
+    const onLink = () => {
+      const ta = document.querySelector<HTMLTextAreaElement>('textarea.inline-cell-editor');
+      setLinkText(ta ? ta.value.slice(ta.selectionStart, ta.selectionEnd) : '');
+      setLinkUrl('');
+      setOpen('link');
+    };
+    const onClear = () => {
+      const ta = document.querySelector<HTMLTextAreaElement>('textarea.inline-cell-editor');
+      if (ta?.value.trim()) setOpen('clear');
+    };
+    window.addEventListener('mvp-editor-link', onLink);
+    window.addEventListener('mvp-editor-clear', onClear);
+    return () => {
+      window.removeEventListener('mvp-editor-link', onLink);
+      window.removeEventListener('mvp-editor-clear', onClear);
+    };
+  }, []);
+
   const day = schedule.daysByIso[target.date];
   const period = binder.periods.find((p) => p.id === target.periodId);
   if (!day || !period) return null;
@@ -367,7 +387,7 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
           <div className={`${menu} left-auto right-0 w-56 p-2.5 space-y-2`} role="alertdialog" aria-label="Clear this lesson?">
             <div className="font-bold text-slate-900">Clear this lesson?</div>
             <div className="flex gap-1.5">
-              <button type="button" onClick={clearLesson} className="flex-1 h-7 rounded-md bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer">
+              <button type="button" autoFocus onClick={clearLesson} className="flex-1 h-7 rounded-md bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer">
                 Clear
               </button>
               <button type="button" onClick={() => setOpen(null)} className="flex-1 h-7 rounded-md border border-slate-300 bg-white font-semibold cursor-pointer">

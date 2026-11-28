@@ -31,6 +31,11 @@ import type { SearchHit } from './engine/search';
 import { useLocalFileSync } from './hooks/useLocalFileSync';
 import { useDesktopApp } from './hooks/useDesktopApp';
 import { captureSpread } from './components/PageTurn';
+import { ClearLessonsModal } from './components/ClearLessonsModal';
+import { ClassViewModal } from './components/ClassViewModal';
+import { SavedVersionsModal } from './components/SavedVersionsModal';
+import { ensureDailyVersion, localDay } from './services/savedVersions';
+import { resolveSlot as resolveSlotForApp } from './engine/cycleEngine';
 import type { PhoneLayout } from './components/SidePanel';
 import type { PlannerWorkspace } from './types/planner';
 
@@ -76,6 +81,9 @@ export default function App() {
   const [remindersOpen, setRemindersOpen] = useState(false);
   const [unitPlanner, setUnitPlanner] = useState<{ courseId: string; startKey: string } | null>(null);
   const [seqMake, setSeqMake] = useState(false);
+  const [tool, setTool] = useState<'class' | 'versions' | 'clear' | null>(null);
+  const [confirmClear, setConfirmClear] = useState<{ date: string; periodId: string; top: number; left: number; label: string } | null>(null);
+  const dailyCheckedRef = useRef('');
   const [seqDismissed, setSeqDismissed] = useState<Set<string>>(() => new Set());
   const fileSync = useLocalFileSync();
   const fileSyncSaveNow = fileSync.saveNow;
@@ -282,6 +290,40 @@ export default function App() {
         else undo();
         return;
       }
+      // Backspace / Delete on a selected lesson: quick confirm, then clear (Undo brings it back)
+      if (!inField && !activeEdit && !tool && (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter' || e.key === 'Escape')) {
+        if (confirmClear) {
+          e.preventDefault();
+          if (e.key === 'Escape') setConfirmClear(null);
+          else {
+            usePlannerStore.getState().updateCellPlan(confirmClear.date, confirmClear.periodId, { text: '' });
+            setConfirmClear(null);
+            showToast(`Lesson cleared. Press ${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}Z to undo.`);
+          }
+          return;
+        }
+        const sel = usePlannerStore.getState().selectedCell;
+        if (sel && e.key !== 'Enter' && e.key !== 'Escape') {
+          const binder = usePlannerStore.getState().workspace.binders[usePlannerStore.getState().workspace.activeBinderId];
+          const plan = binder?.cellPlans[`${sel.date}__${sel.periodId}`];
+          const el = document.querySelector<HTMLElement>(`.spread-wrapper [data-cell="${sel.date}__${sel.periodId}"], [data-cell="${sel.date}__${sel.periodId}"]`);
+          if (binder && !binder.archived && plan?.text.trim() && el) {
+            e.preventDefault();
+            const r = el.getBoundingClientRect();
+            const day = schedule.daysByIso[sel.date];
+            const period = binder.periods.find((p) => p.id === sel.periodId);
+            const course = day && period ? resolveSlotForApp(binder, day, period).course : null;
+            setConfirmClear({
+              date: sel.date,
+              periodId: sel.periodId,
+              top: Math.min(r.bottom + 6, window.innerHeight - 120),
+              left: Math.min(r.left, window.innerWidth - 280),
+              label: [course?.code, day ? `${day.dow} ${day.shortDate.replace('-', ' ')}` : '', period?.label].filter(Boolean).join(' · '),
+            });
+          }
+          return;
+        }
+      }
       if (!inField && !shelfOpen && !wizardOpen && !exportOpen && !activeEdit) {
         if (e.key === 'ArrowLeft') goToWeek(safeWeekIdx - 1);
         if (e.key === 'ArrowRight') goToWeek(safeWeekIdx + 1);
@@ -290,7 +332,27 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, shelfOpen, wizardOpen, exportOpen, activeEdit]);
+  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, shelfOpen, wizardOpen, exportOpen, activeEdit, tool, confirmClear, schedule, showToast]);
+
+  // A changed selection or week closes the clear prompt
+  useEffect(() => setConfirmClear(null), [selectedCell, safeWeekIdx]);
+
+  // Saved versions: today's copy is made the first time MVPlanner runs each day
+  useEffect(() => {
+    if (!hydrated || locked) return;
+    const check = () => {
+      const day = localDay();
+      if (dailyCheckedRef.current === day) return;
+      dailyCheckedRef.current = day;
+      const st = usePlannerStore.getState();
+      void ensureDailyVersion(st.workspace, st.lockPassphrase).catch(() => {
+        dailyCheckedRef.current = '';
+      });
+    };
+    check();
+    const t = window.setInterval(check, 15 * 60 * 1000);
+    return () => window.clearInterval(t);
+  }, [hydrated, locked]);
 
   if (!hydrated) {
     return (
@@ -410,6 +472,7 @@ export default function App() {
     <div className={`min-h-screen w-full ${fontClass}`}>
       {/* Single Auto-Hide Corner Button + Slide-Out Overlay Side Panel */}
       <SidePanel
+        onOpenTool={setTool}
         open={panelOpen}
         onToggle={() => setPanelOpen((o) => !o)}
         onClose={() => setPanelOpen(false)}
@@ -631,6 +694,62 @@ export default function App() {
         schedule={schedule}
         desktopApp={desktopApp}
       />
+
+      <ClearLessonsModal
+        open={tool === 'clear'}
+        onClose={() => setTool(null)}
+        binder={activeBinder}
+        schedule={schedule}
+        viewMonday={schedule.weeks[safeWeekIdx]?.mondayIso ?? activeBinder.startDate}
+      />
+      <ClassViewModal
+        key={tool === 'class' ? 'open' : 'closed'}
+        open={tool === 'class'}
+        onClose={() => setTool(null)}
+        binder={activeBinder}
+        schedule={schedule}
+        initialCourseId={(() => {
+          if (!selectedCell) return null;
+          const day = schedule.daysByIso[selectedCell.date];
+          const period = activeBinder.periods.find((p) => p.id === selectedCell.periodId);
+          return day && period ? resolveSlotForApp(activeBinder, day, period).courseId : null;
+        })()}
+        onOpenLesson={(wk, date, periodId) => {
+          setTool(null);
+          goToWeek(wk);
+          setSelectedCell({ date, periodId });
+        }}
+      />
+      <SavedVersionsModal open={tool === 'versions'} onClose={() => setTool(null)} />
+
+      {confirmClear && (
+        <div
+          role="alertdialog"
+          aria-label="Clear this lesson?"
+          className="fixed z-[70] w-64 p-3 rounded-xl bg-white border border-slate-200 shadow-xl text-xs flex flex-col gap-2"
+          style={{ top: confirmClear.top, left: confirmClear.left }}
+        >
+          <div className="font-bold text-[13px] text-slate-900">Clear this lesson?</div>
+          <div className="text-slate-500">{confirmClear.label}</div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => {
+                usePlannerStore.getState().updateCellPlan(confirmClear.date, confirmClear.periodId, { text: '' });
+                setConfirmClear(null);
+                showToast(`Lesson cleared. Press ${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}Z to undo.`);
+              }}
+              className="flex-1 h-8 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer"
+            >
+              Clear <span className="opacity-80 font-semibold">⌫ / ↵</span>
+            </button>
+            <button type="button" onClick={() => setConfirmClear(null)} className="flex-1 h-8 rounded-lg border border-slate-300 bg-white font-semibold cursor-pointer">
+              Cancel <span className="text-slate-400">Esc</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       <CalendarImportModal
         open={calendarImportOpen}

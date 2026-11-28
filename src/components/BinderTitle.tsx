@@ -133,6 +133,8 @@ export const BinderTitle: React.FC<{ title: string; readOnly?: boolean; isDemo?:
   const chip = (on: boolean) =>
     `title-menu-chip ${on ? 'on' : ''}`;
 
+  if (look.hidden) return <div className="binder-title" aria-hidden="true" />;
+
   return (
     <div className={`binder-title title-look-${look.style}`} ref={ref}>
       <button
@@ -165,6 +167,19 @@ export const BinderTitle: React.FC<{ title: string; readOnly?: boolean; isDemo?:
             }
           }}
         >
+          <label className="flex items-center justify-between font-semibold text-slate-800 cursor-pointer">
+            Show title
+            <input
+              type="checkbox"
+              role="switch"
+              checked={!look.hidden}
+              onChange={(e) => {
+                setTitleLook({ hidden: !e.target.checked });
+                setOpen(false);
+              }}
+              className="accent-green-600 w-4 h-4"
+            />
+          </label>
           <label className="title-menu-label" htmlFor="binder-title-input">Title</label>
           <input
             id="binder-title-input"

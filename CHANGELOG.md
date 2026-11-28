@@ -10,6 +10,20 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-11-29
+### Added
+- **Today tab**: a soft red tab above the month tabs, the same size as them (click or press T). Replaces the ribbon.
+- **Clear lessons** (☰): clear lesson text for this week, month, term, the whole year or custom dates, optionally one class only, plus unit/sequence tags and weekly notes. Shows the count first; Undo brings it back.
+- **Backspace to clear**: select a lesson and press ⌫ (or Delete), then ⌫ or ↵ to confirm, Esc to keep it.
+- **Class view** (☰): every lesson for one class, week by week, with unit progress. Click a lesson to jump to it.
+- **Saved versions** (☰): a copy each day for the last 30 days on this device, plus a copy before clearing or restoring. Restore or download any of them.
+- **Show title** switch in the title menu and ☰.
+- The MVP app icon is now the website's browser-tab icon, home-screen icon and ☰ logo (one drawing shared with the Mac app).
+### Changed
+- Lesson editor toolbar: Ink · Style · List · **Extras** (Unit and Bump) · green ✓ (Done) · red trash (Clear, ⌘⌫). Link moved into Style (⌘K while editing). Circle and star removed. Every button has a tooltip with its shortcut.
+### Removed
+- The red Today ribbon on the right page.
+
 ## [1.6.0] — 2026-11-29
 ### Added
 - **Realistic page turn**: the sheet bends as it lifts, shades as it tilts and casts a shadow on the page below, with this week on its front and next week on its back. It turns around the rings (2- or 3-ring) or the notebook seam. Skipped when the system's Reduce Motion is on.

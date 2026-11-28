@@ -336,6 +336,14 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                               } else if (e.key === 'Tab') {
                                 e.preventDefault();
                                 onTabEdit?.(e.shiftKey ? -1 : 1);
+                              } else if (mod && !e.shiftKey && e.key.toLowerCase() === 'k') {
+                                // ⌘K adds a link while editing (outside the editor it opens search)
+                                e.preventDefault();
+                                e.stopPropagation();
+                                window.dispatchEvent(new Event('mvp-editor-link'));
+                              } else if (mod && e.key === 'Backspace') {
+                                e.preventDefault();
+                                window.dispatchEvent(new Event('mvp-editor-clear'));
                               } else if (mod && !e.shiftKey && e.key.toLowerCase() === 'b') {
                                 e.preventDefault();
                                 editActiveTextarea((v, a, b) => toggleWrap(v, a, b, 'bold'), save);
