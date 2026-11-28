@@ -1,0 +1,49 @@
+# AGENTS.md: Shared Rules for Every AI Agent
+
+Every AI agent working in this repo reads this file first, whatever model or tool it is.
+
+## The Project
+
+**MVPlanner**: a binder-style teacher timetable planner with a rotating-cycle scheduling engine, lesson bumping, multi-year archives, sync through a linked file (no sign-in) and a print and export studio. Live: https://mvpoirier.github.io/mvplanner/. React 19, TypeScript, Vite, Tailwind and Zustand; everything runs in the browser (IndexedDB). See `README.md` for features and `CHANGELOG.md` for releases.
+
+**Owner:** Mike Poirier (teacher). He decides what goes in. Keep replies short and in plain language: Mike is a teacher, not a programmer.
+
+## Roles
+
+The **prompt decides the role, not the model**.
+
+| Role | Does | Read next |
+|---|---|---|
+| **Builder** | Plans with Mike, changes the code, runs the checks, merges and releases. Writes reviewer briefs, keeps the queue and checks every reviewer finding. Only one builder at a time. | `CLAUDE.md` |
+| **Branch builder** | Makes one small, self-contained fix on a `build/<topic>` branch and opens a pull request. Doesn't merge or release. | `CLAUDE.md`, section "Branch Builder" |
+| **Reviewer** | Audits, playtests, reviews layouts and code, drafts ideas and content. Never changes the product. | `REVIEWER.md`, then `docs/review/QUEUE.md` |
+
+## Checks
+
+```
+npm ci            # install
+npm test          # unit tests (Vitest)
+npm run build     # type check (tsc) and production build into dist/
+npm run dev       # local dev server
+```
+The Claude artifact / Mac app build is `npm run build:app` (output in `dist-app/`).
+
+## Mike's Hard Rules
+
+- **Ask first, then wait for "go".** Before changing code, content, config, the repo or anything published: summarise the plan, ask for any last feedback, and start only after Mike says "start" or "go". Reading, research and review notes need no "go".
+- **Ask questions as multiple-choice pop-ups** where your tool has them (recommended option first), not buried in a message.
+- **Never paste, print, commit or ask for passwords, tokens, keys or access codes.**
+- **Local-first privacy:** user data stays in the browser or the user's own linked sync file. Don't add accounts, tracking, analytics or uploads unless Mike asks.
+- **No personal details** of real students or staff in presets, demo data or tests (the demo timetable is made up).
+- Keep `README.md` and `CHANGELOG.md` (the *Unreleased* section) up to date with user-visible changes.
+
+## Branches and Files
+
+- Reviewers: `review/NN-<topic>`, and write only in `docs/review/`.
+- Branch builders: `build/<topic>`, finishing with a pull request.
+- **Every push to `main` deploys to the live site** (GitHub Actions runs the tests and publishes `dist/`) and may publish a GitHub Release, so only the builder merges to `main`, after Mike's "go".
+- Review work lives in `docs/review/`: `QUEUE.md`, the builder's `brief-NN-<name>.md`, and reviewers' `report-NN-<name>.md` or `draft-NN-<name>.md`.
+
+## Your Role
+
+Your prompt tells you your role. A reviewer follows REVIEWER.md. A builder follows CLAUDE.md (the Branch Builder section if you don't hold release secrets). With no role given, act as a reviewer.
