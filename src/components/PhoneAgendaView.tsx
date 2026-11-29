@@ -1,6 +1,7 @@
 // Responsive single-day Mobile Agenda View (auto-activated on small viewports or previewed on desktop).
 
 import React from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cellKey, type AcademicYearBinder } from '../types/planner';
 import { formatWeekHeading, resolveSlot, type ResolvedWeek } from '../engine/cycleEngine';
 import type { SelectedCell } from '../store/usePlannerStore';
@@ -13,6 +14,10 @@ interface PhoneAgendaViewProps {
   selectedCell: SelectedCell | null;
   onSelectDay: (idx: number) => void;
   onSelectCell: (date: string, periodId: string) => void;
+  canPrev: boolean;
+  canNext: boolean;
+  onPrevWeek: () => void;
+  onNextWeek: () => void;
 }
 
 export const PhoneAgendaView: React.FC<PhoneAgendaViewProps> = ({
@@ -22,6 +27,10 @@ export const PhoneAgendaView: React.FC<PhoneAgendaViewProps> = ({
   selectedCell,
   onSelectDay,
   onSelectCell,
+  canPrev,
+  canNext,
+  onPrevWeek,
+  onNextWeek,
 }) => {
   const safeIdx = Math.min(Math.max(0, dayIndex), week.days.length - 1);
   const day = week.days[safeIdx];
@@ -31,9 +40,31 @@ export const PhoneAgendaView: React.FC<PhoneAgendaViewProps> = ({
     <div className="py-2">
       <div className="phone-frame">
         <div className="bg-[#1b4487] text-white px-4 py-3">
-          <div className="flex items-center justify-between text-[11px] opacity-90">
-            <span className="font-semibold">{binder.schoolLabel} Mobile</span>
-            <span>{formatWeekHeading(week)}</span>
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <span className="font-semibold opacity-90">{binder.schoolLabel} Mobile</span>
+            <span className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onPrevWeek}
+                disabled={!canPrev}
+                aria-label="Previous week"
+                title="Previous week"
+                className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-white/15"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="text-center">{formatWeekHeading(week)}</span>
+              <button
+                type="button"
+                onClick={onNextWeek}
+                disabled={!canNext}
+                aria-label="Next week"
+                title="Next week"
+                className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-white/15"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </span>
           </div>
           <div className="flex items-center justify-between gap-1 mt-2.5">
             {week.days.map((d, di) => (

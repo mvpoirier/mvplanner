@@ -603,6 +603,10 @@ export default function App() {
               selectedCell={selectedCell}
               onSelectDay={setPhoneDayIndex}
               onSelectCell={(date, periodId) => setSelectedCell({ date, periodId })}
+              canPrev={safeWeekIdx > 0}
+              canNext={safeWeekIdx < schedule.weeks.length - 1}
+              onPrevWeek={() => goToWeek(safeWeekIdx - 1)}
+              onNextWeek={() => goToWeek(safeWeekIdx + 1)}
             />
             {selectedCell && (
               <AnnotationDock
