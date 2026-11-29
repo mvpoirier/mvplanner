@@ -35,8 +35,14 @@ A branch builder is a session that makes **one small, self-contained fix** while
 
 ## Working with Reviewers
 
-- **Write a brief** when Mike hands work to a reviewer: `docs/review/brief-NN-<short-name>.md` with **Goal**, **Context** (files and pages to read), **Tasks** (numbered), **Out of scope**, **Tools needed**, **Output** (exact file name and structure) and **Done when**. Keep it self-contained and model-neutral, with no secrets. Add a row to `docs/review/QUEUE.md` with an effort level (High for audits and design, Medium for proofreading and brainstorming, Highest only to re-check one disputed finding) and commit it. Briefs and the queue are working docs and need no "go".
-- **Check the reviewer's work:** verify every finding against the actual code, content or sources, whatever model wrote it. Sort them into Confirmed, Rejected (with the reason) and Needs Mike. Don't merge any part of a reviewer PR outside `docs/review/`. Merge the report so the record is kept, mark the row **Checked** with a one-line outcome, and make the approved fixes in a normal build after Mike's "go".
+- **Write a brief** when Mike hands work to a reviewer: copy `docs/review/TEMPLATE-brief.md` to `docs/review/brief-NN-<short-name>.md` with **Goal**, **Context** (files and pages to read), **Tasks** (numbered), **Out of scope**, **Tools needed**, **Output** (exact file name and structure) and **Done when**. Keep it self-contained and model-neutral, with no secrets. Add a row to `docs/review/QUEUE.md` with an effort level (High for audits and design, Medium for proofreading and brainstorming, Highest only to re-check one disputed finding) and commit it. Briefs and the queue are working docs and need no "go".
+- **Check the reviewer's work:** verify every finding against the actual code, content or sources, whatever model wrote it. Sort them into Confirmed, Rejected (with the reason) and Needs Mike. Before trusting a finding, check:
+  - the PR's checklist: only `docs/review/` files changed, model and effort recorded;
+  - the version reviewed matches what's live (a finding about an older version may already be fixed);
+  - the evidence reproduces: open the file and line, or follow the steps;
+  - the severity fits: anything that can lose lesson data or break privacy is Must fix whatever the reviewer called it; a style preference is an Idea.
+
+  Write the sorted list as a **Builder Check** section at the end of the report, or as `docs/review/check-NN-<name>.md` when one check covers several reports. Don't merge any part of a reviewer PR outside `docs/review/`. Merge the report so the record is kept, mark the row **Checked** with a one-line outcome, and make the approved fixes in a normal build after Mike's "go".
 - **No reviewer available:** do the brief yourself as a doc, marked "done by Claude" (and "not independent" where independence mattered).
 
 Prompts for Mike to give a reviewer:

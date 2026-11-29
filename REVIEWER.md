@@ -12,7 +12,7 @@
 
 1. Do the brief your prompt names. If you are told to continue with the queue, take the next **Open** brief in `docs/review/QUEUE.md` from the top. Skip a brief whose branch already exists on GitHub, because another reviewer has it.
 2. In `QUEUE.md`, change that row's status to **In progress (<your model name>)**. Work on the branch `review/NN-<topic>` (NN is the brief number).
-3. Save your result as the file the brief names (usually `docs/review/report-NN-<name>.md` or `draft-NN-<name>.md`). At the top, record your model name, your effort or thinking level, and exactly what you checked (files, pages, versions, devices).
+3. Save your result as the file the brief names (usually `docs/review/report-NN-<name>.md` or `draft-NN-<name>.md`), starting from `docs/review/TEMPLATE-report.md`. At the top, record your model name, your effort or thinking level, and exactly what you checked (files, pages, versions, devices).
 4. For every finding give:
    - **Evidence**: file and line, page and steps to reproduce, a screenshot description, or a source reference.
    - **Severity**: **Must fix**, **Should fix** or **Idea**.
@@ -20,7 +20,7 @@
    "No findings" is a good result. Don't pad the report.
 5. Put anything you are unsure about under **Questions for the builder**. Don't guess.
 6. If your tools can't do part of a brief (for example you have no browser), say so in the report and do the rest.
-7. Open a pull request that contains only your files in `docs/review/` and the queue row. Mark the row **Done (PR #n)**, then move on to the next Open brief. Stop when no Open briefs are left.
+7. Open a pull request that contains only your files in `docs/review/` and the queue row, and tick its checklist. Mark the row **Done (PR #n)**, then move on to the next Open brief. Stop when no Open briefs are left.
 
 ## Effort
 
