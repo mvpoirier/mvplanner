@@ -9,6 +9,8 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 - **Google Drive sync** (optional) using the narrow `drive.file` / `drive.appdata` scopes, alongside the sync file.
 
 ## [Unreleased]
+
+## [1.7.1] — 2026-11-29
 ### Added
 - **Week arrows on the phone layout**: ‹ and › beside the week label move to the previous or next week, keeping the same weekday. They grey out at the start and end of the year.
 
