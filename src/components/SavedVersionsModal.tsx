@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { usePlannerStore } from '../store/usePlannerStore';
-import { listVersions, readVersion, saveVersion, summarise, type SavedVersion } from '../services/savedVersions';
+import { asRestored, listVersions, readVersion, saveVersion, summarise, type SavedVersion } from '../services/savedVersions';
 
 const REASON: Record<SavedVersion['reason'], string> = {
   daily: '',
@@ -50,7 +50,7 @@ export const SavedVersionsModal: React.FC<{ open: boolean; onClose: () => void }
     try {
       const ws = await readVersion(v, lockPassphrase);
       await saveVersion(workspace, 'before-restore', lockPassphrase);
-      replaceWorkspace(ws);
+      replaceWorkspace(asRestored(ws));
       showToast(`Restored the version from ${when(v)}.`);
       onClose();
     } catch (err) {

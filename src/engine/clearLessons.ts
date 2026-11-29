@@ -1,7 +1,7 @@
 // Clear what was written in lessons over a date range (optionally one class only), plus
 // optionally unit/sequence tags and weekly notes. The timetable itself is never touched.
 
-import { parseCellKey, type AcademicYearBinder } from '../types/planner';
+import { parseCellKey, type AcademicYearBinder, type CellPlan } from '../types/planner';
 import { resolveSlot, type ResolvedSchedule } from './cycleEngine';
 import { mondayOf } from './dateUtils';
 
@@ -69,4 +69,15 @@ export function applyClear(binder: AcademicYearBinder, plan: ClearPlan, o: Clear
     units = Object.fromEntries(Object.entries(units).filter(([id]) => used.has(id)));
   }
   return { ...binder, cellPlans, weeklyNotes, units };
+}
+
+/**
+ * The cell after an edit, or null when nothing is left to keep.
+ * Clearing the text keeps the unit tag (U2 L3); the sequence marker goes with the text it marked.
+ */
+export function nextCellPlan(updated: CellPlan): CellPlan | null {
+  if (updated.text.trim() !== '') return updated;
+  const { seqFrom: _drop, ...rest } = updated;
+  if (!rest.unit && !rest.circled && !rest.star && !rest.strike && !rest.seq) return null;
+  return rest;
 }

@@ -94,3 +94,11 @@ export async function readVersion(v: SavedVersion, passphrase: string | null): P
   }
   return structuredClone(v.data);
 }
+
+/**
+ * A saved copy ready to restore: stamped with the current time so the sync file and other
+ * computers treat the restore as the newest edit instead of an old copy.
+ */
+export function asRestored(ws: PlannerWorkspace, now = new Date()): PlannerWorkspace {
+  return { ...ws, updatedAt: now.toISOString() };
+}

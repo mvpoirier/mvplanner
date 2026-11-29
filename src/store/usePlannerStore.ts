@@ -24,6 +24,7 @@ import { createInitialWorkspace } from '../presets/demoBinder';
 import { smartBumpForward, type BumpScope } from '../engine/smartBumpEngine';
 import { locateToday, resolveSchedule } from '../engine/cycleEngine';
 import { todayISO } from '../engine/dateUtils';
+import { nextCellPlan } from '../engine/clearLessons';
 import {
   decryptJSON,
   encryptJSON,
@@ -329,11 +330,9 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
     };
 
     const nextPlans = { ...binder.cellPlans };
-    if (updated.text.trim() === '' && !updated.circled && !updated.star && !updated.strike && !updated.seq) {
-      delete nextPlans[key];
-    } else {
-      nextPlans[key] = updated;
-    }
+    const kept = nextCellPlan(updated);
+    if (kept) nextPlans[key] = kept;
+    else delete nextPlans[key];
 
     const nextBinders = {
       ...state.workspace.binders,

@@ -10,6 +10,11 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.7.2] — 2026-11-29
+### Fixed
+- **Restoring a saved version now sticks** when you use a sync file. The restored copy counts as your newest edit, so an older copy in the sync file or on another computer can no longer replace it.
+- **Clearing a lesson keeps its unit tag** (U2 L3). Backspace, the trash button and deleting the text now remove only the text.
+
 ## [1.7.1] — 2026-11-29
 ### Added
 - **Week arrows on the phone layout**: ‹ and › beside the week label move to the previous or next week, keeping the same weekday. They grey out at the start and end of the year.
