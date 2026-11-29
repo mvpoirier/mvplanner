@@ -30,7 +30,7 @@ Live deployment: **https://mvpoirier.github.io/mvplanner/**
 - **Unit planner** (Unit ▾ → Plan a unit): tags a class's next lessons `U2 L1…L8`, skipping holidays, with optional titles; hover a tag for progress. Tags move with Bump.
 - **Notes**: click the Notes heading for one colour (light yellow by default), your own palette, or a bulleted list. Notes follow the Aa note font.
 - **Demo Timetable**: first-time visitors see made-up classes with one week filled in that explains the app; other weeks show a card to start the setup wizard or open a sync file.
-- **Phones**: landscape shows the binder, portrait the phone view (lock it in ☰ → Phone layout).
+- **Phones**: landscape shows the binder, portrait the phone view (lock it in ☰ → Phone layout). In the phone view, ‹ and › beside the week label change week.
 - **Reminders (on by default)**: a notification 10 minutes before each class, duty, meeting/event and ECA (5 / 10 / 15 min or at start; choose which kinds). Never on no-school days; right-click a lesson → no reminder for that one; pause for today. On the website they arrive while a tab is open; the Mac app reminds you in the background.
 - **Search (⌘K / Ctrl+K)**: Find lesson notes, weekly notes, courses, events and holidays across the year and jump straight to that week.
 - **Linked Sync File (no sign-in)**: Link a `mvplanner-workspace.json` file inside a folder that OneDrive, Dropbox, iCloud or Google Drive for desktop already syncs. Every edit saves to it automatically; on open (and whenever you return to the tab) MVPlanner loads newer changes from your other computers, and asks which copy to keep if both changed. No accounts or sign-in, so school sign-in policies can't block it. Chrome/Edge only (File System Access API); other browsers get manual download/open buttons. Encrypted with your passphrase when the lock is on.
@@ -57,7 +57,7 @@ Build it with `npm run build:app` (relative asset paths, output in `dist-app/`).
 
 ### Versions and roadmap
 
-Current version: **1.7.0** (shown at the bottom of the ☰ menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current version: **1.7.1** (shown at the bottom of the ☰ menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 **Next milestone, v2.0:** native, unsigned **macOS (.dmg)** and **Android (.apk)** apps from this codebase, downloadable from GitHub Releases (no app stores), plus optional **Google Drive sync** using the narrow `drive.file` / `drive.appdata` scopes.
 

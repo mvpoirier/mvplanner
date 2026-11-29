@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.7.1] — 2026-11-29
+### Added
+- **Week arrows on the phone layout**: ‹ and › beside the week label move to the previous or next week, keeping the same weekday. They grey out at the start and end of the year.
+
 ## [1.7.0] — 2026-11-29
 ### Added
 - **Today tab**: a soft red tab above the month tabs, the same size as them (click or press T). Replaces the ribbon.
