@@ -42,7 +42,7 @@ A branch builder is a session that makes **one small, self-contained fix** while
   - the evidence reproduces: open the file and line, or follow the steps;
   - the severity fits: anything that can lose lesson data or break privacy is Must fix whatever the reviewer called it; a style preference is an Idea.
 
-  Write the sorted list as a **Builder Check** section at the end of the report. Don't merge any part of a reviewer PR outside `docs/review/`. Merge the report so the record is kept, mark the row **Checked** with a one-line outcome, and make the approved fixes in a normal build after Mike's "go".
+  Write the sorted list as a **Builder Check** section at the end of the report, or as `docs/review/check-NN-<name>.md` when one check covers several reports. Don't merge any part of a reviewer PR outside `docs/review/`. Merge the report so the record is kept, mark the row **Checked** with a one-line outcome, and make the approved fixes in a normal build after Mike's "go".
 - **No reviewer available:** do the brief yourself as a doc, marked "done by Claude" (and "not independent" where independence mattered).
 
 Prompts for Mike to give a reviewer:
