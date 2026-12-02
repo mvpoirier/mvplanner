@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.8.2] — 2026-12-02
+### Changed
+- **The Mac app prints through your web browser.** Print / Export saves the pages as an HTML file in your **Downloads** folder (a new print with the same name replaces it) and opens it in your default browser, which shows the print dialog. If the app can't reach your files, it prints from its own window as before.
+
 ## [1.8.1] — 2026-12-02
 ### Fixed
 - **Printing works in the Mac app.** Print / Export (binder pages, blank sheets and the pacing sheet) now opens the macOS print dialog, where you can print or Save as PDF. The app has no browser tabs, so the pages are now printed from the app window itself. On the website, if the browser blocks the new print tab, MVPlanner prints from the same window instead of doing nothing.

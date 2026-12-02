@@ -47,7 +47,7 @@ export interface DesktopApi {
     readdir(path: string): Promise<DesktopDirEntry[]>;
     rename(from: string, to: string): Promise<void>;
   };
-  shell?: { showItemInFolder(path: string): Promise<void> };
+  shell?: { showItemInFolder(path: string): Promise<void>; openPath(path: string): Promise<void> };
   notification?: { show(o: { body: string }): Promise<void> };
   tray?: {
     set(o: { title?: string; icon?: string; toolTip?: string; menu?: TrayMenuItem[] }): Promise<boolean>;

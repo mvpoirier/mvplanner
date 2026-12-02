@@ -1,7 +1,8 @@
 // Prints a standalone HTML document (binder spread, pacing sheet).
 // On the website it opens in a new tab that prints itself. The installed Mac app has no tabs,
-// and some browsers block the tab, so there the pages are drawn into this window instead
-// (inside a shadow root, so the app's own styles don't leak in) and the print dialog is opened here.
+// so there the document is saved to ~/Downloads and opened in the default web browser, where it
+// prints itself the same way. If that fails, or a browser blocks the new tab, the pages are drawn
+// into this window (inside a shadow root, so the app's own styles don't leak in) and printed here.
 
 import { peekDesktopApp } from '../../platform/desktop';
 
@@ -79,7 +80,32 @@ function mountPrintLayer(html: string): () => void {
 
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
-export type PrintOutcome = 'tab' | 'dialog' | 'failed';
+export type PrintOutcome = 'tab' | 'browser' | 'dialog' | 'failed';
+
+/** A safe file name for the print document, from its title. */
+export function printFileName(html: string): string {
+  const title = extractPrintParts(html)
+    .title.replace(/&amp;/g, '&')
+    .replace(/&[a-z#0-9]+;/gi, '')
+    .replace(/[\\/:*?"<>|]+/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return `${title || 'MVPlanner Print'}.html`;
+}
+
+/** Mac app: save to Downloads and open in the default browser. False if the app can't. */
+async function printViaBrowser(html: string): Promise<boolean> {
+  const d = peekDesktopApp();
+  if (!d?.fs || !d.shell?.openPath) return false;
+  const path = `~/Downloads/${printFileName(html)}`;
+  try {
+    await d.fs.writeFile(path, html, 'utf8');
+    await d.shell.openPath(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 async function printInWindow(html: string, viaDesktop: boolean): Promise<PrintOutcome> {
   const cleanup = mountPrintLayer(html);
@@ -108,6 +134,7 @@ async function printInWindow(html: string, viaDesktop: boolean): Promise<PrintOu
 
 /** Opens the system print dialog for a standalone HTML document. Call from a click. */
 export async function printHtmlDocument(html: string): Promise<PrintOutcome> {
+  if (await printViaBrowser(html)) return 'browser';
   if (peekDesktopApp()?.window?.print) return printInWindow(html, true);
   const w = window.open('', '_blank');
   if (w) {

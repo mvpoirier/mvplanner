@@ -79,8 +79,11 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
         showToast('The print dialog could not open. Click the window and try again.');
         return;
       }
+      const pages = `${selectedWeeks * 2} ${paperSize} pages for ${format === 'blank-pdf' ? 'blank' : 'filled'} duplex printing`;
       showToast(
-        `${outcome === 'tab' ? 'Opened' : 'Sent'} ${selectedWeeks * 2} ${paperSize} pages for ${format === 'blank-pdf' ? 'blank' : 'filled'} duplex printing.`,
+        outcome === 'browser'
+          ? `Opened in your browser to print: ${pages} (saved in Downloads).`
+          : `${outcome === 'tab' ? 'Opened' : 'Sent'} ${pages}.`,
       );
       return;
     }
@@ -88,8 +91,13 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
     if (format === 'pacing') {
       const rows = buildCoursePacingRows(binder, pacingCourse, safeFrom, safeTo);
       if (pacingSubFmt === 'print') {
-        if ((await openPacingPrintView(binder, pacingCourse, rows)) === 'failed') {
+        const outcome = await openPacingPrintView(binder, pacingCourse, rows);
+        if (outcome === 'failed') {
           showToast('The print dialog could not open. Click the window and try again.');
+          return;
+        }
+        if (outcome === 'browser') {
+          showToast(`Opened the ${pacingCourse} pacing sheet in your browser to print (saved in Downloads).`);
           return;
         }
       } else if (pacingSubFmt === 'md') {
