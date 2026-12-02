@@ -14,15 +14,8 @@ import { usePlannerStore } from '../store/usePlannerStore';
 import { saveVersion } from '../services/savedVersions';
 import { useModal } from '../hooks/useModal';
 import { modKey } from '../platform/keys';
+import { CLASS_SWATCHES, CYCLE_PRESETS } from '../presets/cycles';
 
-const CYCLES: { label: string; letters: string[] }[] = [
-  { label: '10-day (A–J)', letters: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'] },
-  { label: '8-day (A–H)', letters: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] },
-  { label: '6-day (Day 1–6)', letters: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'] },
-  { label: '5-day (A–E)', letters: ['A', 'B', 'C', 'D', 'E'] },
-  { label: '5-day (Mon–Fri)', letters: ['M', 'T', 'W', 'Th', 'F'] },
-];
-const SWATCHES = ['#d9d1e9', '#a4c1f4', '#f4cccc', '#d3ebf1', '#fce4cd', '#d9ead3', '#fff1cc', '#ffff00', '#e0e7ff', '#fae8ff'];
 const CATEGORY_LABEL: Record<CourseCategory, string> = { class: 'Class', advisory: 'Advisory', meeting: 'Meeting', duty: 'Duty', other: 'Other' };
 
 const fmt = (iso: string) =>
@@ -122,7 +115,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
   const addCourse = () => {
     touch();
     const id = `c-${Date.now()}`;
-    const color = SWATCHES[Object.keys(courses).length % SWATCHES.length];
+    const color = CLASS_SWATCHES[Object.keys(courses).length % CLASS_SWATCHES.length];
     setCourses((c) => ({ ...c, [id]: { id, code: 'NEW', name: '', category: 'class', color } }));
     setBrush(id);
   };
@@ -363,17 +356,17 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                   <label className="flex flex-col gap-1 font-semibold text-slate-800">
                     Cycle
                     <select
-                      value={CYCLES.findIndex((c) => c.letters.join('|') === letters.join('|'))}
+                      value={CYCLE_PRESETS.findIndex((c) => c.letters.join('|') === letters.join('|'))}
                       onChange={(e) => {
                         const i = Number(e.target.value);
-                        changeCycle(i === -1 ? base.cycleLetters : CYCLES[i].letters);
+                        changeCycle(i === -1 ? base.cycleLetters : CYCLE_PRESETS[i].letters);
                       }}
                       className="h-9 border border-slate-300 rounded-lg px-2 font-medium"
                     >
-                      {!CYCLES.some((c) => c.letters.join('|') === letters.join('|')) && (
+                      {!CYCLE_PRESETS.some((c) => c.letters.join('|') === letters.join('|')) && (
                         <option value={-1}>{letters.length}-day ({letters[0]}–{letters[letters.length - 1]})</option>
                       )}
-                      {CYCLES.map((c, i) => (
+                      {CYCLE_PRESETS.map((c, i) => (
                         <option key={c.label} value={i}>{c.label}</option>
                       ))}
                     </select>

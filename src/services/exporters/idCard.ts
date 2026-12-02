@@ -4,6 +4,7 @@
 import type { AcademicYearBinder, CourseDefinition, IdCardOptions } from '../../types/planner';
 import { scheduleOn } from '../../engine/scheduleChanges';
 import { todayISO } from '../../engine/dateUtils';
+import { escHtml, safeColor } from '../../engine/html';
 
 export const ID_CARD_SIZES: { label: string; w: number; h: number }[] = [
   { label: '7.5 × 4.5 cm', w: 75, h: 45 },
@@ -44,9 +45,7 @@ export function idCardOptions(binder: AcademicYearBinder): IdCardOptions {
   return s ? { ...d, ...s, label: { ...d.label, ...(s.label ?? {}) } } : d;
 }
 
-const esc = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const safeColor = (c: string, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(c.trim()) ? c.trim() : fallback);
+const esc = escHtml;
 
 function hexToRgb(hex: string): [number, number, number] {
   let h = hex.replace('#', '');

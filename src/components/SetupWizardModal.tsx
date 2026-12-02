@@ -26,7 +26,7 @@ import type {
   CourseDefinition,
   PeriodRow,
 } from '../types/planner';
-import { createNist2026Binder, NIST_PERIODS } from '../presets/nist2026_2027';
+import { createNist2026Binder } from '../presets/nist2026_2027';
 import {
   createBlankBinderForYear,
   createNistBinderForYear,
@@ -46,26 +46,7 @@ import {
   type ParsedExceptionCandidate,
 } from '../services/calendarExceptionImporter';
 import { useModal } from '../hooks/useModal';
-
-const PASTEL_SWATCHES = [
-  '#d9d1e9',
-  '#a4c1f4',
-  '#f4cccc',
-  '#d3ebf1',
-  '#fce4cd',
-  '#d9ead3',
-  '#fff1cc',
-  '#ffff00',
-  '#e0e7ff',
-  '#fae8ff',
-];
-
-const CYCLE_PRESETS: { label: string; letters: string[] }[] = [
-  { label: '10-Day (A–J · NIST)', letters: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'] },
-  { label: '8-Day (A–H)', letters: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] },
-  { label: '6-Day (Day 1–6)', letters: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'] },
-  { label: '5-Day (Mon–Fri)', letters: ['M', 'T', 'W', 'Th', 'F'] },
-];
+import { CLASS_SWATCHES, CYCLE_PRESETS } from '../presets/cycles';
 
 interface SetupWizardModalProps {
   open: boolean;
@@ -812,7 +793,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                 </div>
                 <div className="flex items-center gap-1.5 pt-1">
                   <span className="text-[11px] text-slate-500">Pastel Swatches:</span>
-                  {PASTEL_SWATCHES.map((hex) => (
+                  {CLASS_SWATCHES.map((hex) => (
                     <button
                       key={hex}
                       type="button"

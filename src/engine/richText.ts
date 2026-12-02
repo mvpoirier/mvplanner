@@ -2,6 +2,8 @@
 //   **bold**   *italic*   ~~strike~~   ==highlight==   [text](https://link)
 //   "- item" bullets      "1. item" numbered lists
 
+import { escHtml } from './html';
+
 export type InlineToken =
   | { kind: 'text'; text: string }
   | { kind: 'bold' | 'italic' | 'strike' | 'mark'; children: InlineToken[] }
@@ -94,8 +96,6 @@ export function exportText(md: string): string {
     .join('\n');
 }
 
-const escHtml = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const tokensToHtml = (ts: InlineToken[]): string =>
   ts
