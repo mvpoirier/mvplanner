@@ -3,7 +3,10 @@
 
 import React, { useMemo, useState } from 'react';
 import { Download, Printer, X } from 'lucide-react';
-import type { AcademicYearBinder, PaperSize } from '../types/planner';
+import type { AcademicYearBinder, IdCardOptions, PaperSize } from '../types/planner';
+import { buildIdCardSheetHTML, idCardOptions } from '../services/exporters/idCard';
+import { printHtmlDocument } from '../services/exporters/printHtml';
+import { IdCardPanel } from './IdCardPanel';
 import { formatWeekShortLabel, type ResolvedSchedule } from '../engine/cycleEngine';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { openPrintSpread } from '../services/exporters/printSpread';
@@ -22,7 +25,7 @@ import {
   triggerFileDownload,
 } from '../services/exporters/archiveExporter';
 
-type ExportFormat = 'binder-pdf' | 'blank-pdf' | 'pacing' | 'json' | 'xlsx' | 'ics-archive';
+type ExportFormat = 'binder-pdf' | 'blank-pdf' | 'id-card' | 'pacing' | 'json' | 'xlsx' | 'ics-archive';
 
 interface ExportStudioModalProps {
   open: boolean;
@@ -54,6 +57,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
   const [jsonPass, setJsonPass] = useState('');
   const [archiveSubFmt, setArchiveSubFmt] = useState<'ics' | 'html' | 'md'>('ics');
   const [xlsxSubFmt, setXlsxSubFmt] = useState<'xlsx' | 'csv'>('xlsx');
+  const [idCard, setIdCard] = useState<IdCardOptions>(() => idCardOptions(binder));
 
   const safeFrom = Math.min(fromIdx, toIdx);
   const safeTo = Math.max(fromIdx, toIdx);
@@ -85,6 +89,18 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
           ? `Opened in your browser to print: ${pages} (saved in Downloads).`
           : `${outcome === 'tab' ? 'Opened' : 'Sent'} ${pages}.`,
       );
+      return;
+    }
+
+    if (format === 'id-card') {
+      usePlannerStore.getState().updateActiveBinder((b) => ({ ...b, idCard }));
+      const outcome = await printHtmlDocument(buildIdCardSheetHTML(binder, idCard));
+      if (outcome === 'failed') {
+        showToast('The print dialog could not open. Click the window and try again.');
+        return;
+      }
+      const what = `${idCard.copies} ID card${idCard.copies === 1 ? '' : 's'} (${idCard.widthMm / 10} × ${idCard.heightMm / 10} cm)`;
+      showToast(outcome === 'browser' ? `Opened ${what} in your browser to print (saved in Downloads).` : `Sent ${what} to print. Print at 100% scale.`);
       return;
     }
 
@@ -178,6 +194,11 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
       id: 'blank-pdf',
       title: 'Blank Printable Binder Sheets',
       desc: 'Exact course colors, dates, A–J days, duties & AM/ECA — empty cells for pen/pencil',
+    },
+    {
+      id: 'id-card',
+      title: 'ID card timetable (7.5 × 4.5 cm)',
+      desc: 'Your whole cycle timetable on a pocket card for a lanyard ID case, with your own size, colours and label',
     },
     {
       id: 'pacing',
@@ -303,6 +324,8 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
           </div>
 
           {/* Contextual Sub-options */}
+          {format === 'id-card' && <IdCardPanel binder={binder} opts={idCard} onChange={setIdCard} />}
+
           {format === 'pacing' && (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-1.5">
@@ -401,25 +424,36 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
           {/* Summary & Action */}
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-4">
             <div>
-              <div className="font-bold text-slate-900">
-                {selectedWeeks} week{selectedWeeks === 1 ? '' : 's'} selected → {selectedWeeks * 2}{' '}
-                {paperSize} pages ({selectedWeeks} duplex spreads)
-              </div>
-              <div className="text-slate-500">
-                Aligned row-for-row across left &amp; right pages with mirrored 18mm punch gutters.
-              </div>
+              {format === 'id-card' ? (
+                <>
+                  <div className="font-bold text-slate-900">
+                    {idCard.copies} card{idCard.copies === 1 ? '' : 's'} at {idCard.widthMm / 10} × {idCard.heightMm / 10} cm on one A4 sheet
+                  </div>
+                  <div className="text-slate-500">Print at 100% scale (not “fit to page”) so the card matches your case.</div>
+                </>
+              ) : (
+                <>
+                  <div className="font-bold text-slate-900">
+                    {selectedWeeks} week{selectedWeeks === 1 ? '' : 's'} selected → {selectedWeeks * 2}{' '}
+                    {paperSize} pages ({selectedWeeks} duplex spreads)
+                  </div>
+                  <div className="text-slate-500">
+                    Aligned row-for-row across left &amp; right pages with mirrored 18mm punch gutters.
+                  </div>
+                </>
+              )}
             </div>
             <button
               type="button"
               onClick={handleExport}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-700 text-white font-semibold hover:bg-blue-800 cursor-pointer shrink-0"
             >
-              {format === 'binder-pdf' || format === 'blank-pdf' || (format === 'pacing' && pacingSubFmt === 'print') ? (
+              {format === 'binder-pdf' || format === 'blank-pdf' || format === 'id-card' || (format === 'pacing' && pacingSubFmt === 'print') ? (
                 <Printer className="w-4 h-4" />
               ) : (
                 <Download className="w-4 h-4" />
               )}
-              {format === 'binder-pdf' || format === 'blank-pdf' ? 'Open Print Preview' : 'Export'}
+              {format === 'binder-pdf' || format === 'blank-pdf' ? 'Open Print Preview' : format === 'id-card' ? 'Print ID card' : 'Export'}
             </button>
           </div>
         </div>

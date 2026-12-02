@@ -10,6 +10,26 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.10.0] — 2026-12-02
+### Added
+- **Seating plans** in Tools → Groups & seating:
+  - Click 📌 next to a student to lock them to their table. Shuffle again moves everyone else. Unlock all clears them.
+  - **Own size per table**: set how many seats each table has. Anyone who doesn't fit is listed so you can add a seat.
+  - Locks and table sizes are saved with each class (and sync with the timetable).
+- **Timer** in Tools, for tests and timed tasks:
+  - Stages run one after another, for example 5 minutes reading then 60 minutes writing.
+  - Warnings you choose (30, 15 and 5 minutes left by default) play a chime and show a message; the end plays an alarm.
+  - Save timers by name, or use Quick 5/10/15/30. Pause, +1 min, Skip stage and Reset.
+  - A pill at the bottom of the binder keeps counting when Tools is closed. Full screen shows it big for the class. The Mac app also sends a notification.
+- **ID card timetable** in Print / Export: your whole cycle on a small card for an ID or lanyard case.
+  - 7.5 × 4.5 cm by default, or 8.6 × 5.4 cm, or any size.
+  - Light, Dark or Ink saver; your class colours, bold or greyscale; small, normal or large text; bell times, break rows and duties on or off.
+  - A corner label with your own text and formatting: bold, italic, size, alignment, text and fill colour, and no, thin or thick border with square or rounded corners.
+  - 1–10 copies on one A4 sheet with dashed cut lines. Your choices are saved with the timetable.
+### Changed
+- **Class list** on the toolbar is called **Class View** again.
+- **Keyboard shortcuts**: T Tools, C Class View, R Reminders, P Print / Export. **Today** moves from T to **D**.
+
 ## [1.9.0] — 2026-12-02
 ### Added
 - **Tools** button on the toolbar (G), with three tools to start:

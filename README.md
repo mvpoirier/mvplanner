@@ -15,13 +15,14 @@ Live deployment: **https://mvpoirier.github.io/mvplanner/**
 - **Smart Lesson Bump Forward**: Course-scoped shift forward (`Stop at next blank/buffer` or `Ripple full term`), automatically skipping holidays, blocks, and cohort overrides, with instant `Ctrl/Cmd+Z` Undo/Redo.
 - **5-Step Bespoke Yearly Setup Wizard**: Clone a prior year, start from NIST A–J or blank custom cycle, or import `.xlsx`/`.csv`; interactive bell-row builder, course palette, visual cycle grid painter with load counters, and `.ics`/CSV/paste bulk holiday importer.
 - **Local-First Privacy**: Auto-saves offline to browser `IndexedDB` with optional **Web Crypto AES-256-GCM Passphrase Lock** and plain/encrypted JSON backups.
-- **Export & Print Studio (6 Formats)**:
+- **Export & Print Studio (7 Formats)**:
   1. A4 / US Letter Duplex Binder Print (mirrored `18mm` 2-ring punch gutters)
   2. Blank Printable Binder Sheets (empty writable cells for pen/pencil)
-  3. Single-Course Chronological Pacing Sheet (`A1..H18` in Print/PDF, Markdown, or CSV)
-  4. Full Workspace JSON Archive (optional AES-GCM encryption)
-  5. Excel (`.xlsx`) / CSV Workbook (`Grid` + `FINAL` tabs)
-  6. RFC 5545 Calendar Feed (`.ics`) & Standalone Offline HTML / Markdown Archive
+  3. ID card timetable: the whole cycle on a pocket card for a lanyard case (default 7.5 × 4.5 cm, or 8.6 × 5.4 cm or your own size; Light, Dark or Ink saver; your class colours, bold or greyscale; text size; bell times, break rows and duties on or off; a corner label with your own text, bold/italic, size, alignment, colours and border). 1–10 copies on an A4 sheet with cut lines; settings are saved with the timetable.
+  4. Single-Course Chronological Pacing Sheet (`A1..H18` in Print/PDF, Markdown, or CSV)
+  5. Full Workspace JSON Archive (optional AES-GCM encryption)
+  6. Excel (`.xlsx`) / CSV Workbook (`Grid` + `FINAL` tabs)
+  7. RFC 5545 Calendar Feed (`.ics`) & Standalone Offline HTML / Markdown Archive
 
 - **Import School Calendar**: Load holidays, no-school days and events from an `.ics` file (Google / Apple / Outlook Calendar, or the school website) or a `.csv` (`date,end_date,type,label`). Preview shows what's new versus already in the binder; *No school* pauses the cycle, *Event* adds a banner.
 - **Lesson editor**: Ink (black/blue/red), Style (bold ⌘B, italic ⌘I, strikethrough ⌘⇧X, highlight ⌘⇧H, circle, star), bulleted/numbered lists, links, Unit and Bump menus. Esc or ⌘↵ closes; Tab / ⇧Tab saves and jumps to the next / previous lesson. Formatting is stored as light markup (`**bold**`, `==highlight==`, `[text](url)`…).
@@ -33,10 +34,10 @@ Live deployment: **https://mvpoirier.github.io/mvplanner/**
 - **Demo Timetable**: first-time visitors see made-up classes with one week filled in that explains the app; other weeks show a card to start the setup wizard or open a sync file.
 - **Phones**: landscape shows the binder, portrait the phone view (lock it in ☰ → Phone layout). In the phone view, ‹ and › beside the week label change week.
 - **Reminders (on by default)**: a notification 10 minutes before each class, duty, meeting/event and ECA (5 / 10 / 15 min or at start; choose which kinds). Never on no-school days; right-click a lesson → no reminder for that one; pause for today. On the website they arrive while a tab is open; the Mac app reminds you in the background.
-- **Toolbar** (top right of the right page, above Notes): Tools (G), Class list (C), Reminders (R) and Print / Export (⌘P / Ctrl+P). Edit schedule (S) is in ☰ → Timetable. Pages turn from the bottom-left and bottom-right corners, or with ← →.
-- **Tools (G)**: **Class lists** (student names per class, one per line or pasted from a spreadsheet; saved with the timetable and synced), **Random groups** ("groups of N" or "N groups", sizes differ by at most one; Shuffle again, Copy, Print, Show big on screen) and a **Random picker** (Keep names, or Remove names until Reset). Tick anyone absent today to leave them out. The Demo Timetable has made-up names to try.
+- **Toolbar** (top right of the right page, above Notes): Tools (T), Class View (C), Reminders (R) and Print / Export (P, or ⌘P / Ctrl+P). Edit schedule (S) is in ☰ → Timetable. D jumps back to today. Pages turn from the bottom-left and bottom-right corners, or with ← →.
+- **Tools (T)**: **Class lists** (student names per class, one per line or pasted from a spreadsheet; saved with the timetable and synced), **Groups & seating** ("tables of N" or "N tables", or your own number of seats per table; 📌 lock a student to a table and Shuffle moves everyone else; locks and seats are saved with the class; Copy, Print, Show big on screen), a **Random picker** (Keep names, or Remove names until Reset) and a **Timer** (stages run in order, for example 5 min reading then 60 min writing, with chime warnings such as 30, 15 and 5 minutes left and an alarm at the end; save timers by name; a pill at the bottom of the binder keeps counting when Tools is closed, Full screen for the class, and a Mac notification in the app). Tick anyone absent today to leave them out. The Demo Timetable has made-up names to try.
 - **☰ menu** in sections that open and close (Look, Timetable, Print & export, Sync & backup, App); it remembers which are open.
-- **Class view**: every lesson for one class, week by week, with unit progress. Click any lesson to type in it; Tab goes to the class's next lesson. ↗ opens it in the binder.
+- **Class View**: every lesson for one class, week by week, with unit progress. Click any lesson to type in it; Tab goes to the class's next lesson. ↗ opens it in the binder.
 - **Edit schedule**: change the timetable from a chosen date onward: which class is in which period, classes (add, rename, recolour, take off the timetable), the last day of the year and the cycle. Bell times are locked. Each class's planned lessons move with it, in order, after a preview; lessons that no longer fit go to "Not placed" in Class view. Undo and a saved version are kept.
 - **Your data** (☰): Back up (.json); Return to Demo mode (unlinks the sync file without changing it and opens the Demo Timetable on this week); Delete all timetables (backup first, type DELETE to confirm). The Demo Timetable always stays.
 - **Search (⌘K / Ctrl+K)**: Find lesson notes, weekly notes, courses, events and holidays across the year and jump straight to that week.
