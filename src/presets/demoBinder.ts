@@ -49,11 +49,14 @@ const DEMO_NOTES: [number, string, string, Partial<{ ink: 'pencil' | 'blue' | 'r
   [4, 'P4', 'Holidays? ☰ → Import School Calendar.', { ink: 'red', circled: true }],
 ];
 
+/** The Demo Timetable's id. It always stays in MVPlanner (it can't be deleted). */
+export const DEMO_BINDER_ID = 'demo-timetable';
+
 export function createDemoBinder(today: string = todayISO()): AcademicYearBinder {
   const year = currentSchoolYearStart(today);
   const dates = defaultYearDates(year);
   const binder: AcademicYearBinder = {
-    id: 'demo-timetable',
+    id: DEMO_BINDER_ID,
     title: 'Demo Timetable',
     schoolLabel: 'DEMO',
     archived: false,

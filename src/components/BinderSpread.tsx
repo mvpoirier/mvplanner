@@ -1,4 +1,4 @@
-// Pixel-locked Full-Screen 3D 2-Ring Binder Spread with outer-edge / corner-curl page turning,
+// Pixel-locked Full-Screen 3D 2-Ring Binder Spread with bottom-corner page turning,
 // 3D page-flip animation, double-click inline editing, and right-edge monthly tabs.
 
 import React from 'react';
@@ -47,6 +47,8 @@ interface BinderSpreadProps {
   todayIso: string;
   searchSlot?: React.ReactNode;
   statusSlot?: React.ReactNode;
+  /** Buttons in the strip above Notes (Class view, Edit schedule, Print, Reminders). */
+  toolbarSlot?: React.ReactNode;
   /** Demo binder: buttons on the card shown on weeks that aren't filled in. */
   onStartWizard?: () => void;
   onOpenSync?: () => void;
@@ -74,6 +76,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
   todayIso,
   searchSlot,
   statusSlot,
+  toolbarSlot,
   onStartWizard,
   onOpenSync,
 }) => {
@@ -162,11 +165,6 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
         {/* Left Page (Verso): Mon–Wed */}
         <section className="paper-sheet paper-left">
           <div
-            className={`edge-turn-zone edge-turn-prev ${!canPrev ? 'disabled' : ''}`}
-            onClick={() => canPrev && onPrevWeek()}
-            title={canPrev ? 'Click edge to flip to previous week' : undefined}
-          />
-          <div
             className={`corner-curl corner-curl-prev ${!canPrev ? 'disabled' : ''}`}
             onClick={() => canPrev && onPrevWeek()}
             title="Previous week"
@@ -238,11 +236,6 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
         {/* Right Page (Recto): Thu–Fri + side-by-side NOTES panel */}
         <section className="paper-sheet paper-right">
           <div
-            className={`edge-turn-zone edge-turn-next ${!canNext ? 'disabled' : ''}`}
-            onClick={() => canNext && onNextWeek()}
-            title={canNext ? 'Click edge to flip to next week' : undefined}
-          />
-          <div
             className={`corner-curl corner-curl-next ${!canNext ? 'disabled' : ''}`}
             onClick={() => canNext && onNextWeek()}
             title="Next week"
@@ -258,7 +251,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
               <span className="text-[10.5px] font-semibold text-slate-600 whitespace-nowrap">{week.dateRange}</span>
               {searchSlot}
             </span>
-            <span />
+            {toolbarSlot ?? <span />}
           </div>
           <div className="right-page-grid">
             <div className="table-fit">

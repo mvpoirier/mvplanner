@@ -89,6 +89,30 @@ export interface UnitPlan {
   createdAt: string;
 }
 
+/**
+ * A change to the timetable from a date onward (☰/toolbar → Edit schedule). Days before `from`
+ * use the binder's own cycleGrid (or an earlier change); days from `from` use this one.
+ * The bell schedule (periods) never changes mid-year.
+ */
+export interface ScheduleChange {
+  id: string;
+  from: string; // ISO date, inclusive
+  cycleGrid: Record<string, Record<string, string>>;
+  /** Set when the cycle itself changes: the letters restart on the first school day from `from`. */
+  cycleLetters?: string[];
+  startLetter?: string;
+  createdAt: string;
+}
+
+/** A lesson that no longer had a slot after a schedule change. Shown in Class View. */
+export interface UnplacedLesson {
+  id: string;
+  courseId: string;
+  plan: CellPlan;
+  /** Where it used to be (cell key). */
+  wasKey: string;
+}
+
 export type NotesDisplayMode = 'single' | 'palette' | 'list';
 export interface NotesDisplay {
   mode: NotesDisplayMode;
@@ -161,6 +185,10 @@ export interface AcademicYearBinder {
   terms?: TermRange[];
   /** Planned units, by id (see CellPlan.unit). */
   units?: Record<string, UnitPlan>;
+  /** Timetable changes from a date onward, oldest first (see ScheduleChange). */
+  scheduleChanges?: ScheduleChange[];
+  /** Lessons that didn't fit after a schedule change. */
+  unplaced?: UnplacedLesson[];
   /** Demo binder only: Monday of the one week that is filled in. */
   demoWeek?: string;
   createdAt?: string;
