@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Lock, Redo2, Undo2 } from 'lucide-react';
 import { usePlannerStore } from './store/usePlannerStore';
 import { locateToday, resolveSchedule, resolveSlot } from './engine/cycleEngine';
@@ -42,7 +42,7 @@ import { ClassroomToolsModal } from './components/ClassroomToolsModal';
 import { TimerBig, TimerPill, useTimerTicker } from './components/TimerTool';
 import { EditScheduleModal } from './components/EditScheduleModal';
 import { YourDataModal } from './components/YourDataModal';
-import type { PlannerWorkspace } from './types/planner';
+import { downloadBackup, downloadRecoveredData } from './services/backup';
 
 export default function App() {
   const workspace = usePlannerStore((s) => s.workspace);
@@ -54,9 +54,10 @@ export default function App() {
   const viewMode = usePlannerStore((s) => s.viewMode);
   const selectedCell = usePlannerStore((s) => s.selectedCell);
   const toastMessage = usePlannerStore((s) => s.toastMessage);
-  const dirtyRevision = usePlannerStore((s) => s.dirtyRevision);
   const localSaveStatus = usePlannerStore((s) => s.localSaveStatus);
   const lastLocalSavedAt = usePlannerStore((s) => s.lastLocalSavedAt);
+  const saveError = usePlannerStore((s) => s.saveError);
+  const recovery = usePlannerStore((s) => s.recovery);
   const canUndo = usePlannerStore((s) => s.past.length > 0);
   const canRedo = usePlannerStore((s) => s.future.length > 0);
 
@@ -73,6 +74,7 @@ export default function App() {
   const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
   const redo = usePlannerStore((s) => s.redo);
   const showToast = usePlannerStore((s) => s.showToast);
+  const dismissRecovery = usePlannerStore((s) => s.dismissRecovery);
   useTimerTicker(showToast);
 
   const [unlockInput, setUnlockInput] = useState('');
@@ -160,6 +162,7 @@ export default function App() {
 
   const finishEditingCell = useCallback(() => {
     setActiveEdit(null);
+    usePlannerStore.getState().endEditGroup();
     void flushPersist();
     void fileSyncSaveNow();
   }, [flushPersist, fileSyncSaveNow]);
@@ -823,6 +826,55 @@ export default function App() {
             : fileSync.status === 'idle'
               ? 'Saved to sync file ✓'
               : 'Saved locally ✓'}
+        </div>
+      )}
+
+      {(saveError || recovery) && (
+        <div
+          role="alert"
+          className="fixed top-3 left-1/2 -translate-x-1/2 z-[80] w-[min(92vw,560px)] rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs px-3.5 py-2.5 shadow-lg flex flex-col gap-1.5"
+        >
+          {recovery && (
+            <div>
+              <b>MVPlanner couldn’t read the timetables saved in this browser.</b> They were kept aside, not
+              deleted. Download them and send the file to whoever helps you, or open your sync file or a backup.
+            </div>
+          )}
+          {saveError && (
+            <div>
+              <b>Changes aren’t being saved in this browser.</b> {saveError} Your sync file (if linked) still saves.
+              Download a backup now to be safe.
+            </div>
+          )}
+          <div className="flex gap-1.5">
+            {recovery && (
+              <button
+                type="button"
+                className="h-7 px-2.5 rounded-lg bg-red-700 text-white font-semibold cursor-pointer"
+                onClick={() => void downloadRecoveredData()}
+              >
+                Download the kept data
+              </button>
+            )}
+            {saveError && (
+              <button
+                type="button"
+                className="h-7 px-2.5 rounded-lg bg-red-700 text-white font-semibold cursor-pointer"
+                onClick={() => void downloadBackup()}
+              >
+                Download a backup
+              </button>
+            )}
+            {recovery && (
+              <button
+                type="button"
+                className="h-7 px-2.5 rounded-lg border border-red-300 bg-white font-semibold cursor-pointer"
+                onClick={dismissRecovery}
+              >
+                Hide
+              </button>
+            )}
+          </div>
         </div>
       )}
 

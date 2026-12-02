@@ -17,8 +17,11 @@ import {
   loadRememberedHandle,
   pickExistingSyncFile,
   pickNewSyncFile,
+  loadSyncBase,
   pickNewerCopy,
   readSyncFile,
+  reconcileDecision,
+  rememberSyncBase,
   rememberHandle,
   SyncFileLockedError,
   writeSyncFile,
@@ -108,6 +111,7 @@ export function useLocalFileSync(): FileSyncControls {
   const applyFileWorkspace = useCallback((ws: PlannerWorkspace) => {
     usePlannerStore.getState().replaceWorkspace(ws);
     syncedRevRef.current = usePlannerStore.getState().dirtyRevision;
+    void rememberSyncBase(ws.updatedAt);
   }, []);
 
   const fail = useCallback(
@@ -136,6 +140,7 @@ export function useLocalFileSync(): FileSyncControls {
     patch({ status: 'saving' });
     knownModifiedRef.current = await writeSyncFile(handle, workspace, passphrase());
     syncedRevRef.current = rev;
+    void rememberSyncBase(workspace.updatedAt);
     activeRef.current = true;
     patch({ status: 'idle', lastSavedAt: new Date().toISOString(), error: null, conflictFileWorkspace: null });
   }, [patch]);
@@ -177,7 +182,15 @@ export function useLocalFileSync(): FileSyncControls {
       const snap = await readSyncFile(handle, passphrase());
       knownModifiedRef.current = snap.lastModified;
       const local = usePlannerStore.getState().workspace;
-      const winner = pickNewerCopy(local, snap.workspace);
+      const winner = reconcileDecision(local, snap.workspace, await loadSyncBase());
+      if (winner === 'conflict') {
+        // Both changed since they last matched (e.g. edits made while the file was out of reach)
+        enterConflict(snap.workspace, snap.lastModified);
+        usePlannerStore
+          .getState()
+          .showToast('This computer and your sync file both have changes. Click “Conflict” (bottom right) to choose which copy to keep.');
+        return;
+      }
       activeRef.current = true;
       if (winner === 'file' && snap.workspace) {
         applyFileWorkspace(snap.workspace);
@@ -187,6 +200,7 @@ export function useLocalFileSync(): FileSyncControls {
         await writeNow();
       } else {
         syncedRevRef.current = usePlannerStore.getState().dirtyRevision;
+        void rememberSyncBase(local.updatedAt);
         patch({ status: 'idle', error: null });
       }
     } catch (err) {
@@ -194,7 +208,7 @@ export function useLocalFileSync(): FileSyncControls {
     } finally {
       busyRef.current = false;
     }
-  }, [applyFileWorkspace, fail, patch, writeNow]);
+  }, [applyFileWorkspace, enterConflict, fail, patch, writeNow]);
 
   const adoptHandle = useCallback(
     async (handle: SyncFileHandle) => {

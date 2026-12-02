@@ -34,14 +34,17 @@ import {
   type EncryptedEnvelope,
 } from './cryptoLock';
 
-const IDB_KEY = 'mvplanner_workspace_v1';
-const MAX_HISTORY = 40;
+export const IDB_KEY = 'mvplanner_workspace_v1';
+/** Where stored data that couldn't be read is kept, so it is never saved over. */
+export const RECOVERY_IDB_KEY = 'mvplanner_workspace_unreadable';
+export const MAX_HISTORY = 40;
 
 export interface SelectedCell {
   date: string;
   periodId: string;
 }
 
+type Binders = Record<string, AcademicYearBinder>;
 
 interface PlannerState {
   workspace: PlannerWorkspace;
@@ -58,16 +61,24 @@ interface PlannerState {
   toastMessage: string | null;
 
   // Undo / Redo snapshots of workspace.binders
-  past: Record<string, AcademicYearBinder>[];
-  future: Record<string, AcademicYearBinder>[];
+  past: Binders[];
+  future: Binders[];
+  /** Typing in one lesson is one undo step: the cell being typed in, until editing ends. */
+  editGroup: string | null;
 
   dirtyRevision: number;
+
+  /** Set when saving in this browser fails (storage full, blocked…). Cleared by the next good save. */
+  saveError: string | null;
+  /** Set when the saved data couldn't be read at start. It is kept aside, never saved over. */
+  recovery: { at: string } | null;
 
   // Lifecycle & persistence
   hydrate: () => Promise<void>;
   unlockWithPassphrase: (passphrase: string) => Promise<boolean>;
   enableLocalLock: (passphrase: string) => Promise<void>;
   disableLocalLock: () => Promise<void>;
+  dismissRecovery: () => void;
 
   // Navigation & UI
   setWeekIndex: (idx: number) => void;
@@ -83,7 +94,10 @@ interface PlannerState {
   showToast: (msg: string) => void;
 
   // Cell & note editing
+  /** Text-only changes to the same lesson join one undo step until `endEditGroup()`. */
   updateCellPlan: (date: string, periodId: string, patch: Partial<CellPlan>) => void;
+  /** Editing a lesson finished: the next change starts a new undo step. */
+  endEditGroup: () => void;
   bumpCourseForward: (courseId: string, date: string, periodId: string, scope: BumpScope) => number;
   addWeeklyNote: (mondayIso: string, text: string, ink?: InkTone, sourceCellKey?: string) => void;
   updateWeeklyNote: (mondayIso: string, noteId: string, text: string, ink?: InkTone) => void;
@@ -117,37 +131,30 @@ interface PlannerState {
   redo: () => void;
 }
 
-let persistTimer: ReturnType<typeof setTimeout> | null = null;
-let toastTimer: ReturnType<typeof setTimeout> | null = null;
-
-async function persistNow(
-  workspace: PlannerWorkspace,
-  passphrase: string | null,
-  onDone?: () => void,
-) {
-  try {
-    if (passphrase) {
-      const env = await encryptJSON(workspace, passphrase);
-      await idbSet(IDB_KEY, env);
-    } else {
-      await idbSet(IDB_KEY, workspace);
-    }
-    onDone?.();
-  } catch (err) {
-    console.error('Failed to persist workspace to IndexedDB:', err);
-  }
+/**
+ * Checks stored data and repairs what can be repaired (e.g. the open timetable was removed:
+ * open the first one). Returns null when it isn't an MVPlanner workspace at all.
+ */
+export function normaliseWorkspace(raw: unknown): PlannerWorkspace | null {
+  const ws = raw as PlannerWorkspace | null;
+  if (!ws || typeof ws !== 'object' || ws.schemaVersion !== 1) return null;
+  if (!ws.binders || typeof ws.binders !== 'object') return null;
+  const ids = Object.keys(ws.binders);
+  if (ids.length === 0) return null;
+  const activeBinderId = ws.binders[ws.activeBinderId] ? ws.activeBinderId : ids[0];
+  return withDemoClassLists({ ...ws, activeBinderId });
 }
 
-function schedulePersist(
-  workspace: PlannerWorkspace,
-  passphrase: string | null,
-  onDone?: () => void,
-) {
-  if (persistTimer) clearTimeout(persistTimer);
-  persistTimer = setTimeout(() => {
-    persistTimer = null;
-    void persistNow(workspace, passphrase, onDone);
-  }, 250);
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
+/** While unreadable data is being kept aside, nothing is written over the main key until it is. */
+let persistBlocked = false;
+
+function describeStorageError(err: unknown): string {
+  const name = err instanceof DOMException || err instanceof Error ? err.name : '';
+  if (name === 'QuotaExceededError') return 'This browser’s storage for MVPlanner is full.';
+  if (name === 'InvalidStateError' || name === 'UnknownError') return 'This browser blocked MVPlanner’s storage (private window?).';
+  return 'This browser couldn’t save MVPlanner’s data.';
 }
 
 /** Open on the week (and phone-view weekday) containing today. */
@@ -157,43 +164,122 @@ function todayNav(binder: AcademicYearBinder): { weekIndex: number; phoneDayInde
 }
 
 const NAV_ZERO = { weekIndex: 0, phoneDayIndex: 0 };
+const now = () => new Date().toISOString();
 
 const initialWorkspace = createInitialWorkspace();
 
-export const usePlannerStore = create<PlannerState>((set, get) => ({
-  workspace: initialWorkspace,
-  hydrated: false,
-  locked: false,
-  lockedEnvelope: null,
-  lockPassphrase: null,
-
-  ...todayNav(initialWorkspace.binders[initialWorkspace.activeBinderId]),
-  viewMode: 'binder',
-  selectedCell: null,
-  toastMessage: null,
-
-  past: [],
-  future: [],
-
-  dirtyRevision: 0,
-  localSaveStatus: 'idle',
-  lastLocalSavedAt: null,
-
-  flushPersist: async () => {
-    if (persistTimer) {
-      clearTimeout(persistTimer);
-      persistTimer = null;
+export const usePlannerStore = create<PlannerState>((set, get) => {
+  /** Saves to IndexedDB now (encrypted when the passphrase lock is on). */
+  const persistNow = async (workspace: PlannerWorkspace, passphrase: string | null) => {
+    if (persistBlocked) {
+      set({ localSaveStatus: 'idle' });
+      return;
     }
-    const { workspace, lockPassphrase } = get();
-    set({ localSaveStatus: 'saving' });
-    await persistNow(workspace, lockPassphrase, () => {
-      set({ localSaveStatus: 'saved', lastLocalSavedAt: new Date().toISOString() });
-    });
-  },
-
-  hydrate: async () => {
     try {
-      const stored = await idbGet(IDB_KEY);
+      await idbSet(IDB_KEY, passphrase ? await encryptJSON(workspace, passphrase) : workspace);
+      set({ localSaveStatus: 'saved', lastLocalSavedAt: now(), saveError: null });
+    } catch (err) {
+      console.error('Failed to persist workspace to IndexedDB:', err);
+      const first = get().saveError === null;
+      set({ localSaveStatus: 'idle', saveError: describeStorageError(err) });
+      if (first) get().showToast(`Not saved: ${describeStorageError(err)} Download a backup from ☰ → Sync & backup.`);
+    }
+  };
+
+  const schedulePersist = () => {
+    if (persistTimer) clearTimeout(persistTimer);
+    set({ localSaveStatus: 'saving' });
+    persistTimer = setTimeout(() => {
+      persistTimer = null;
+      const { workspace, lockPassphrase } = get();
+      void persistNow(workspace, lockPassphrase);
+    }, 250);
+  };
+
+  /** Applies a workspace change, records it for undo (unless told not to) and saves it. */
+  const commit = (
+    nextWs: Omit<PlannerWorkspace, 'updatedAt'>,
+    opts: { history?: boolean; group?: string | null; extra?: Partial<PlannerState> } = {},
+  ) => {
+    const state = get();
+    const history = opts.history ?? true;
+    const joinsGroup = history && !!opts.group && opts.group === state.editGroup;
+    set({
+      workspace: { ...nextWs, updatedAt: now() },
+      ...(history && !joinsGroup
+        ? { past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders], future: [] }
+        : {}),
+      ...(history ? { editGroup: opts.group ?? null } : {}),
+      dirtyRevision: state.dirtyRevision + 1,
+      ...opts.extra,
+    });
+    schedulePersist();
+  };
+
+  /** The open timetable, if it can be edited. */
+  const editable = (): AcademicYearBinder | null => {
+    const ws = get().workspace;
+    const b = ws.binders[ws.activeBinderId];
+    return b && !b.archived ? b : null;
+  };
+
+  const putBinder = (binder: AcademicYearBinder, opts?: Parameters<typeof commit>[1]) => {
+    const ws = get().workspace;
+    commit({ ...ws, binders: { ...ws.binders, [binder.id]: binder } }, opts);
+  };
+
+  const setPrefs = (patch: Partial<PlannerWorkspace['uiPreferences']>) => {
+    const ws = get().workspace;
+    commit({ ...ws, uiPreferences: { ...ws.uiPreferences, ...patch } }, { history: false });
+  };
+
+  const setNotes = (b: AcademicYearBinder, mondayIso: string, list: WeeklyNoteItem[]) =>
+    putBinder({ ...b, weeklyNotes: { ...b.weeklyNotes, [mondayIso]: list } });
+
+  return {
+    workspace: initialWorkspace,
+    hydrated: false,
+    locked: false,
+    lockedEnvelope: null,
+    lockPassphrase: null,
+
+    ...todayNav(initialWorkspace.binders[initialWorkspace.activeBinderId]),
+    viewMode: 'binder',
+    selectedCell: null,
+    toastMessage: null,
+
+    past: [],
+    future: [],
+    editGroup: null,
+
+    dirtyRevision: 0,
+    saveError: null,
+    recovery: null,
+    localSaveStatus: 'idle',
+    lastLocalSavedAt: null,
+
+    flushPersist: async () => {
+      if (persistTimer) {
+        clearTimeout(persistTimer);
+        persistTimer = null;
+      }
+      const { workspace, lockPassphrase } = get();
+      await persistNow(workspace, lockPassphrase);
+    },
+
+    hydrate: async () => {
+      // Ask the browser not to clear MVPlanner's storage when space runs low (best effort).
+      void globalThis.navigator?.storage?.persist?.().catch(() => undefined);
+      let stored: unknown;
+      try {
+        stored = await idbGet(IDB_KEY);
+      } catch (err) {
+        // Storage can't be read: don't write over it either. The sync file and backups still work.
+        console.error('IndexedDB hydrate error:', err);
+        persistBlocked = true;
+        set({ hydrated: true, saveError: describeStorageError(err), workspace: { ...get().workspace, updatedAt: undefined } });
+        return;
+      }
       if (!stored) {
         set({ hydrated: true });
         return;
@@ -202,584 +288,345 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
         set({ hydrated: true, locked: true, lockedEnvelope: stored });
         return;
       }
-      const raw = stored as PlannerWorkspace;
-      const ws = raw?.binders ? withDemoClassLists(raw) : raw;
-      if (ws && ws.schemaVersion === 1 && ws.binders && ws.activeBinderId && ws.binders[ws.activeBinderId]) {
-        const active = ws.binders[ws.activeBinderId];
+      const ws = normaliseWorkspace(stored);
+      if (ws) {
+        set({ workspace: ws, hydrated: true, ...todayNav(ws.binders[ws.activeBinderId]) });
+        return;
+      }
+      // Unreadable: keep it aside before anything can be saved over it.
+      const at = now();
+      persistBlocked = true;
+      try {
+        await idbSet(RECOVERY_IDB_KEY, { at, data: stored });
+        persistBlocked = false;
+      } catch (err) {
+        console.error('Could not keep the unreadable data aside:', err);
+        set({ saveError: describeStorageError(err) });
+      }
+      // A linked sync file must win over the demo that opens instead.
+      set({ hydrated: true, recovery: { at }, workspace: { ...get().workspace, updatedAt: undefined } });
+    },
+
+    dismissRecovery: () => set({ recovery: null }),
+
+    unlockWithPassphrase: async (passphrase: string) => {
+      const env = get().lockedEnvelope;
+      if (!env) return false;
+      try {
+        const ws = normaliseWorkspace(await decryptJSON<PlannerWorkspace>(env, passphrase));
+        if (!ws) return false;
         set({
           workspace: ws,
-          hydrated: true,
-          ...todayNav(active),
+          locked: false,
+          lockedEnvelope: null,
+          lockPassphrase: passphrase,
+          ...todayNav(ws.binders[ws.activeBinderId]),
         });
-      } else {
-        set({ hydrated: true });
+        return true;
+      } catch {
+        return false;
       }
-    } catch (err) {
-      console.error('IndexedDB hydrate error:', err);
-      set({ hydrated: true });
-    }
-  },
+    },
 
-  unlockWithPassphrase: async (passphrase: string) => {
-    const env = get().lockedEnvelope;
-    if (!env) return false;
-    try {
-      const ws = await decryptJSON<PlannerWorkspace>(env, passphrase);
-      const active = ws.binders[ws.activeBinderId] ?? Object.values(ws.binders)[0];
-      set({
-        workspace: ws,
-        locked: false,
-        lockedEnvelope: null,
-        lockPassphrase: passphrase,
-        ...(active ? todayNav(active) : NAV_ZERO),
+    enableLocalLock: async (passphrase: string) => {
+      set({ lockPassphrase: passphrase });
+      await get().flushPersist();
+      get().showToast('Passphrase lock turned on for this browser.');
+    },
+
+    disableLocalLock: async () => {
+      set({ lockPassphrase: null });
+      await get().flushPersist();
+      get().showToast('Passphrase lock removed.');
+    },
+
+    setWeekIndex: (idx) => set({ weekIndex: idx, selectedCell: null, editGroup: null }),
+    setPhoneDayIndex: (idx) => set({ phoneDayIndex: idx }),
+    setViewMode: (mode) => set({ viewMode: mode }),
+    setSelectedCell: (sel) => set({ selectedCell: sel, editGroup: null }),
+
+    setCoverTheme: (coverTheme) => setPrefs({ coverTheme }),
+    setBinding: (binding) => setPrefs({ binding }),
+    setNoteFont: (noteFont) => setPrefs({ noteFont }),
+    setPaperSize: (paperSize) => setPrefs({ paperSize }),
+    setTitleLook: (patch) =>
+      setPrefs({ titleLook: { ...(get().workspace.uiPreferences.titleLook ?? DEFAULT_TITLE_LOOK), ...patch } }),
+    setNotesDisplay: (patch) =>
+      setPrefs({ notesDisplay: { ...(get().workspace.uiPreferences.notesDisplay ?? DEFAULT_NOTES_DISPLAY), ...patch } }),
+
+    showToast: (msg) => {
+      if (toastTimer) clearTimeout(toastTimer);
+      set({ toastMessage: msg });
+      toastTimer = setTimeout(() => set({ toastMessage: null }), 3200);
+    },
+
+    updateCellPlan: (date, periodId, patch) => {
+      const binder = editable();
+      if (!binder) return;
+      const key = cellKey(date, periodId);
+      const existing = binder.cellPlans[key] ?? { text: '', ink: 'pencil' as InkTone };
+      const kept = nextCellPlan({ ...existing, ...patch, updatedAt: now() });
+      const nextPlans = { ...binder.cellPlans };
+      if (kept) nextPlans[key] = kept;
+      else delete nextPlans[key];
+      const textOnly = Object.keys(patch).length === 1 && 'text' in patch;
+      putBinder({ ...binder, cellPlans: nextPlans }, { group: textOnly ? `text:${key}` : null });
+    },
+
+    endEditGroup: () => set({ editGroup: null }),
+
+    bumpCourseForward: (courseId, date, periodId, scope) => {
+      const binder = editable();
+      if (!binder) return 0;
+      const result = smartBumpForward(binder, courseId, date, periodId, scope);
+      if (result.movedCount === 0) {
+        get().showToast('No lessons shifted — add a note first or select an earlier slot.');
+        return 0;
+      }
+      putBinder({ ...binder, cellPlans: result.nextCellPlans });
+      const code = binder.courses[courseId]?.code ?? courseId;
+      get().showToast(
+        scope === 'next'
+          ? `Moved to the next ${code} lesson. ⌘Z to undo.`
+          : `Moved ${result.movedCount} ${code} lesson${result.movedCount === 1 ? '' : 's'} along (${scope === 'blank' ? 'up to the next blank lesson' : 'all lessons from here'}). ⌘Z to undo.`,
+      );
+      return result.movedCount;
+    },
+
+    addWeeklyNote: (mondayIso, text, ink = 'pencil', sourceCellKey) => {
+      const binder = editable();
+      if (!binder || !text.trim()) return;
+      const item: WeeklyNoteItem = {
+        id: `wn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        text: text.trim(),
+        ink,
+        sourceCellKey,
+      };
+      setNotes(binder, mondayIso, [...(binder.weeklyNotes[mondayIso] ?? []), item]);
+    },
+
+    updateWeeklyNote: (mondayIso, noteId, text, ink) => {
+      const binder = editable();
+      if (!binder) return;
+      const list = (binder.weeklyNotes[mondayIso] ?? []).map((n) =>
+        n.id === noteId ? { ...n, text, ink: ink ?? n.ink } : n,
+      );
+      setNotes(binder, mondayIso, list);
+    },
+
+    deleteWeeklyNote: (mondayIso, noteId) => {
+      const binder = editable();
+      if (!binder) return;
+      setNotes(binder, mondayIso, (binder.weeklyNotes[mondayIso] ?? []).filter((n) => n.id !== noteId));
+    },
+
+    pinCellToWeeklyNotes: (mondayIso, date, periodId, label) => {
+      const binder = editable();
+      if (!binder) return;
+      const key = cellKey(date, periodId);
+      const cell = binder.cellPlans[key];
+      if (!cell?.text.trim()) return;
+      const pinned = !cell.pinNote;
+      const cellPlans = { ...binder.cellPlans, [key]: { ...cell, pinNote: pinned, updatedAt: now() } };
+      const weeklyNotes = pinned
+        ? {
+            ...binder.weeklyNotes,
+            [mondayIso]: [
+              ...(binder.weeklyNotes[mondayIso] ?? []),
+              {
+                id: `wn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                text: `${label}: ${cell.text.split('\n')[0]}`,
+                ink: cell.ink,
+                sourceCellKey: key,
+              },
+            ],
+          }
+        : binder.weeklyNotes;
+      // One undo step for the pin and its note
+      putBinder({ ...binder, cellPlans, weeklyNotes });
+      if (pinned) get().showToast('Pinned callout to right-page NOTES.');
+    },
+
+    switchBinder: (binderId) => {
+      const ws = get().workspace;
+      const target = ws.binders[binderId];
+      if (!target) return;
+      commit({ ...ws, activeBinderId: binderId }, { history: false, extra: { ...todayNav(target), selectedCell: null } });
+    },
+
+    addBinder: (binder, activate = true) => {
+      const ws = get().workspace;
+      commit(
+        {
+          ...ws,
+          activeBinderId: activate ? binder.id : ws.activeBinderId,
+          binders: { ...ws.binders, [binder.id]: binder },
+        },
+        { extra: { ...(activate ? todayNav(binder) : {}), selectedCell: null } },
+      );
+    },
+
+    setClassList: (courseId, names) => {
+      get().updateActiveBinder((b) => {
+        const lists = { ...(b.classLists ?? {}) };
+        if (names.length > 0) lists[courseId] = names;
+        else delete lists[courseId];
+        return { ...b, classLists: lists };
       });
-      return true;
-    } catch {
-      return false;
-    }
-  },
+    },
 
-  enableLocalLock: async (passphrase: string) => {
-    const ws = get().workspace;
-    const env = await encryptJSON(ws, passphrase);
-    await idbSet(IDB_KEY, env);
-    set({ lockPassphrase: passphrase });
-    get().showToast('AES-GCM passphrase lock enabled for this browser.');
-  },
+    setSeating: (courseId, seating) => {
+      get().updateActiveBinder((b) => {
+        const all = { ...(b.seating ?? {}) };
+        const empty = !seating.sizes?.length && !Object.keys(seating.locks ?? {}).length;
+        if (empty) delete all[courseId];
+        else all[courseId] = seating;
+        return { ...b, seating: all };
+      });
+    },
 
-  disableLocalLock: async () => {
-    const ws = get().workspace;
-    await idbSet(IDB_KEY, ws);
-    set({ lockPassphrase: null });
-    get().showToast('Local passphrase lock removed.');
-  },
+    updateActiveBinder: (updater) => {
+      const binder = editable();
+      if (!binder) return;
+      const updated = updater(structuredClone(binder));
+      const weeks = resolveSchedule(updated).weeks.length;
+      putBinder(updated, { extra: { weekIndex: Math.min(get().weekIndex, Math.max(0, weeks - 1)) } });
+    },
 
-  setWeekIndex: (idx) => set({ weekIndex: idx, selectedCell: null }),
-  setPhoneDayIndex: (idx) => set({ phoneDayIndex: idx }),
-  setViewMode: (mode) => set({ viewMode: mode }),
-  setSelectedCell: (sel) => set({ selectedCell: sel }),
+    toggleArchiveBinder: (binderId) => {
+      const target = get().workspace.binders[binderId];
+      if (!target) return;
+      putBinder({ ...target, archived: !target.archived });
+      get().showToast(target.archived ? `Unarchived "${target.title}".` : `Archived "${target.title}" (read-only).`);
+    },
 
-  setCoverTheme: (coverTheme) => {
-    const next: PlannerWorkspace = {
-      ...get().workspace,
-      uiPreferences: { ...get().workspace.uiPreferences, coverTheme },
-      updatedAt: new Date().toISOString(),
-    };
-    set({ workspace: next, dirtyRevision: get().dirtyRevision + 1 });
-    schedulePersist(next, get().lockPassphrase);
-  },
+    deleteBinder: (binderId) => {
+      const ws = get().workspace;
+      if (binderId === DEMO_BINDER_ID) {
+        get().showToast('The Demo Timetable always stays, so it can’t be deleted.');
+        return;
+      }
+      if (Object.keys(ws.binders).length <= 1) {
+        get().showToast('Cannot delete the last remaining binder.');
+        return;
+      }
+      const binders = { ...ws.binders };
+      delete binders[binderId];
+      const activeBinderId = ws.activeBinderId === binderId ? Object.keys(binders)[0] : ws.activeBinderId;
+      commit({ ...ws, activeBinderId, binders }, { extra: { ...todayNav(binders[activeBinderId]), selectedCell: null } });
+    },
 
-  setBinding: (binding) => {
-    const next: PlannerWorkspace = {
-      ...get().workspace,
-      uiPreferences: { ...get().workspace.uiPreferences, binding },
-      updatedAt: new Date().toISOString(),
-    };
-    set({ workspace: next, dirtyRevision: get().dirtyRevision + 1 });
-    schedulePersist(next, get().lockPassphrase);
-  },
-  setNoteFont: (noteFont) => {
-    const next: PlannerWorkspace = {
-      ...get().workspace,
-      uiPreferences: { ...get().workspace.uiPreferences, noteFont },
-      updatedAt: new Date().toISOString(),
-    };
-    set({ workspace: next, dirtyRevision: get().dirtyRevision + 1 });
-    schedulePersist(next, get().lockPassphrase);
-  },
+    cloneBinderToNewYear: (sourceBinderId, newTitle, startDate, endDate, firstCycleDate) => {
+      const src = get().workspace.binders[sourceBinderId];
+      const id = `binder-${Date.now()}`;
+      // The new year starts from the timetable in force at the end of this one
+      const latest = scheduleOn(src, src.endDate);
+      const cloned: AcademicYearBinder = {
+        ...structuredClone(src),
+        cycleGrid: structuredClone(latest.cycleGrid),
+        cycleLetters: [...latest.cycleLetters],
+        scheduleChanges: [],
+        unplaced: [],
+        demoWeek: undefined,
+        id,
+        title: newTitle,
+        schoolLabel: newTitle.slice(0, 14),
+        archived: false,
+        startDate,
+        endDate,
+        firstCycleDate,
+        exceptions: [],
+        recurringRules: [],
+        cellPlans: {},
+        weeklyNotes: {},
+        createdAt: now(),
+      };
+      get().addBinder(cloned, true);
+      get().showToast(`Cloned "${src.title}" → "${newTitle}" (lesson notes cleared).`);
+      return id;
+    },
 
-  setTitleLook: (patch) => {
-    const ws = get().workspace;
-    const current = ws.uiPreferences.titleLook ?? DEFAULT_TITLE_LOOK;
-    const next: PlannerWorkspace = {
-      ...ws,
-      uiPreferences: { ...ws.uiPreferences, titleLook: { ...current, ...patch } },
-      updatedAt: new Date().toISOString(),
-    };
-    set({ workspace: next, dirtyRevision: get().dirtyRevision + 1 });
-    schedulePersist(next, get().lockPassphrase);
-  },
-  setNotesDisplay: (patch) => {
-    const ws = get().workspace;
-    const current = ws.uiPreferences.notesDisplay ?? DEFAULT_NOTES_DISPLAY;
-    const next: PlannerWorkspace = {
-      ...ws,
-      uiPreferences: { ...ws.uiPreferences, notesDisplay: { ...current, ...patch } },
-      updatedAt: new Date().toISOString(),
-    };
-    set({ workspace: next, dirtyRevision: get().dirtyRevision + 1 });
-    schedulePersist(next, get().lockPassphrase);
-  },
+    openFreshDemo: () => {
+      const ws = get().workspace;
+      const demo = createDemoBinder();
+      commit(
+        { ...ws, activeBinderId: demo.id, binders: { ...ws.binders, [demo.id]: demo } },
+        { extra: { ...todayNav(demo), selectedCell: null } },
+      );
+    },
 
-  setPaperSize: (paperSize) => {
-    const next: PlannerWorkspace = {
-      ...get().workspace,
-      uiPreferences: { ...get().workspace.uiPreferences, paperSize },
-      updatedAt: new Date().toISOString(),
-    };
-    set({ workspace: next, dirtyRevision: get().dirtyRevision + 1 });
-    schedulePersist(next, get().lockPassphrase);
-  },
+    deleteAllBinders: () => {
+      const ws = get().workspace;
+      const removed = Object.keys(ws.binders).filter((id) => id !== DEMO_BINDER_ID).length;
+      const demo = createDemoBinder();
+      commit(
+        { ...ws, activeBinderId: demo.id, binders: { [demo.id]: demo } },
+        { extra: { ...todayNav(demo), selectedCell: null } },
+      );
+      return removed;
+    },
 
-  showToast: (msg) => {
-    if (toastTimer) clearTimeout(toastTimer);
-    set({ toastMessage: msg });
-    toastTimer = setTimeout(() => set({ toastMessage: null }), 3200);
-  },
+    replaceWorkspace: (next) => {
+      const state = get();
+      const active = next.binders[next.activeBinderId] ?? Object.values(next.binders)[0];
+      // Same binder reloaded (e.g. newer copy from a sync) → stay on the page being viewed.
+      const sameBinder = !!active && active.id === state.workspace.activeBinderId;
+      // Keeps the incoming updatedAt: it says how new this copy is (the sync file compares it).
+      set({
+        workspace: next,
+        ...(sameBinder ? {} : active ? todayNav(active) : NAV_ZERO),
+        selectedCell: null,
+        past: [],
+        future: [],
+        editGroup: null,
+        dirtyRevision: state.dirtyRevision + 1,
+      });
+      schedulePersist();
+    },
 
-  updateCellPlan: (date, periodId, patch) => {
-    const state = get();
-    const binder = state.workspace.binders[state.workspace.activeBinderId];
-    if (!binder || binder.archived) return;
+    undo: () => {
+      const state = get();
+      if (state.past.length === 0) return;
+      const binders = state.past[state.past.length - 1];
+      const activeBinderId = binders[state.workspace.activeBinderId] ? state.workspace.activeBinderId : Object.keys(binders)[0];
+      commit(
+        { ...state.workspace, activeBinderId, binders },
+        {
+          history: false,
+          extra: {
+            past: state.past.slice(0, -1),
+            future: [state.workspace.binders, ...state.future.slice(0, MAX_HISTORY - 1)],
+            editGroup: null,
+          },
+        },
+      );
+      state.showToast('Undid last edit.');
+    },
 
-    const key = cellKey(date, periodId);
-    const existing = binder.cellPlans[key] ?? { text: '', ink: 'pencil' as InkTone };
-    const updated: CellPlan = {
-      ...existing,
-      ...patch,
-      updatedAt: new Date().toISOString(),
-    };
+    redo: () => {
+      const state = get();
+      if (state.future.length === 0) return;
+      const binders = state.future[0];
+      const activeBinderId = binders[state.workspace.activeBinderId] ? state.workspace.activeBinderId : Object.keys(binders)[0];
+      commit(
+        { ...state.workspace, activeBinderId, binders },
+        {
+          history: false,
+          extra: {
+            past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
+            future: state.future.slice(1),
+            editGroup: null,
+          },
+        },
+      );
+      state.showToast('Redid edit.');
+    },
+  };
+});
 
-    const nextPlans = { ...binder.cellPlans };
-    const kept = nextCellPlan(updated);
-    if (kept) nextPlans[key] = kept;
-    else delete nextPlans[key];
-
-    const nextBinders = {
-      ...state.workspace.binders,
-      [binder.id]: { ...binder, cellPlans: nextPlans },
-    };
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      binders: nextBinders,
-      updatedAt: new Date().toISOString(),
-    };
-
-    set({
-      workspace: nextWs,
-      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
-      future: [],
-      dirtyRevision: state.dirtyRevision + 1,
-      localSaveStatus: 'saving',
-    });
-    schedulePersist(nextWs, state.lockPassphrase, () => {
-      set({ localSaveStatus: 'saved', lastLocalSavedAt: new Date().toISOString() });
-    });
-  },
-
-  bumpCourseForward: (courseId, date, periodId, scope) => {
-    const state = get();
-    const binder = state.workspace.binders[state.workspace.activeBinderId];
-    if (!binder || binder.archived) return 0;
-
-    const result = smartBumpForward(binder, courseId, date, periodId, scope);
-    if (result.movedCount === 0) {
-      state.showToast('No lessons shifted — add a note first or select an earlier slot.');
-      return 0;
-    }
-
-    const nextBinders = {
-      ...state.workspace.binders,
-      [binder.id]: { ...binder, cellPlans: result.nextCellPlans },
-    };
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      binders: nextBinders,
-      updatedAt: new Date().toISOString(),
-    };
-
-    set({
-      workspace: nextWs,
-      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
-      future: [],
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-    const code = binder.courses[courseId]?.code ?? courseId;
-    state.showToast(
-      scope === 'next'
-        ? `Moved to the next ${code} lesson. ⌘Z to undo.`
-        : `Moved ${result.movedCount} ${code} lesson${result.movedCount === 1 ? '' : 's'} along (${scope === 'blank' ? 'up to the next blank lesson' : 'all lessons from here'}). ⌘Z to undo.`,
-    );
-    return result.movedCount;
-  },
-
-  addWeeklyNote: (mondayIso, text, ink = 'pencil', sourceCellKey) => {
-    const state = get();
-    const binder = state.workspace.binders[state.workspace.activeBinderId];
-    if (!binder || binder.archived || !text.trim()) return;
-
-    const item: WeeklyNoteItem = {
-      id: `wn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      text: text.trim(),
-      ink,
-      sourceCellKey,
-    };
-    const existing = binder.weeklyNotes[mondayIso] ?? [];
-    const nextBinders = {
-      ...state.workspace.binders,
-      [binder.id]: {
-        ...binder,
-        weeklyNotes: { ...binder.weeklyNotes, [mondayIso]: [...existing, item] },
-      },
-    };
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      binders: nextBinders,
-      updatedAt: new Date().toISOString(),
-    };
-    set({
-      workspace: nextWs,
-      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
-      future: [],
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-  },
-
-  updateWeeklyNote: (mondayIso, noteId, text, ink) => {
-    const state = get();
-    const binder = state.workspace.binders[state.workspace.activeBinderId];
-    if (!binder || binder.archived) return;
-    const existing = binder.weeklyNotes[mondayIso] ?? [];
-    const nextList = existing.map((n) =>
-      n.id === noteId ? { ...n, text, ink: ink ?? n.ink } : n,
-    );
-    const nextBinders = {
-      ...state.workspace.binders,
-      [binder.id]: {
-        ...binder,
-        weeklyNotes: { ...binder.weeklyNotes, [mondayIso]: nextList },
-      },
-    };
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      binders: nextBinders,
-      updatedAt: new Date().toISOString(),
-    };
-    set({
-      workspace: nextWs,
-      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
-      future: [],
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-  },
-
-  deleteWeeklyNote: (mondayIso, noteId) => {
-    const state = get();
-    const binder = state.workspace.binders[state.workspace.activeBinderId];
-    if (!binder || binder.archived) return;
-    const existing = binder.weeklyNotes[mondayIso] ?? [];
-    const nextList = existing.filter((n) => n.id !== noteId);
-    const nextBinders = {
-      ...state.workspace.binders,
-      [binder.id]: {
-        ...binder,
-        weeklyNotes: { ...binder.weeklyNotes, [mondayIso]: nextList },
-      },
-    };
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      binders: nextBinders,
-      updatedAt: new Date().toISOString(),
-    };
-    set({
-      workspace: nextWs,
-      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
-      future: [],
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-  },
-
-  pinCellToWeeklyNotes: (mondayIso, date, periodId, label) => {
-    const state = get();
-    const binder = state.workspace.binders[state.workspace.activeBinderId];
-    if (!binder || binder.archived) return;
-    const key = cellKey(date, periodId);
-    const cell = binder.cellPlans[key];
-    if (!cell?.text.trim()) return;
-
-    const alreadyPinned = Boolean(cell.pinNote);
-    state.updateCellPlan(date, periodId, { pinNote: !alreadyPinned });
-
-    if (!alreadyPinned) {
-      const firstLine = cell.text.split('\n')[0];
-      state.addWeeklyNote(mondayIso, `${label}: ${firstLine}`, cell.ink, key);
-      state.showToast('Pinned callout to right-page NOTES.');
-    }
-  },
-
-  switchBinder: (binderId) => {
-    const state = get();
-    const target = state.workspace.binders[binderId];
-    if (!target) return;
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      activeBinderId: binderId,
-      updatedAt: new Date().toISOString(),
-    };
-    set({
-      workspace: nextWs,
-      ...todayNav(target),
-      selectedCell: null,
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-  },
-
-  addBinder: (binder, activate = true) => {
-    const state = get();
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      activeBinderId: activate ? binder.id : state.workspace.activeBinderId,
-      binders: { ...state.workspace.binders, [binder.id]: binder },
-      updatedAt: new Date().toISOString(),
-    };
-    set({
-      workspace: nextWs,
-      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
-      future: [],
-      ...(activate ? todayNav(binder) : {}),
-      selectedCell: null,
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-  },
-
-  setClassList: (courseId, names) => {
-    get().updateActiveBinder((b) => {
-      const lists = { ...(b.classLists ?? {}) };
-      if (names.length > 0) lists[courseId] = names;
-      else delete lists[courseId];
-      return { ...b, classLists: lists };
-    });
-  },
-
-  setSeating: (courseId, seating) => {
-    get().updateActiveBinder((b) => {
-      const all = { ...(b.seating ?? {}) };
-      const empty = !seating.sizes?.length && !Object.keys(seating.locks ?? {}).length;
-      if (empty) delete all[courseId];
-      else all[courseId] = seating;
-      return { ...b, seating: all };
-    });
-  },
-
-  updateActiveBinder: (updater) => {
-    const state = get();
-    const binder = state.workspace.binders[state.workspace.activeBinderId];
-    if (!binder || binder.archived) return;
-    const updated = updater(structuredClone(binder));
-    const nextBinders = { ...state.workspace.binders, [binder.id]: updated };
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      binders: nextBinders,
-      updatedAt: new Date().toISOString(),
-    };
-    const sched = resolveSchedule(updated);
-    const clampedWeek = Math.min(state.weekIndex, Math.max(0, sched.weeks.length - 1));
-    set({
-      workspace: nextWs,
-      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
-      future: [],
-      weekIndex: clampedWeek,
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-  },
-
-  toggleArchiveBinder: (binderId) => {
-    const state = get();
-    const target = state.workspace.binders[binderId];
-    if (!target) return;
-    const nextBinders = {
-      ...state.workspace.binders,
-      [binderId]: { ...target, archived: !target.archived },
-    };
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      binders: nextBinders,
-      updatedAt: new Date().toISOString(),
-    };
-    set({
-      workspace: nextWs,
-      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
-      future: [],
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-    state.showToast(target.archived ? `Unarchived "${target.title}".` : `Archived "${target.title}" (read-only).`);
-  },
-
-  deleteBinder: (binderId) => {
-    const state = get();
-    if (binderId === DEMO_BINDER_ID) {
-      state.showToast('The Demo Timetable always stays, so it can’t be deleted.');
-      return;
-    }
-    const ids = Object.keys(state.workspace.binders);
-    if (ids.length <= 1) {
-      state.showToast('Cannot delete the last remaining binder.');
-      return;
-    }
-    const nextBinders = { ...state.workspace.binders };
-    delete nextBinders[binderId];
-    const nextActiveId =
-      state.workspace.activeBinderId === binderId
-        ? Object.keys(nextBinders)[0]
-        : state.workspace.activeBinderId;
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      activeBinderId: nextActiveId,
-      binders: nextBinders,
-      updatedAt: new Date().toISOString(),
-    };
-    set({
-      workspace: nextWs,
-      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
-      future: [],
-      ...todayNav(nextBinders[nextActiveId]),
-      selectedCell: null,
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-  },
-
-  cloneBinderToNewYear: (sourceBinderId, newTitle, startDate, endDate, firstCycleDate) => {
-    const state = get();
-    const src = state.workspace.binders[sourceBinderId];
-    const id = `binder-${Date.now()}`;
-    // The new year starts from the timetable in force at the end of this one
-    const latest = scheduleOn(src, src.endDate);
-    const cloned: AcademicYearBinder = {
-      ...structuredClone(src),
-      cycleGrid: structuredClone(latest.cycleGrid),
-      cycleLetters: [...latest.cycleLetters],
-      scheduleChanges: [],
-      unplaced: [],
-      demoWeek: undefined,
-      id,
-      title: newTitle,
-      schoolLabel: newTitle.slice(0, 14),
-      archived: false,
-      startDate,
-      endDate,
-      firstCycleDate,
-      exceptions: [],
-      recurringRules: [],
-      cellPlans: {},
-      weeklyNotes: {},
-      createdAt: new Date().toISOString(),
-    };
-    state.addBinder(cloned, true);
-    state.showToast(`Cloned "${src.title}" → "${newTitle}" (lesson notes cleared).`);
-    return id;
-  },
-
-  openFreshDemo: () => {
-    const state = get();
-    const demo = createDemoBinder();
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      activeBinderId: demo.id,
-      binders: { ...state.workspace.binders, [demo.id]: demo },
-      updatedAt: new Date().toISOString(),
-    };
-    set({
-      workspace: nextWs,
-      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
-      future: [],
-      ...todayNav(demo),
-      selectedCell: null,
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-  },
-
-  deleteAllBinders: () => {
-    const state = get();
-    const removed = Object.keys(state.workspace.binders).filter((id) => id !== DEMO_BINDER_ID).length;
-    const demo = createDemoBinder();
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      activeBinderId: demo.id,
-      binders: { [demo.id]: demo },
-      updatedAt: new Date().toISOString(),
-    };
-    set({
-      workspace: nextWs,
-      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
-      future: [],
-      ...todayNav(demo),
-      selectedCell: null,
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-    return removed;
-  },
-
-  replaceWorkspace: (next) => {
-    const state = get();
-    const active = next.binders[next.activeBinderId] ?? Object.values(next.binders)[0];
-    // Same binder reloaded (e.g. newer copy from a sync) → stay on the page being viewed.
-    const sameBinder = !!active && active.id === state.workspace.activeBinderId;
-    set({
-      workspace: next,
-      ...(sameBinder ? {} : active ? todayNav(active) : NAV_ZERO),
-      selectedCell: null,
-      past: [],
-      future: [],
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(next, state.lockPassphrase);
-  },
-
-
-  undo: () => {
-    const state = get();
-    if (state.past.length === 0) return;
-    const prevBinders = state.past[state.past.length - 1];
-    const activeId = prevBinders[state.workspace.activeBinderId]
-      ? state.workspace.activeBinderId
-      : Object.keys(prevBinders)[0];
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      activeBinderId: activeId,
-      binders: prevBinders,
-      updatedAt: new Date().toISOString(),
-    };
-    set({
-      workspace: nextWs,
-      past: state.past.slice(0, -1),
-      future: [state.workspace.binders, ...state.future.slice(0, MAX_HISTORY - 1)],
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-    state.showToast('Undid last edit.');
-  },
-
-  redo: () => {
-    const state = get();
-    if (state.future.length === 0) return;
-    const nextBinders = state.future[0];
-    const activeId = nextBinders[state.workspace.activeBinderId]
-      ? state.workspace.activeBinderId
-      : Object.keys(nextBinders)[0];
-    const nextWs: PlannerWorkspace = {
-      ...state.workspace,
-      activeBinderId: activeId,
-      binders: nextBinders,
-      updatedAt: new Date().toISOString(),
-    };
-    set({
-      workspace: nextWs,
-      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
-      future: state.future.slice(1),
-      dirtyRevision: state.dirtyRevision + 1,
-    });
-    schedulePersist(nextWs, state.lockPassphrase);
-    state.showToast('Redid edit.');
-  },
-}));
+/** Test helper: lets a test start from a clean store. */
+export function __resetPersistForTests() {
+  persistBlocked = false;
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = null;
+}

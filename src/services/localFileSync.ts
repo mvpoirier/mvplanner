@@ -9,6 +9,8 @@ import { decryptJSON, encryptJSON, isEncryptedEnvelope } from '../store/cryptoLo
 import { errCode, getDesktopApp, type DesktopApi } from '../platform/desktop';
 
 const HANDLE_IDB_KEY = 'mvplanner-linked-file-handle';
+/** The workspace's updatedAt stamp when this device and the sync file last matched. */
+const SYNC_BASE_IDB_KEY = 'mvplanner-sync-base';
 export const SYNC_FILE_SUGGESTED_NAME = 'mvplanner-workspace.json';
 
 // Minimal typings for the parts of the File System Access API that TypeScript's DOM lib lacks.
@@ -167,6 +169,21 @@ export async function loadRememberedHandle(): Promise<SyncFileHandle | null> {
 
 export async function forgetHandle(): Promise<void> {
   await idbDel(HANDLE_IDB_KEY);
+  await idbDel(SYNC_BASE_IDB_KEY).catch(() => undefined);
+}
+
+/** Remember that this device and the file now hold the copy stamped `stamp`. */
+export async function rememberSyncBase(stamp: string | undefined): Promise<void> {
+  await idbSet(SYNC_BASE_IDB_KEY, stamp ?? '').catch(() => undefined);
+}
+
+export async function loadSyncBase(): Promise<string | null> {
+  try {
+    const v = (await idbGet(SYNC_BASE_IDB_KEY)) as string | undefined;
+    return typeof v === 'string' ? v : null;
+  } catch {
+    return null;
+  }
 }
 
 /** 'granted' | 'prompt' | 'denied'. Never shows a prompt. */
@@ -237,6 +254,26 @@ export async function writeSyncFile(
   const payload = passphrase ? await encryptJSON(workspace, passphrase) : workspace;
   await handle.writeText(JSON.stringify(payload, null, 2));
   return handle.lastModified();
+}
+
+/**
+ * On open or reconnect: which copy to use. When both this device and the file changed since they
+ * last matched (`base`), neither silently wins: the person is asked. Without a base (files linked
+ * before v1.11), the newest copy wins as before.
+ */
+export function reconcileDecision(
+  local: PlannerWorkspace,
+  file: PlannerWorkspace | null,
+  base: string | null,
+): 'file' | 'local' | 'same' | 'conflict' {
+  const newer = pickNewerCopy(local, file);
+  if (!file || newer === 'same' || base === null) return newer;
+  const localChanged = (local.updatedAt ?? '') !== base;
+  const fileChanged = (file.updatedAt ?? '') !== base;
+  if (localChanged && fileChanged) return 'conflict';
+  if (fileChanged) return 'file';
+  if (localChanged) return 'local';
+  return newer;
 }
 
 const ts = (iso?: string) => (iso ? Date.parse(iso) || 0 : 0);
