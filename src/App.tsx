@@ -39,6 +39,7 @@ import { resolveSlot as resolveSlotForApp } from './engine/cycleEngine';
 import type { PanelTool, PhoneLayout } from './components/SidePanel';
 import { BinderToolbar } from './components/BinderToolbar';
 import { ClassroomToolsModal } from './components/ClassroomToolsModal';
+import { TimerBig, TimerPill, useTimerTicker } from './components/TimerTool';
 import { EditScheduleModal } from './components/EditScheduleModal';
 import { YourDataModal } from './components/YourDataModal';
 import type { PlannerWorkspace } from './types/planner';
@@ -72,6 +73,7 @@ export default function App() {
   const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
   const redo = usePlannerStore((s) => s.redo);
   const showToast = usePlannerStore((s) => s.showToast);
+  useTimerTicker(showToast);
 
   const [unlockInput, setUnlockInput] = useState('');
   const [unlockErr, setUnlockErr] = useState('');
@@ -810,6 +812,8 @@ export default function App() {
       />
 
       <FileSyncDrawer open={fileSyncOpen} onClose={() => setFileSyncOpen(false)} sync={fileSync} />
+      <TimerPill />
+      <TimerBig />
 
       {/* Subtle Auto-Save Status Pill (fades away cleanly when idle) */}
       {showSaveBadge && viewMode !== 'binder' && (

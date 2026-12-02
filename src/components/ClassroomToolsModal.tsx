@@ -9,13 +9,15 @@ import { usePlannerStore } from '../store/usePlannerStore';
 import { describeGroups, makeTables, parseNames, pickName, type GroupMode } from '../engine/classroomTools';
 import { printHtmlDocument } from '../services/exporters/printHtml';
 import { todayISO } from '../engine/dateUtils';
+import { TimerTab } from './TimerTool';
 
-type Tab = 'lists' | 'groups' | 'picker';
+type Tab = 'lists' | 'groups' | 'picker' | 'timer';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'lists', label: 'Class lists' },
   { id: 'groups', label: 'Groups & seating' },
   { id: 'picker', label: 'Random picker' },
+  { id: 'timer', label: 'Timer' },
 ];
 
 // ---- small per-device memory (never required: everything works without it) ----
@@ -320,7 +322,9 @@ export const ClassroomToolsModal: React.FC<{
         </div>
 
         <div className="p-5 overflow-y-auto flex-1 min-h-0">
-          {classes.length === 0 ? (
+          {prefs.tab === 'timer' ? (
+            <TimerTab />
+          ) : classes.length === 0 ? (
             <div className="text-slate-500">This timetable has no classes yet.</div>
           ) : prefs.tab === 'lists' ? (
             <div className="space-y-3">

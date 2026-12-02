@@ -1,0 +1,123 @@
+// Tools → Timer state. It lives outside the Tools panel so the timer keeps running (and
+// chiming) when the panel is closed. Setups ("presets") are kept on this device.
+
+import { create } from 'zustand';
+import { DEFAULT_TIMER, MIN, timerAt, type TimerConfig } from '../engine/testTimer';
+
+const CFG_KEY = 'mvplanner.timer.config';
+const PRESETS_KEY = 'mvplanner.timer.presets';
+
+function read<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function write(key: string, v: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {
+    /* private window */
+  }
+}
+
+export interface TimerRun {
+  /** The running copy (+1 min changes this, not the saved setup). */
+  cfg: TimerConfig;
+  /** Elapsed time banked before the last resume. */
+  bankedMs: number;
+  /** When it was last started or resumed; null while paused. */
+  resumedAt: number | null;
+  /** Elapsed time already checked for chimes. */
+  checkedMs: number;
+  done: boolean;
+}
+
+interface TimerState {
+  config: TimerConfig;
+  presets: TimerConfig[];
+  run: TimerRun | null;
+  big: boolean;
+  /** Bumped by the ticker so the clock re-renders. */
+  tick: number;
+  setConfig: (cfg: TimerConfig) => void;
+  savePreset: (name: string) => void;
+  deletePreset: (name: string) => void;
+  start: (cfg?: TimerConfig) => void;
+  pause: () => void;
+  resume: () => void;
+  addMinute: () => void;
+  skipStage: () => void;
+  reset: () => void;
+  setBig: (big: boolean) => void;
+}
+
+export function elapsedOf(run: TimerRun, now = Date.now()): number {
+  return run.bankedMs + (run.resumedAt ? now - run.resumedAt : 0);
+}
+
+export const useTimerStore = create<TimerState>((set, get) => ({
+  config: read<TimerConfig>(CFG_KEY, DEFAULT_TIMER),
+  presets: read<TimerConfig[]>(PRESETS_KEY, []),
+  run: null,
+  big: false,
+  tick: 0,
+  setConfig: (cfg) => {
+    write(CFG_KEY, cfg);
+    set({ config: cfg });
+  },
+  savePreset: (name) => {
+    const cfg = { ...get().config, name };
+    const presets = [...get().presets.filter((p) => p.name !== name), cfg].sort((a, b) => a.name.localeCompare(b.name));
+    write(PRESETS_KEY, presets);
+    write(CFG_KEY, cfg);
+    set({ presets, config: cfg });
+  },
+  deletePreset: (name) => {
+    const presets = get().presets.filter((p) => p.name !== name);
+    write(PRESETS_KEY, presets);
+    set({ presets });
+  },
+  start: (cfg) => {
+    const c = structuredClone(cfg ?? get().config);
+    set({ run: { cfg: c, bankedMs: 0, resumedAt: Date.now(), checkedMs: 0, done: false } });
+  },
+  pause: () => {
+    const run = get().run;
+    if (!run || !run.resumedAt) return;
+    set({ run: { ...run, bankedMs: elapsedOf(run), resumedAt: null } });
+  },
+  resume: () => {
+    const run = get().run;
+    if (!run || run.resumedAt || run.done) return;
+    set({ run: { ...run, resumedAt: Date.now() } });
+  },
+  addMinute: () => {
+    const run = get().run;
+    if (!run || run.done) return;
+    const st = timerAt(run.cfg, elapsedOf(run));
+    const cfg = structuredClone(run.cfg);
+    cfg.stages[st.stageIdx].minutes += 1;
+    set({ run: { ...run, cfg } });
+  },
+  skipStage: () => {
+    const run = get().run;
+    if (!run || run.done) return;
+    const el = elapsedOf(run);
+    const st = timerAt(run.cfg, el);
+    const jump = st.stageLeftMs;
+    // Move time forward to the stage's end; the ticker then fires the next stage's chime.
+    set({ run: { ...run, bankedMs: run.bankedMs + jump } });
+  },
+  reset: () => set({ run: null, big: false }),
+  setBig: (big) => set({ big }),
+}));
+
+/** Quick one-stage timer. */
+export function quickTimer(minutes: number): TimerConfig {
+  return { name: `${minutes} min`, stages: [{ label: 'Timer', minutes }], warnings: minutes > 5 ? [1] : [], alarm: true };
+}
+
+export { MIN };
