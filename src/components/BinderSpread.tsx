@@ -259,6 +259,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
                 binder={binder}
                 week={week}
                 dayIndices={[3, 4]}
+                pageShare={0.73}
                 selectedCell={selectedCell}
                 editingCell={editingCell}
                 onSelectCell={onSelectCell}

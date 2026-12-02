@@ -16,6 +16,7 @@ import { toggleReminderSkip, useReminderPrefs } from '../store/reminderPrefs';
 import { continueList, toggleWrap } from '../engine/richText';
 import { editActiveTextarea } from './FloatingEditBar';
 import { RichLine } from './RichText';
+import { labelColWidths } from '../engine/columnWidths';
 import { NotesHeading } from './NotesHeading';
 import { removeSequenceLine } from '../engine/unitsAndSequences';
 import { UnitTag } from './UnitTag';
@@ -33,6 +34,9 @@ interface TimetableTableProps {
   binder: AcademicYearBinder;
   week: ResolvedWeek;
   dayIndices: number[];
+  /** Share of the page's width this table fills (the right page shares it with Notes), so the
+   *  period and bell-time columns come out the same width on both pages. */
+  pageShare?: number;
   selectedCell: SelectedCell | null;
   editingCell: SelectedCell | null;
   onSelectCell: (date: string, periodId: string) => void;
@@ -50,6 +54,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   binder,
   week,
   dayIndices,
+  pageShare = 1,
   selectedCell,
   editingCell,
   onSelectCell,
@@ -76,7 +81,6 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   /** Outline today's whole column (screen only). */
   const todayCol = (iso: string, periodId?: string) =>
     iso === today ? ` today-col${periodId === lastPeriodId ? ' today-col-last' : ''}` : '';
-  const dayPct = Math.floor(81 / dayIndices.length);
   const totalWeight = binder.periods.reduce((acc, p) => acc + getRowWeight(p), 0) || 1;
   // Reserve ~11.5% for the 3 header rows; distribute remaining ~88.5% proportionally across periods
   const bodyBudgetPct = 88.5;
@@ -84,10 +88,8 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   return (
     <table className="tt-table">
       <colgroup>
-        <col style={{ width: '8%' }} />
-        <col style={{ width: '11%' }} />
-        {dayIndices.map((di) => (
-          <col key={di} style={{ width: `${dayPct}%` }} />
+        {labelColWidths(pageShare, dayIndices.length).map((w, i) => (
+          <col key={i} style={{ width: `${w}%` }} />
         ))}
       </colgroup>
       <tbody>

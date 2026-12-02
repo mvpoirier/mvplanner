@@ -417,7 +417,8 @@ body {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 71% 29%;
+  /* 73% = the label columns (19%) plus two days at the left page's 27% each; Notes get the rest */
+  grid-template-columns: 73% 27%;
   align-items: stretch;
 }
 
@@ -1001,7 +1002,7 @@ body {
 /* Right page header uses the same columns as the grid below, so search ends over Friday */
 .page-meta-bar-right {
   display: grid;
-  grid-template-columns: 71% 29%;
+  grid-template-columns: 73% 27%;
 }
 .page-meta-bar-right > span:first-child { padding-right: 2px; }
 

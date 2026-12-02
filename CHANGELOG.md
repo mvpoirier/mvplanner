@@ -10,6 +10,21 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.9.0] — 2026-12-02
+### Added
+- **Tools** button on the toolbar (G), with three tools to start:
+  - **Class lists**: student names for each class, one per line (you can paste a whole list). Saved with the timetable, so they sync with your sync file and backups.
+  - **Random groups**: choose "groups of N" or "N groups"; sizes differ by at most one. Shuffle again, Copy, Print or Show big on screen.
+  - **Random picker**: a big name on Pick. **Keep names** lets anyone come up again; **Remove names** means no repeats until Reset.
+  - Tick anyone absent today to leave them out of groups and picks (absent ticks clear the next day).
+  - The Demo Timetable has made-up class lists to try them.
+### Changed
+- The **☰ menu** is in sections that open and close: Look, Timetable, Print & export, Sync & backup and App. It remembers which ones you left open.
+- The **toolbar** above Notes is now Tools, Class list, Reminders and Print. Edit schedule is in ☰ → Timetable (still S).
+- The **period and bell-time columns** are the same width on the left and right pages, on screen and in print. Notes are a little narrower to make room.
+### Fixed
+- **Formatting prints**: highlights, bold, italic, strike, links and lists in lesson notes now print as they look, instead of showing ==, ** and other marks. Excel, CSV and calendar exports get clean text, and links keep their address.
+
 ## [1.8.2] — 2026-12-02
 ### Changed
 - **The Mac app prints through your web browser.** Print / Export saves the pages as an HTML file in your **Downloads** folder (a new print with the same name replaces it) and opens it in your default browser, which shows the print dialog. If the app can't reach your files, it prints from its own window as before.

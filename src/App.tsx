@@ -734,7 +734,7 @@ export default function App() {
         viewMonday={schedule.weeks[safeWeekIdx]?.mondayIso ?? activeBinder.startDate}
       />
       <ClassViewModal
-        key={tool === 'class' ? 'open' : 'closed'}
+        key={tool === 'class' ? 'class-open' : 'class-closed'}
         open={tool === 'class'}
         onClose={() => setTool(null)}
         binder={activeBinder}
@@ -765,7 +765,7 @@ export default function App() {
       />
       <SavedVersionsModal open={tool === 'versions'} onClose={() => setTool(null)} />
       <EditScheduleModal
-        key={tool === 'schedule' ? `open-${activeBinder.id}` : 'closed'}
+        key={tool === 'schedule' ? `open-${activeBinder.id}` : 'schedule-closed'}
         open={tool === 'schedule' && !activeBinder.archived}
         onClose={() => setTool(null)}
         binder={activeBinder}

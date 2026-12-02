@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoClassLists } from '../../presets/demoBinder';
+import { labelColWidths } from '../columnWidths';
 import { describeGroups, groupCount, makeGroups, parseNames, pickName } from '../classroomTools';
 
 const names = (n: number) => Array.from({ length: n }, (_, i) => `Student ${i + 1}`);
@@ -45,5 +46,15 @@ describe('demo class lists', () => {
     expect(Object.keys(lists).sort()).toEqual(['CHEM11', 'PHY10', 'PHY12', 'SCI8']);
     for (const names of Object.values(lists)) expect(new Set(names).size).toBe(names.length);
     expect(lists.PHY10.length).toBeGreaterThanOrEqual(18);
+  });
+});
+
+describe('period and bell columns', () => {
+  it('are the same width on the left page and the right page (73% of the page)', () => {
+    const left = labelColWidths(1, 3);
+    const right = labelColWidths(0.73, 2).map((w) => w * 0.73);
+    expect(right[0]).toBeCloseTo(left[0], 1);
+    expect(right[1]).toBeCloseTo(left[1], 1);
+    expect(right[2]).toBeCloseTo(left[2], 1); // days match too
   });
 });
