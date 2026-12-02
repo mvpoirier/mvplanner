@@ -13,6 +13,8 @@ import {
   Laptop,
   Bell,
   Sparkles,
+  RotateCcw,
+  Trash2,
   Undo2,
   X,
 } from 'lucide-react';
@@ -25,6 +27,9 @@ import type {
 } from '../types/planner';
 import { drawAppIcon } from '../platform/appIcon';
 import { usePlannerStore } from '../store/usePlannerStore';
+import { downloadBackup } from '../services/backup';
+
+export type PanelTool = 'class' | 'schedule' | 'versions' | 'clear' | 'demo' | 'delete';
 
 const BINDINGS: { id: BindingStyle; label: string; title: string }[] = [
   { id: 'notebook', label: 'Notebook', title: 'Stitched notebook, no rings' },
@@ -75,8 +80,8 @@ interface SidePanelProps {
   onPhoneLayout: (l: PhoneLayout) => void;
   onOpenSetup: () => void;
   onOpenCalendarImport: () => void;
-  /** Class view, Saved versions, Clear lessons. */
-  onOpenTool: (tool: 'class' | 'versions' | 'clear') => void;
+  /** Class view, Edit schedule, Saved versions, Clear lessons, and the Your data actions. */
+  onOpenTool: (tool: PanelTool) => void;
   onOpenExport: () => void;
   fileSyncStatus: FileSyncStatus;
   fileSyncName: string | null;
@@ -131,6 +136,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
     }
   }, []);
   const setTitleLook = usePlannerStore((s) => s.setTitleLook);
+  const showToast = usePlannerStore((s) => s.showToast);
   const reminders = useReminderPrefs();
   const binding = usePlannerStore((s) => s.workspace.uiPreferences.binding ?? 'ring2');
   const setBinding = usePlannerStore((s) => s.setBinding);
@@ -462,7 +468,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             </button>
 
             {([
-              ['class', 'Class view…', 'Every lesson for one class, with unit progress', 'text-slate-800'],
+              ['class', 'Class view…', 'Every lesson for one class, with unit progress (C)', 'text-slate-800'],
+              ['schedule', 'Edit schedule…', 'Change which class is in which period from a date onward (S)', 'text-slate-800'],
               ['versions', 'Saved versions…', 'Daily backups for the last 30 days', 'text-slate-800'],
               ['clear', 'Clear lessons…', 'Clear lesson text for a week, month, term or dates', 'text-red-700'],
             ] as const).map(([id, label, title, color]) => (
@@ -542,8 +549,48 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             </button>
           </div>
 
+          {/* Your data */}
+          <div className="space-y-1.5">
+            <div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Your data</div>
+            <button
+              type="button"
+              title="Download every timetable, note and setting as one file"
+              onClick={() => {
+                void downloadBackup().then((name) => showToast(`Backup saved as ${name} in your Downloads.`));
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-slate-600" />
+              Back up (.json)
+            </button>
+            <button
+              type="button"
+              title="Unlinks the sync file (without changing it) and opens the Demo Timetable on this week"
+              onClick={() => {
+                onClose();
+                onOpenTool('demo');
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-slate-600" />
+              Return to Demo mode…
+            </button>
+            <button
+              type="button"
+              title="Removes every timetable from this device. The Demo Timetable always stays."
+              onClick={() => {
+                onClose();
+                onOpenTool('delete');
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-red-200 bg-white hover:bg-red-50 font-semibold text-red-700 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Delete all timetables…
+            </button>
+          </div>
+
           <div className="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5 text-[10.5px] text-slate-500 leading-relaxed">
-            <strong>Quick Tips:</strong> Double-click any cell or note to edit inline. Click the outer page edges/corners (or press <kbd className="px-1 rounded bg-white border border-slate-300">←</kbd>/<kbd className="px-1 rounded bg-white border border-slate-300">→</kbd>) to turn pages.
+            <strong>Quick Tips:</strong> Double-click any cell or note to edit inline. Click the bottom page corners (or press <kbd className="px-1 rounded bg-white border border-slate-300">←</kbd>/<kbd className="px-1 rounded bg-white border border-slate-300">→</kbd>) to turn pages.
           </div>
 
           <a

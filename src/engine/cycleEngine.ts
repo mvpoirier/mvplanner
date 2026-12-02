@@ -6,6 +6,7 @@ import type {
   CalendarException,
   CourseDefinition,
   PeriodRow,
+  ScheduleChange,
 } from '../types/planner';
 import {
   addDays,
@@ -66,10 +67,38 @@ export interface SlotResolution {
   banners: string[]; // event banners + recurring rules for this slot
 }
 
+/** Schedule changes sorted by start date (oldest first). */
+export function sortedChanges(binder: AcademicYearBinder): ScheduleChange[] {
+  return [...(binder.scheduleChanges ?? [])].sort((a, b) => a.from.localeCompare(b.from));
+}
+
+/** The cycle grid in force on `iso`: the latest schedule change that has started, else the binder's own. */
+export function gridFor(binder: AcademicYearBinder, iso: string): Record<string, Record<string, string>> {
+  let grid = binder.cycleGrid;
+  let from = '';
+  for (const c of binder.scheduleChanges ?? []) {
+    if (c.from <= iso && c.from >= from) {
+      grid = c.cycleGrid;
+      from = c.from;
+    }
+  }
+  return grid;
+}
+
+/** Every cycle letter used during the year (the original cycle plus any later one). */
+export function allCycleLetters(binder: AcademicYearBinder): string[] {
+  const out = [...binder.cycleLetters];
+  for (const c of sortedChanges(binder)) for (const l of c.cycleLetters ?? []) if (!out.includes(l)) out.push(l);
+  return out;
+}
+
 export function resolveSchedule(binder: AcademicYearBinder): ResolvedSchedule {
-  const letters = binder.cycleLetters.length > 0 ? binder.cycleLetters : ['A'];
+  let letters = binder.cycleLetters.length > 0 ? binder.cycleLetters : ['A'];
   const letterCounts: Record<string, number> = {};
   for (const l of letters) letterCounts[l] = 0;
+  // Cycle changes: the letters restart on the first school day on or after each change's date
+  const cycleSwitches = sortedChanges(binder).filter((c) => c.cycleLetters && c.cycleLetters.length > 0);
+  let switchIdx = 0;
 
   const startMon = mondayOf(binder.startDate);
   const endMon = mondayOf(binder.endDate);
@@ -109,6 +138,12 @@ export function resolveSchedule(binder: AcademicYearBinder): ResolvedSchedule {
         iso >= binder.firstCycleDate &&
         !classification.pause
       ) {
+        while (switchIdx < cycleSwitches.length && cycleSwitches[switchIdx].from <= iso) {
+          const sw = cycleSwitches[switchIdx++];
+          letters = sw.cycleLetters!;
+          for (const l of letters) letterCounts[l] = letterCounts[l] ?? 0;
+          cycleCursor = Math.max(0, letters.indexOf(sw.startLetter ?? letters[0]));
+        }
         if (classification.skipLetters > 0) {
           cycleCursor += classification.skipLetters;
         }
@@ -267,7 +302,7 @@ export function resolveSlot(
   }
 
   const courseId =
-    period.acceptsCourses ? binder.cycleGrid[day.cycleLetter]?.[period.id] || null : null;
+    period.acceptsCourses ? gridFor(binder, day.iso)[day.cycleLetter]?.[period.id] || null : null;
   const course = courseId ? binder.courses[courseId] ?? null : null;
 
   // Partial block / custom bell cancelling this period

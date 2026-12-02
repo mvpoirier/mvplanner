@@ -20,9 +20,10 @@ import {
   type TitleLook,
   DEFAULT_TITLE_LOOK,
 } from '../types/planner';
-import { createInitialWorkspace } from '../presets/demoBinder';
+import { createDemoBinder, createInitialWorkspace, DEMO_BINDER_ID } from '../presets/demoBinder';
 import { smartBumpForward, type BumpScope } from '../engine/smartBumpEngine';
 import { locateToday, resolveSchedule } from '../engine/cycleEngine';
+import { scheduleOn } from '../engine/scheduleChanges';
 import { todayISO } from '../engine/dateUtils';
 import { nextCellPlan } from '../engine/clearLessons';
 import {
@@ -95,6 +96,10 @@ interface PlannerState {
   toggleArchiveBinder: (binderId: string) => void;
   deleteBinder: (binderId: string) => void;
   cloneBinderToNewYear: (sourceBinderId: string, newTitle: string, startDate: string, endDate: string, firstCycleDate: string) => string;
+  /** Opens a fresh Demo Timetable on this week (with its help notes) and makes it the active one. */
+  openFreshDemo: () => void;
+  /** Removes every timetable except the Demo Timetable, which opens fresh on this week. */
+  deleteAllBinders: () => number;
 
   // Workspace replacement & sync
   replaceWorkspace: (next: PlannerWorkspace) => void;
@@ -585,6 +590,10 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
 
   deleteBinder: (binderId) => {
     const state = get();
+    if (binderId === DEMO_BINDER_ID) {
+      state.showToast('The Demo Timetable always stays, so it can’t be deleted.');
+      return;
+    }
     const ids = Object.keys(state.workspace.binders);
     if (ids.length <= 1) {
       state.showToast('Cannot delete the last remaining binder.');
@@ -617,8 +626,15 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
     const state = get();
     const src = state.workspace.binders[sourceBinderId];
     const id = `binder-${Date.now()}`;
+    // The new year starts from the timetable in force at the end of this one
+    const latest = scheduleOn(src, src.endDate);
     const cloned: AcademicYearBinder = {
       ...structuredClone(src),
+      cycleGrid: structuredClone(latest.cycleGrid),
+      cycleLetters: [...latest.cycleLetters],
+      scheduleChanges: [],
+      unplaced: [],
+      demoWeek: undefined,
       id,
       title: newTitle,
       schoolLabel: newTitle.slice(0, 14),
@@ -635,6 +651,48 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
     state.addBinder(cloned, true);
     state.showToast(`Cloned "${src.title}" → "${newTitle}" (lesson notes cleared).`);
     return id;
+  },
+
+  openFreshDemo: () => {
+    const state = get();
+    const demo = createDemoBinder();
+    const nextWs: PlannerWorkspace = {
+      ...state.workspace,
+      activeBinderId: demo.id,
+      binders: { ...state.workspace.binders, [demo.id]: demo },
+      updatedAt: new Date().toISOString(),
+    };
+    set({
+      workspace: nextWs,
+      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
+      future: [],
+      ...todayNav(demo),
+      selectedCell: null,
+      dirtyRevision: state.dirtyRevision + 1,
+    });
+    schedulePersist(nextWs, state.lockPassphrase);
+  },
+
+  deleteAllBinders: () => {
+    const state = get();
+    const removed = Object.keys(state.workspace.binders).filter((id) => id !== DEMO_BINDER_ID).length;
+    const demo = createDemoBinder();
+    const nextWs: PlannerWorkspace = {
+      ...state.workspace,
+      activeBinderId: demo.id,
+      binders: { [demo.id]: demo },
+      updatedAt: new Date().toISOString(),
+    };
+    set({
+      workspace: nextWs,
+      past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders],
+      future: [],
+      ...todayNav(demo),
+      selectedCell: null,
+      dirtyRevision: state.dirtyRevision + 1,
+    });
+    schedulePersist(nextWs, state.lockPassphrase);
+    return removed;
   },
 
   replaceWorkspace: (next) => {

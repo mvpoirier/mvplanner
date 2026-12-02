@@ -137,23 +137,12 @@ body {
 }
 
 /* Outer-edge & bottom-corner page-turning hotspots */
-.edge-turn-zone {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 22px;
-  z-index: 22;
-  cursor: pointer;
-}
-.edge-turn-prev { left: 0; }
-.edge-turn-next { right: 0; }
-.edge-turn-zone.disabled { cursor: default; pointer-events: none; }
-
+/* Pages turn only from the bottom corners (and ← →) */
 .corner-curl {
   position: absolute;
   bottom: 0;
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   z-index: 24;
   cursor: pointer;
   transition: width 0.2s ease, height 0.2s ease, opacity 0.2s ease;
@@ -190,11 +179,9 @@ body {
   filter: drop-shadow(-1px -1px 1.5px rgba(0, 0, 0, 0.18));
 }
 
-.corner-curl:hover,
-.edge-turn-prev:hover ~ .corner-curl-prev,
-.edge-turn-next:hover ~ .corner-curl-next {
-  width: 64px;
-  height: 64px;
+.corner-curl:hover {
+  width: 72px;
+  height: 72px;
   opacity: 1;
 }
 
@@ -215,12 +202,10 @@ body {
   z-index: 26;
   white-space: nowrap;
 }
-.corner-hint-prev { left: 12px; transform: translateY(4px); }
-.corner-hint-next { right: 12px; transform: translateY(4px); }
+.corner-hint-prev { left: 10px; bottom: 78px; transform: translateY(4px); }
+.corner-hint-next { right: 10px; bottom: 78px; transform: translateY(4px); }
 
-.paper-left:has(.edge-turn-prev:hover) .corner-hint-prev,
 .paper-left:has(.corner-curl-prev:hover) .corner-hint-prev,
-.paper-right:has(.edge-turn-next:hover) .corner-hint-next,
 .paper-right:has(.corner-curl-next:hover) .corner-hint-next {
   opacity: 1;
   transform: translateY(0);
@@ -1332,3 +1317,33 @@ body {
 
 /* While a page turns, overlays on the real pages stay hidden under the sheet */
 .spread-wrapper:has(> .page-turn-layer.turning) > .paper-sheet .demo-week-card { visibility: hidden; }
+
+/* Toolbar in the strip above Notes (BinderToolbar.tsx) */
+.binder-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  padding-left: 6px;
+}
+.binder-toolbar-btn {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.binder-toolbar-btn:hover,
+.binder-toolbar-btn:focus-visible { background: #eef3fb; border-color: #1d3f7a; color: #1d3f7a; }
+.binder-toolbar-btn .binder-tip { display: none; top: calc(100% + 6px); right: 0; left: auto; bottom: auto; }
+.binder-toolbar-btn:hover .binder-tip,
+.binder-toolbar-btn:focus-visible .binder-tip { display: flex; }
+@media print {
+  .binder-toolbar { display: none !important; }
+}

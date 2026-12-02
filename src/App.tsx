@@ -36,7 +36,10 @@ import { ClassViewModal } from './components/ClassViewModal';
 import { SavedVersionsModal } from './components/SavedVersionsModal';
 import { ensureDailyVersion, localDay } from './services/savedVersions';
 import { resolveSlot as resolveSlotForApp } from './engine/cycleEngine';
-import type { PhoneLayout } from './components/SidePanel';
+import type { PanelTool, PhoneLayout } from './components/SidePanel';
+import { BinderToolbar } from './components/BinderToolbar';
+import { EditScheduleModal } from './components/EditScheduleModal';
+import { YourDataModal } from './components/YourDataModal';
 import type { PlannerWorkspace } from './types/planner';
 
 export default function App() {
@@ -81,7 +84,7 @@ export default function App() {
   const [remindersOpen, setRemindersOpen] = useState(false);
   const [unitPlanner, setUnitPlanner] = useState<{ courseId: string; startKey: string } | null>(null);
   const [seqMake, setSeqMake] = useState(false);
-  const [tool, setTool] = useState<'class' | 'versions' | 'clear' | null>(null);
+  const [tool, setTool] = useState<PanelTool | null>(null);
   const [confirmClear, setConfirmClear] = useState<{ date: string; periodId: string; top: number; left: number; label: string } | null>(null);
   const dailyCheckedRef = useRef('');
   const [seqDismissed, setSeqDismissed] = useState<Set<string>>(() => new Set());
@@ -324,6 +327,19 @@ export default function App() {
           return;
         }
       }
+      // ⌘P / Ctrl+P: the Print / Export studio instead of printing the screen
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p' && viewMode !== 'phone') {
+        e.preventDefault();
+        setExportOpen(true);
+        return;
+      }
+      const anyOpen = shelfOpen || wizardOpen || exportOpen || setupOpen || remindersOpen || fileSyncOpen || calendarImportOpen || !!tool || !!unitPlanner;
+      if (!inField && !anyOpen && !activeEdit && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'c') return setTool('class');
+        if (k === 's' && !activeBinder.archived) return setTool('schedule');
+        if (k === 'r') return setRemindersOpen(true);
+      }
       if (!inField && !shelfOpen && !wizardOpen && !exportOpen && !activeEdit) {
         if (e.key === 'ArrowLeft') goToWeek(safeWeekIdx - 1);
         if (e.key === 'ArrowRight') goToWeek(safeWeekIdx + 1);
@@ -332,7 +348,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, shelfOpen, wizardOpen, exportOpen, activeEdit, tool, confirmClear, schedule, showToast]);
+  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, shelfOpen, wizardOpen, exportOpen, activeEdit, tool, confirmClear, schedule, showToast, viewMode, setupOpen, remindersOpen, fileSyncOpen, calendarImportOpen, unitPlanner, activeBinder.archived]);
 
   // A changed selection or week closes the clear prompt
   useEffect(() => setConfirmClear(null), [selectedCell, safeWeekIdx]);
@@ -541,6 +557,15 @@ export default function App() {
             onTabEdit={tabEdit}
             onStartWizard={() => setWizardOpen(true)}
             onOpenSync={() => setFileSyncOpen(true)}
+            toolbarSlot={
+              <BinderToolbar
+                onClassView={() => setTool('class')}
+                onEditSchedule={() => setTool('schedule')}
+                onPrint={() => setExportOpen(true)}
+                onReminders={() => setRemindersOpen(true)}
+                readOnly={activeBinder.archived}
+              />
+            }
             searchSlot={<SearchBox binder={activeBinder} schedule={schedule} onPick={openSearchHit} />}
             statusSlot={
               <span className="flex items-center gap-1.5">
@@ -725,6 +750,14 @@ export default function App() {
         }}
       />
       <SavedVersionsModal open={tool === 'versions'} onClose={() => setTool(null)} />
+      <EditScheduleModal
+        key={tool === 'schedule' ? `open-${activeBinder.id}` : 'closed'}
+        open={tool === 'schedule' && !activeBinder.archived}
+        onClose={() => setTool(null)}
+        binder={activeBinder}
+        schedule={schedule}
+      />
+      <YourDataModal action={tool === 'demo' || tool === 'delete' ? tool : null} onClose={() => setTool(null)} sync={fileSync} />
 
       {confirmClear && (
         <div

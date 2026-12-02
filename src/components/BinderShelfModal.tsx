@@ -14,6 +14,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { DEMO_BINDER_ID } from '../presets/demoBinder';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { resolveSchedule } from '../engine/cycleEngine';
 import { decryptJSON, isEncryptedEnvelope } from '../store/cryptoLock';
@@ -202,7 +203,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                       >
                         <Archive className="w-3 h-3" /> {b.archived ? 'Unarchive' : 'Archive'}
                       </button>
-                      {binders.length > 1 && (
+                      {binders.length > 1 && b.id !== DEMO_BINDER_ID && (
                         <button
                           type="button"
                           onClick={() => deleteBinder(b.id)}

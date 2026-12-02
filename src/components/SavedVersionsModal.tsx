@@ -11,6 +11,8 @@ const REASON: Record<SavedVersion['reason'], string> = {
   manual: 'Saved by you',
   'before-clear': 'Before Clear lessons',
   'before-restore': 'Before a restore',
+  'before-schedule': 'Before a schedule change',
+  'before-delete': 'Before Delete all',
 };
 
 function when(v: SavedVersion): string {

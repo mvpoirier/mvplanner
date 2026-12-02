@@ -17,7 +17,7 @@ export interface SavedVersion {
   id: string;
   at: string; // ISO time
   day: string; // YYYY-MM-DD, local
-  reason: 'daily' | 'manual' | 'before-clear' | 'before-restore';
+  reason: 'daily' | 'manual' | 'before-clear' | 'before-restore' | 'before-schedule' | 'before-delete';
   summary: VersionSummary;
   data: PlannerWorkspace | EncryptedEnvelope;
 }

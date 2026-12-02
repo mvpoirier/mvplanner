@@ -18,7 +18,7 @@ import {
 import type { FileSyncControls } from '../hooks/useLocalFileSync';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { parseSyncFileText, SYNC_FILE_SUGGESTED_NAME } from '../services/localFileSync';
-import { encryptJSON } from '../store/cryptoLock';
+import { downloadBackup } from '../services/backup';
 
 interface FileSyncDrawerProps {
   open: boolean;
@@ -43,16 +43,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
   if (!open) return null;
 
   // ---- Fallback for browsers without the File System Access API ----
-  const downloadCopy = async () => {
-    const { workspace, lockPassphrase } = usePlannerStore.getState();
-    const payload = lockPassphrase ? await encryptJSON(workspace, lockPassphrase) : workspace;
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = SYNC_FILE_SUGGESTED_NAME;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
+  const downloadCopy = () => downloadBackup(SYNC_FILE_SUGGESTED_NAME);
 
   const openCopy = async (file: File) => {
     try {
