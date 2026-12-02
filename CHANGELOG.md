@@ -10,6 +10,17 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-12-02
+### Added
+- **Toolbar above Notes** on the right page: **Class view** (C), **Edit schedule** (S), **Print / Export** (⌘P / Ctrl+P) and **Reminders** (R). Hover a button for its name and shortcut.
+- **Type in Class view**: click any lesson, empty or not, to write in it. Tab moves to the class's next lesson, Shift+Tab to the previous one, Enter or Esc stops. ↗ still opens the lesson in the binder.
+- **Edit schedule**: change your timetable from a date you choose. Change which class is in which period, add, rename or recolour classes, take a class off the timetable, and change the last day of the year or the cycle. Bell times stay locked, and weeks before the date keep their schedule. A preview shows which planned lessons move: each class's lessons move with it, in order. Lessons that no longer fit go to a **Not placed** list at the top of Class view, where you can put each one in the next empty lesson or delete it. A saved version is made first, and Undo puts it all back.
+- **Your data** in ☰: **Back up (.json)**, **Return to Demo mode** (unlinks the sync file without changing what's in it, and opens the Demo Timetable on this week with its help notes) and **Delete all timetables** (offers a backup first, asks you to type DELETE, unlinks the sync file without emptying it, keeps a saved version, and Undo brings them back).
+### Changed
+- Pages turn only from the **bottom-left and bottom-right corners** (and ← →). The strips down the outer page edges, top corners included, no longer turn the page.
+- The Demo Timetable can't be deleted from the shelf; it always stays in MVPlanner.
+- Cloning a year now starts from the timetable in force at the end of that year.
+
 ## [1.7.2] — 2026-11-29
 ### Fixed
 - **Restoring a saved version now sticks** when you use a sync file. The restored copy counts as your newest edit, so an older copy in the sync file or on another computer can no longer replace it.

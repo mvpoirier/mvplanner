@@ -1,12 +1,16 @@
-// ☰ → Class view: every lesson for one class down one list, week by week, with unit progress.
-// Click a lesson to jump to it in the binder.
+// Toolbar / ☰ → Class view: every lesson for one class down one list, week by week, with unit
+// progress. Click a lesson to type in it (Tab → the class's next lesson, Shift+Tab → previous,
+// Enter saves, Shift+Enter adds a line, Esc stops). ↗ opens the lesson in the binder.
+// Lessons that no longer fit after a schedule change are listed at the top under "Not placed".
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { ArrowUpRight, Trash2, X } from 'lucide-react';
 import { cellKey, type AcademicYearBinder } from '../types/planner';
 import { resolveSlot, type ResolvedSchedule } from '../engine/cycleEngine';
 import { plainText } from '../engine/richText';
-import { todayISO } from '../engine/dateUtils';
+import { parseISO, todayISO } from '../engine/dateUtils';
+import { listValidCourseSlots } from '../engine/smartBumpEngine';
+import { usePlannerStore } from '../store/usePlannerStore';
 
 interface Row {
   iso: string;
@@ -15,6 +19,8 @@ interface Row {
   periodId: string;
   periodLabel: string;
   text: string;
+  /** The lesson's text as saved (with formatting marks), for editing. */
+  raw: string;
   unitTag: string | null;
   skipped?: string;
 }
@@ -23,6 +29,11 @@ interface WeekGroup {
   label: string;
   rows: Row[];
 }
+
+const fmtKey = (key: string) => {
+  const [date, periodId] = key.split('__');
+  return `${parseISO(date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} ${periodId}`;
+};
 
 export const ClassViewModal: React.FC<{
   open: boolean;
@@ -61,13 +72,13 @@ export const ClassViewModal: React.FC<{
           const unit = plan?.unit && binder.units?.[plan.unit.id];
           const text = plainText(plan?.text ?? '').trim();
           if (slot.exceptionKind) {
-            rows.push({ iso: d.iso, dow: d.dow, date: d.shortDate, periodId: p.id, periodLabel: p.label, text: '', unitTag: null, skipped: slot.exceptionLabel ?? 'No lesson' });
+            rows.push({ iso: d.iso, dow: d.dow, date: d.shortDate, periodId: p.id, periodLabel: p.label, text: '', raw: '', unitTag: null, skipped: slot.exceptionLabel ?? 'No lesson' });
             continue;
           }
           total++;
           if (text) planned++;
           if (!text && !showEmpty) continue;
-          rows.push({ iso: d.iso, dow: d.dow, date: d.shortDate, periodId: p.id, periodLabel: p.label, text, unitTag: unit ? `U${unit.number} L${plan!.unit!.lesson}` : null });
+          rows.push({ iso: d.iso, dow: d.dow, date: d.shortDate, periodId: p.id, periodLabel: p.label, text, raw: plan?.text ?? '', unitTag: unit ? `U${unit.number} L${plan!.unit!.lesson}` : null });
         }
       }
       if (rows.length) out.push({ weekIndex: w.index, label: `${w.teachingWeekNumber ? `Week ${w.teachingWeekNumber} · ` : ''}${w.dateRange}`, rows });
@@ -96,6 +107,74 @@ export const ClassViewModal: React.FC<{
     if (el && listRef.current) listRef.current.scrollTop = el.offsetTop - 8;
   }, [open, courseId, termId]);
 
+  // ----- Typing in a lesson -----
+  const updateCellPlan = usePlannerStore((st) => st.updateCellPlan);
+  const updateActiveBinder = usePlannerStore((st) => st.updateActiveBinder);
+  const showToast = usePlannerStore((st) => st.showToast);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const editingRef = useRef<string | null>(null);
+  const order = useMemo(() => groups.flatMap((g) => g.rows.filter((r) => !r.skipped).map((r) => `${r.iso}__${r.periodId}`)), [groups]);
+  const rawOf = (key: string) => binder.cellPlans[key]?.text ?? '';
+  const commit = () => {
+    if (!editing) return;
+    if (draft !== rawOf(editing)) {
+      const [date, periodId] = editing.split('__');
+      updateCellPlan(date, periodId, { text: draft });
+    }
+  };
+  const startEdit = (key: string) => {
+    if (binder.archived) return;
+    commit();
+    editingRef.current = key;
+    setEditing(key);
+    setDraft(rawOf(key));
+  };
+  const stopEdit = () => {
+    const key = editingRef.current;
+    commit();
+    editingRef.current = null;
+    setEditing(null);
+    // Keep focus in the dialog (so Esc closes it and Tab carries on from here)
+    if (key) requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-row="${key}"]`)?.focus());
+  };
+  const step = (dir: 1 | -1) => {
+    if (!editing) return;
+    const next = order[order.indexOf(editing) + dir];
+    if (next) startEdit(next);
+    else stopEdit();
+  };
+  useEffect(() => {
+    if (!editing) return;
+    const el = listRef.current?.querySelector<HTMLTextAreaElement>(`[data-edit="${editing}"]`);
+    if (el) {
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
+  }, [editing]);
+
+  // ----- Not placed (after a schedule change) -----
+  const unplaced = (binder.unplaced ?? []).filter((u) => u.courseId === courseId);
+  const placeNext = (id: string) => {
+    const item = unplaced.find((u) => u.id === id);
+    if (!item) return;
+    const free = listValidCourseSlots(binder, courseId, schedule).find(
+      (sl) => sl.date >= today && !(binder.cellPlans[sl.key]?.text.trim() || binder.cellPlans[sl.key]?.unit),
+    );
+    if (!free) {
+      showToast('No empty lesson left for this class this year.');
+      return;
+    }
+    updateActiveBinder((b) => ({
+      ...b,
+      cellPlans: { ...b.cellPlans, [free.key]: item.plan },
+      unplaced: (b.unplaced ?? []).filter((u) => u.id !== id),
+    }));
+    showToast(`Placed in ${fmtKey(free.key)}.`);
+  };
+  const dropUnplaced = (id: string) =>
+    updateActiveBinder((b) => ({ ...b, unplaced: (b.unplaced ?? []).filter((u) => u.id !== id) }));
+
   if (!open) return null;
   const course = binder.courses[courseId];
 
@@ -107,7 +186,9 @@ export const ClassViewModal: React.FC<{
         aria-labelledby="classview-title"
         className="w-full max-w-5xl h-[88vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs text-slate-700"
         onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && !editing) onClose();
+        }}
       >
         <div className="flex flex-wrap items-center gap-2.5 px-5 py-3.5 border-b border-slate-200">
           <h2 id="classview-title" className="text-base font-bold text-slate-900 mr-1">Class view</h2>
@@ -135,7 +216,10 @@ export const ClassViewModal: React.FC<{
             Show empty lessons
           </label>
           <span className="ml-auto font-semibold text-slate-500">{total} lessons · {planned} planned</span>
-          <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 cursor-pointer">
+          <button type="button" onClick={() => {
+              commit();
+              onClose();
+            }} aria-label="Close" className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -155,30 +239,106 @@ export const ClassViewModal: React.FC<{
                 </div>
               </div>
             ))}
-            <p className="mt-auto text-slate-500 leading-relaxed">Click any lesson to jump to it in the binder.</p>
+            <p className="mt-auto text-slate-500 leading-relaxed">
+              Click a lesson to type in it. <b>Tab</b> goes to the next lesson, <b>Esc</b> stops. <ArrowUpRight className="inline w-3 h-3" /> opens it in the binder.
+            </p>
           </aside>
 
           <div ref={listRef} className="relative flex-1 min-w-0 overflow-y-auto">
+            {unplaced.length > 0 && (
+              <div className="m-3 rounded-xl border border-orange-200 bg-orange-50">
+                <div className="px-3 py-2 border-b border-orange-200 text-[12px] font-bold text-orange-900">
+                  Not placed · {unplaced.length} lesson{unplaced.length === 1 ? '' : 's'} that no longer fit after a schedule change
+                </div>
+                {unplaced.map((u) => (
+                  <div key={u.id} className="flex items-center gap-2 px-3 py-1.5 border-b border-orange-100 last:border-0">
+                    <span className="flex-1 min-w-0 truncate text-slate-800">{plainText(u.plan.text) || 'Unit lesson'}</span>
+                    <span className="text-[11px] text-slate-500 whitespace-nowrap">was {fmtKey(u.wasKey)}</span>
+                    {!binder.archived && (
+                      <>
+                        <button type="button" onClick={() => placeNext(u.id)} className="h-7 px-2 rounded-md border border-slate-300 bg-white font-semibold cursor-pointer hover:bg-slate-50 whitespace-nowrap">
+                          Put in next empty lesson
+                        </button>
+                        <button type="button" onClick={() => dropUnplaced(u.id)} aria-label="Delete" title="Delete" className="w-7 h-7 flex items-center justify-center rounded-md text-red-700 hover:bg-red-100 cursor-pointer">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
             {groups.length === 0 && <p className="p-6 text-slate-500">No lessons for this class in this period.</p>}
             {groups.map((g) => (
               <div key={g.weekIndex} data-current={g.rows.some((r) => r.iso >= today) && !groups.slice(0, groups.indexOf(g)).some((x) => x.rows.some((r) => r.iso >= today))}>
                 <div className="sticky top-0 px-4 py-2 bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold tracking-wider text-slate-500 uppercase">{g.label}</div>
-                {g.rows.map((r) => (
-                  <button
-                    key={`${r.iso}-${r.periodId}`}
-                    type="button"
-                    disabled={!!r.skipped}
-                    onClick={() => onOpenLesson(g.weekIndex, r.iso, r.periodId)}
-                    className={`w-full grid grid-cols-[110px_48px_64px_minmax(0,1fr)] gap-3 items-start px-4 py-2 border-b border-slate-100 text-left cursor-pointer hover:bg-blue-50 disabled:cursor-default disabled:hover:bg-transparent ${r.iso === today ? 'bg-orange-50' : ''}`}
-                  >
-                    <span className={r.iso === today ? 'font-bold text-orange-700' : ''}>{r.dow} {r.date}</span>
-                    <b>{r.skipped ? '—' : r.periodLabel}</b>
-                    <span>{r.unitTag && <span className="text-[10px] font-bold text-[#1d3f7a] border border-blue-300 rounded px-1">{r.unitTag}</span>}</span>
-                    <span className={r.skipped ? 'italic text-slate-400' : r.text ? 'text-slate-800' : 'italic text-slate-400'}>
-                      {r.skipped ? `No lesson · ${r.skipped}` : r.text || 'Nothing planned yet'}
-                    </span>
-                  </button>
-                ))}
+                {g.rows.map((r) => {
+                  const key = `${r.iso}__${r.periodId}`;
+                  const isEditing = editing === key;
+                  return (
+                    <div
+                      key={key}
+                      className={`grid grid-cols-[110px_48px_64px_minmax(0,1fr)_32px] gap-3 items-start px-4 py-1.5 border-b border-slate-100 ${r.iso === today ? 'bg-orange-50' : ''}`}
+                    >
+                      <span className={`pt-1 ${r.iso === today ? 'font-bold text-orange-700' : ''}`}>{r.dow} {r.date}</span>
+                      <b className="pt-1">{r.skipped ? '—' : r.periodLabel}</b>
+                      <span className="pt-1">{r.unitTag && <span className="text-[10px] font-bold text-[#1d3f7a] border border-blue-300 rounded px-1">{r.unitTag}</span>}</span>
+                      {r.skipped ? (
+                        <span className="pt-1 italic text-slate-400">No lesson · {r.skipped}</span>
+                      ) : isEditing ? (
+                        <textarea
+                          data-edit={key}
+                          value={draft}
+                          rows={Math.max(1, draft.split('\n').length)}
+                          aria-label={`Lesson ${r.dow} ${r.date} ${r.periodLabel}`}
+                          onChange={(e) => setDraft(e.target.value)}
+                          onBlur={() => {
+                            if (editingRef.current === key) stopEdit();
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Tab') {
+                              e.preventDefault();
+                              step(e.shiftKey ? -1 : 1);
+                            } else if (e.key === 'Enter' && !e.shiftKey) {
+                              e.preventDefault();
+                              stopEdit();
+                            } else if (e.key === 'Escape') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              stopEdit();
+                            }
+                          }}
+                          className="w-full resize-none rounded-md border border-[#1d3f7a] px-2 py-1 text-[12.5px] leading-snug text-slate-900 outline-none ring-2 ring-[#1d3f7a]/15"
+                          placeholder="Type a lesson…"
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          data-row={key}
+                          disabled={binder.archived}
+                          onClick={() => startEdit(key)}
+                          className={`text-left rounded-md border border-transparent px-2 py-1 whitespace-pre-line cursor-text hover:border-slate-300 hover:bg-white disabled:cursor-default disabled:hover:border-transparent ${r.text ? 'text-slate-800' : 'italic text-slate-400'}`}
+                        >
+                          {r.text || (binder.archived ? 'Nothing planned' : 'Type a lesson…')}
+                        </button>
+                      )}
+                      {!r.skipped && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            commit();
+                            onOpenLesson(g.weekIndex, r.iso, r.periodId);
+                          }}
+                          aria-label="Open in the binder"
+                          title="Open in the binder"
+                          className="w-7 h-7 flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
+                        >
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             ))}
           </div>
