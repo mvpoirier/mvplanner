@@ -3,6 +3,7 @@
 import * as XLSX from 'xlsx';
 import { cellKey, type AcademicYearBinder } from '../../types/planner';
 import { resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
+import { exportText } from '../../engine/richText';
 
 export function buildGridSheetRows(binder: AcademicYearBinder): string[][] {
   const rows: string[][] = [[binder.schoolLabel, '', ...binder.cycleLetters]];
@@ -58,7 +59,7 @@ export function buildFinalSheetRows(
           const parts: string[] = [];
           if (slot.course) parts.push(slot.course.code);
           if (slot.banners.length > 0) parts.push(slot.banners.join(' · '));
-          if (plan?.text.trim()) parts.push(plan.text.trim());
+          if (plan?.text.trim()) parts.push(exportText(plan.text.trim()));
           periodRows[pIdx].push(parts.join('\n'));
         }
       });

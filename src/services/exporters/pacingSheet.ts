@@ -2,6 +2,7 @@
 
 import { cellKey, type AcademicYearBinder } from '../../types/planner';
 import { resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
+import { exportText, richLineHtml } from '../../engine/richText';
 import { printHtmlDocument, type PrintOutcome } from './printHtml';
 
 export interface PacingRow {
@@ -94,7 +95,7 @@ export function pacingToCsv(rows: PacingRow[]): string {
       r.periodLabel,
       r.status === 'scheduled' ? 'Active' : r.statusNote,
       r.seq,
-      r.planText.replace(/\r?\n/g, ' / '),
+      exportText(r.planText).replace(/\r?\n/g, ' / '),
     ]
       .map(esc)
       .join(','),
@@ -118,6 +119,8 @@ export function openPacingPrintView(
   table { width: 100%; border-collapse: collapse; }
   th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; vertical-align: top; }
   th { background: ${course?.color ?? '#e2e8f0'}; font-weight: 700; }
+  .note-mark { background: #fde047; color: inherit; padding: 0 1px; border-radius: 2px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .note-link { color: inherit; text-decoration: underline; }
   tr.exc td { background: #fef3c7; color: #78350f; font-style: italic; }
 </style></head><body>
   <h1>${esc(course?.code ?? courseId)} ${course?.name ? `— ${esc(course.name)}` : ''}</h1>
@@ -128,7 +131,7 @@ export function openPacingPrintView(
       (r) => `<tr class="${r.status !== 'scheduled' ? 'exc' : ''}">
         <td>${r.lessonNumber || '—'}</td><td>${esc(r.weekLabel)}</td><td>${esc(r.date)}</td><td>${esc(r.dow)}</td>
         <td><strong>${esc(r.occurrenceTag)}</strong></td><td>${esc(r.periodLabel)}</td><td>${esc(r.seq)}</td>
-        <td>${r.status !== 'scheduled' ? esc(r.statusNote) : esc(r.planText).replace(/\n/g, '<br/>')}</td>
+        <td>${r.status !== 'scheduled' ? esc(r.statusNote) : r.planText.split('\n').map(richLineHtml).join('<br/>')}</td>
       </tr>`,
     )
     .join('')}

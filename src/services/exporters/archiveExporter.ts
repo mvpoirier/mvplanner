@@ -3,6 +3,7 @@
 import { cellKey, type AcademicYearBinder, type PlannerWorkspace } from '../../types/planner';
 import { formatWeekHeading, resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
 import { encryptJSON } from '../../store/cryptoLock';
+import { richLineHtml } from '../../engine/richText';
 
 export function triggerFileDownload(content: string, filename: string, mime = 'text/plain;charset=utf-8'): void {
   const blob = new Blob([content], { type: mime });
@@ -98,7 +99,7 @@ export function generateOfflineHtmlArchive(
               }
               return `<div style="margin:3px 0;padding:4px 6px;border-radius:4px;background:${slot.course?.color ?? '#f1f5f9'}">
                 <strong>${esc(p.label)}</strong>${slot.course ? ` · ${esc(slot.course.code)}` : ''}${slot.banners.length ? ` · ${esc(slot.banners.join(' · '))}` : ''}${slot.exceptionLabel ? ` <em>(${esc(slot.exceptionLabel)})</em>` : ''}
-                ${plan?.text.trim() ? `<div style="margin-top:2px;white-space:pre-wrap">${esc(plan.text)}</div>` : ''}
+                ${plan?.text.trim() ? `<div style="margin-top:2px">${plan.text.split('\n').map(richLineHtml).join('<br/>')}</div>` : ''}
               </div>`;
             })
             .filter(Boolean)
@@ -121,7 +122,7 @@ export function generateOfflineHtmlArchive(
     .join('');
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>${esc(binder.title)} — Offline Archive</title>
-  <style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:1200px;margin:24px auto;padding:0 16px;color:#0f172a;}</style>
+  <style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:1200px;margin:24px auto;padding:0 16px;color:#0f172a;}.note-mark{background:#fde047;color:inherit;padding:0 1px;border-radius:2px}</style>
   </head><body>
     <h1>${esc(binder.title)}</h1>
     <p style="color:#475569">${schedule.summary.totalTeachingWeeks} Teaching Weeks · ${schedule.summary.totalInstructionalDays} Instructional Days · Exported ${new Date().toLocaleDateString()}</p>

@@ -70,6 +70,60 @@ export function plainText(md: string): string {
     .join('\n');
 }
 
+/** Plain text for exports that can't show formatting (Excel, CSV, calendar): links keep their address. */
+export function exportText(md: string): string {
+  const flat = (ts: InlineToken[]): string =>
+    ts
+      .map((t) =>
+        t.kind === 'text'
+          ? t.text
+          : t.kind === 'link'
+            ? t.text.trim() && t.text.trim() !== t.href
+              ? `${t.text} (${t.href})`
+              : t.href
+            : flat(t.children),
+      )
+      .join('');
+  return md
+    .split('\n')
+    .map((l) => {
+      const p = parseLine(l);
+      const body = flat(p.tokens);
+      return p.kind === 'bullet' ? `• ${body}` : p.kind === 'number' ? `${p.number}. ${body}` : body;
+    })
+    .join('\n');
+}
+
+const escHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const tokensToHtml = (ts: InlineToken[]): string =>
+  ts
+    .map((t) => {
+      switch (t.kind) {
+        case 'text':
+          return escHtml(t.text);
+        case 'bold':
+          return `<strong>${tokensToHtml(t.children)}</strong>`;
+        case 'italic':
+          return `<em>${tokensToHtml(t.children)}</em>`;
+        case 'strike':
+          return `<s>${tokensToHtml(t.children)}</s>`;
+        case 'mark':
+          return `<mark class="note-mark">${tokensToHtml(t.children)}</mark>`;
+        case 'link':
+          return `<a class="note-link" href="${escHtml(t.href)}">${escHtml(t.text)}</a>`;
+      }
+    })
+    .join('');
+
+/** One line of note markup as escaped HTML (for printing), with its bullet or number. */
+export function richLineHtml(line: string): string {
+  const p = parseLine(line);
+  const prefix = p.kind === 'bullet' ? '• ' : p.kind === 'number' ? `${p.number}. ` : '';
+  return prefix + tokensToHtml(p.tokens);
+}
+
 // ---------- Editing helpers (operate on a textarea's value + selection) ----------
 
 export interface EditResult {

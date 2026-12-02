@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   continueList,
+  exportText,
+  richLineHtml,
   findSequenceStart,
   insertLink,
   parseInline,
@@ -72,5 +74,26 @@ describe('Lesson note formatting', () => {
     expect(findSequenceStart('Intro\n1/3 Titration practical')).toEqual({ total: 3, rest: 'Titration practical', line: '1/3 Titration practical' });
     expect(findSequenceStart('2/3 Titration')).toBeNull();
     expect(findSequenceStart('1/1 nope')).toBeNull();
+  });
+});
+
+describe('formatting in prints and exports', () => {
+  it('prints highlight, bold, italic, strike and links as HTML', () => {
+    expect(richLineHtml('==meeting with Peter==')).toBe('<mark class="note-mark">meeting with Peter</mark>');
+    expect(richLineHtml('**Lab** *safety* ~~old~~')).toBe('<strong>Lab</strong> <em>safety</em> <s>old</s>');
+    expect(richLineHtml('[sheet](https://example.com/a?b=1&c=2)')).toBe(
+      '<a class="note-link" href="https://example.com/a?b=1&amp;c=2">sheet</a>',
+    );
+  });
+
+  it('keeps lists and escapes HTML', () => {
+    expect(richLineHtml('- <b>x</b>')).toBe('• &lt;b&gt;x&lt;/b&gt;');
+    expect(richLineHtml('2. **two**')).toBe('2. <strong>two</strong>');
+  });
+
+  it('gives clean text for Excel, CSV and calendar', () => {
+    expect(exportText('==meeting== with **Peter**\n- [sheet](https://x.org)')).toBe(
+      'meeting with Peter\n• sheet (https://x.org)',
+    );
   });
 });
