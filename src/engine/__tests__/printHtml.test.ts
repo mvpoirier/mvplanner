@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDemoBinder } from '../../presets/demoBinder';
 import { buildPrintSpreadHTML } from '../../services/exporters/printSpread';
-import { extractPrintParts } from '../../services/exporters/printHtml';
+import { extractPrintParts, printFileName } from '../../services/exporters/printHtml';
 
 describe('in-window printing (Mac app)', () => {
   const html = buildPrintSpreadHTML(createDemoBinder(), 11, 11, {
@@ -27,5 +27,16 @@ describe('in-window printing (Mac app)', () => {
 
   it('keeps the title for the saved PDF name', () => {
     expect(parts.title).toContain('Binder Print');
+  });
+});
+
+describe('Mac app print file name', () => {
+  it('uses the document title, made safe for a file name', () => {
+    const html = '<html><head><title>Y10 / PHY: Pacing &amp; Plan</title></head><body></body></html>';
+    expect(printFileName(html)).toBe('Y10 - PHY- Pacing & Plan.html');
+  });
+
+  it('falls back when there is no title', () => {
+    expect(printFileName('<html><body></body></html>')).toBe('MVPlanner Print.html');
   });
 });
