@@ -39,10 +39,11 @@ The Claude artifact / Mac app build is `npm run build:app` (output in `dist-app/
 
 ## Branches and Files
 
-- Reviewers: `review/NN-<topic>`, and write only in `docs/review/`.
+- Reviewers: `review/NN-<topic>`, and write only in `docs/review/` and `docs/ideas/`.
 - Branch builders: `build/<topic>`, finishing with a pull request.
 - **Every push to `main` deploys to the live site** (GitHub Actions runs the tests and publishes `dist/`) and may publish a GitHub Release, so only the builder merges to `main`, after Mike's "go".
 - Review work lives in `docs/review/`: `QUEUE.md`, the builder's `brief-NN-<name>.md`, and reviewers' `report-NN-<name>.md` or `draft-NN-<name>.md`.
+- Ideas live in `docs/ideas/`: one file per idea, with the template and an index of every idea and its status in `docs/ideas/README.md`. Anyone may add one; the builder checks it and Mike decides.
 
 ## Your Role
 
