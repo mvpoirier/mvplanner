@@ -47,7 +47,7 @@ interface BinderSpreadProps {
   todayIso: string;
   searchSlot?: React.ReactNode;
   statusSlot?: React.ReactNode;
-  /** Buttons in the strip above Notes (Class view, Edit schedule, Print, Reminders). */
+  /** Buttons in the strip above Notes (Tools, Class View, Reminders, Print). */
   toolbarSlot?: React.ReactNode;
   /** Demo binder: buttons on the card shown on weeks that aren't filled in. */
   onStartWizard?: () => void;
@@ -125,7 +125,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
           onClick={onJumpToday}
           className="binder-tab binder-tab-today"
           aria-label={todayTip}
-          title={`${todayTip} (T)`}
+          title={`${todayTip} (D)`}
         >
           Today
         </button>

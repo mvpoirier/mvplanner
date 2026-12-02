@@ -166,6 +166,44 @@ export interface TermRange {
   end: string;
 }
 
+export interface IdCardLabel {
+  text: string;
+  bold: boolean;
+  italic: boolean;
+  /** 50–200 (% of the normal size). */
+  sizePct: number;
+  align: 'left' | 'center' | 'right';
+  color: string;
+  /** '' = no background. */
+  bg: string;
+  border: 'none' | 'thin' | 'thick';
+  borderColor: string;
+  rounded: boolean;
+}
+
+/** Print / Export → ID card. Saved with the timetable. */
+export interface IdCardOptions {
+  widthMm: number;
+  heightMm: number;
+  style: 'light' | 'dark' | 'ink';
+  colours: 'class' | 'bold' | 'grey';
+  /** 70–150 (% of the normal text size). */
+  textPct: number;
+  showTimes: boolean;
+  showBreaks: boolean;
+  showDuties: boolean;
+  showLabel: boolean;
+  label: IdCardLabel;
+  copies: number;
+}
+
+export interface ClassSeating {
+  /** Student name -> table index (0-based). */
+  locks?: Record<string, number>;
+  /** Own size per table (seats at each table); missing = equal tables. */
+  sizes?: number[];
+}
+
 export interface AcademicYearBinder {
   id: string; // e.g. 'nist-2026-2027'
   title: string; // 'NIST 2026–2027'
@@ -191,6 +229,10 @@ export interface AcademicYearBinder {
   unplaced?: UnplacedLesson[];
   /** Student names per class (courseId -> names), for the Tools panel. */
   classLists?: Record<string, string[]>;
+  /** Tools → Groups & seating, per class: who is locked to which table, and own table sizes. */
+  seating?: Record<string, ClassSeating>;
+  /** Print / Export → ID card settings. */
+  idCard?: IdCardOptions;
   /** Demo binder only: Monday of the one week that is filled in. */
   demoWeek?: string;
   createdAt?: string;

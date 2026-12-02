@@ -67,3 +67,61 @@ export function pickName(pool: string[], last: string | null, rng: Rng = Math.ra
   const choices = pool.length > 1 && last ? pool.filter((n) => n !== last) : pool;
   return choices[Math.floor(rng() * choices.length)] ?? null;
 }
+
+export interface SeatingOptions {
+  mode: GroupMode;
+  n: number;
+  /** Own size per table: seats at each table (overrides mode and n). */
+  sizes?: number[];
+  /** Student name -> table index (0-based) they stay at when shuffling. */
+  locks?: Record<string, number>;
+}
+
+/** Seats per table: the own sizes, or balanced sizes for this many students. */
+export function tableCapacities(students: number, opts: SeatingOptions): number[] {
+  if (opts.sizes && opts.sizes.length > 0) return opts.sizes.map((s) => Math.max(0, Math.floor(s)));
+  const count = groupCount(students, opts.mode, opts.n);
+  const base = count ? Math.floor(students / count) : 0;
+  const extra = count ? students % count : 0;
+  return Array.from({ length: count }, (_, g) => base + (g < extra ? 1 : 0));
+}
+
+/**
+ * Random tables. Locked students stay at their table; everyone else is shuffled into the free
+ * seats, emptiest table first. With own sizes, anyone who doesn't fit is returned as unseated.
+ */
+export function makeTables(
+  names: string[],
+  opts: SeatingOptions,
+  rng: Rng = Math.random,
+): { tables: string[][]; unseated: string[] } {
+  const caps = tableCapacities(names.length, opts);
+  const tables: string[][] = caps.map(() => []);
+  if (tables.length === 0) return { tables, unseated: [...names] };
+  const locks = opts.locks ?? {};
+  const free: string[] = [];
+  for (const name of names) {
+    const t = locks[name];
+    if (t !== undefined && t >= 0 && t < tables.length) tables[t].push(name);
+    else free.push(name);
+  }
+  const unseated: string[] = [];
+  const custom = !!(opts.sizes && opts.sizes.length > 0);
+  for (const name of shuffle(free, rng)) {
+    let best = -1;
+    for (let t = 0; t < tables.length; t++) {
+      const room = caps[t] - tables[t].length;
+      if (room > 0 && (best < 0 || room > caps[best] - tables[best].length)) best = t;
+    }
+    if (best < 0) {
+      if (custom) {
+        unseated.push(name);
+        continue;
+      }
+      // Balanced tables only overflow when locks crowd a table: use the smallest table.
+      best = tables.reduce((m, tb, i) => (tb.length < tables[m].length ? i : m), 0);
+    }
+    tables[best].push(name);
+  }
+  return { tables, unseated };
+}

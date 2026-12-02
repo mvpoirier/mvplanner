@@ -39,6 +39,7 @@ import { resolveSlot as resolveSlotForApp } from './engine/cycleEngine';
 import type { PanelTool, PhoneLayout } from './components/SidePanel';
 import { BinderToolbar } from './components/BinderToolbar';
 import { ClassroomToolsModal } from './components/ClassroomToolsModal';
+import { TimerBig, TimerPill, useTimerTicker } from './components/TimerTool';
 import { EditScheduleModal } from './components/EditScheduleModal';
 import { YourDataModal } from './components/YourDataModal';
 import type { PlannerWorkspace } from './types/planner';
@@ -72,6 +73,7 @@ export default function App() {
   const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
   const redo = usePlannerStore((s) => s.redo);
   const showToast = usePlannerStore((s) => s.showToast);
+  useTimerTicker(showToast);
 
   const [unlockInput, setUnlockInput] = useState('');
   const [unlockErr, setUnlockErr] = useState('');
@@ -337,15 +339,16 @@ export default function App() {
       const anyOpen = shelfOpen || wizardOpen || exportOpen || setupOpen || remindersOpen || fileSyncOpen || calendarImportOpen || !!tool || !!unitPlanner;
       if (!inField && !anyOpen && !activeEdit && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const k = e.key.toLowerCase();
-        if (k === 'g') return setTool('tools');
+        if (k === 't') return setTool('tools');
         if (k === 'c') return setTool('class');
         if (k === 's' && !activeBinder.archived) return setTool('schedule');
         if (k === 'r') return setRemindersOpen(true);
+        if (k === 'p' && viewMode !== 'phone') return setExportOpen(true);
       }
       if (!inField && !shelfOpen && !wizardOpen && !exportOpen && !activeEdit) {
         if (e.key === 'ArrowLeft') goToWeek(safeWeekIdx - 1);
         if (e.key === 'ArrowRight') goToWeek(safeWeekIdx + 1);
-        if (e.key.toLowerCase() === 't' && !e.metaKey && !e.ctrlKey && !e.altKey) goToToday();
+        if (e.key.toLowerCase() === 'd' && !e.metaKey && !e.ctrlKey && !e.altKey) goToToday();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -809,6 +812,8 @@ export default function App() {
       />
 
       <FileSyncDrawer open={fileSyncOpen} onClose={() => setFileSyncOpen(false)} sync={fileSync} />
+      <TimerPill />
+      <TimerBig />
 
       {/* Subtle Auto-Save Status Pill (fades away cleanly when idle) */}
       {showSaveBadge && viewMode !== 'binder' && (
