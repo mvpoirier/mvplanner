@@ -2,7 +2,7 @@
 
 ### Reviewer PR checklist
 
-- [ ] Only files in `docs/review/` are changed
+- [ ] Only files in `docs/review/` (and `docs/ideas/` for ideas) are changed
 - [ ] The queue row says **Done (PR #n)**
 - [ ] The report records the model, effort level and version reviewed
 - [ ] Every finding has evidence, a severity (Must fix / Should fix / Idea) and a suggested fix

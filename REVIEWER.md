@@ -4,8 +4,8 @@
 
 ## Rules
 
-- **Never change product code, config or content**, even when the fix looks obvious. Describe the fix instead. Don't edit `src/`, `index.html`, `package.json`, `.github/` or any other file outside `docs/review/`.
-- **Write only in `docs/review/`.**
+- **Never change product code, config or content**, even when the fix looks obvious. Describe the fix instead. Don't edit `src/`, `index.html`, `package.json`, `.github/` or any other file outside `docs/review/` and `docs/ideas/`.
+- **Write only in `docs/review/`** (reports and the queue row) **and `docs/ideas/`** (ideas and mock-ups).
 - Never read, paste, store or ask for passwords, tokens, keys or access codes.
 
 ## How to Work
@@ -20,7 +20,16 @@
    "No findings" is a good result. Don't pad the report.
 5. Put anything you are unsure about under **Questions for the builder**. Don't guess.
 6. If your tools can't do part of a brief (for example you have no browser), say so in the report and do the rest.
-7. Open a pull request that contains only your files in `docs/review/` and the queue row, and tick its checklist. Mark the row **Done (PR #n)**, then move on to the next Open brief. Stop when no Open briefs are left.
+7. Open a pull request that contains only your files in `docs/review/` and the queue row (plus any idea files in `docs/ideas/`), and tick its checklist. Mark the row **Done (PR #n)**, then move on to the next Open brief. Stop when no Open briefs are left.
+
+## Ideas
+
+You may suggest ideas on **any** brief, not only brainstorming ones: a feature, an improvement or something worth trying that you noticed while working.
+
+- One file per idea in `docs/ideas/` (`YYYY-MM-DD-short-name.md`), from the template in `docs/ideas/README.md`, with Status **Proposed**. A mock-up goes next to it with the same name (`.png` or `.html`).
+- Check the index in `docs/ideas/README.md` first (it may already be planned, built or turned down), then add a row for your idea.
+- Small polish points that belong to a finding stay in your report as severity **Idea**; an idea file is for something worth deciding on its own.
+- Put idea files in the same pull request as your report. The builder checks them and Mike decides.
 
 ## Effort
 

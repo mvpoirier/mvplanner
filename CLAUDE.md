@@ -42,7 +42,8 @@ A branch builder is a session that makes **one small, self-contained fix** while
   - the evidence reproduces: open the file and line, or follow the steps;
   - the severity fits: anything that can lose lesson data or break privacy is Must fix whatever the reviewer called it; a style preference is an Idea.
 
-  Write the sorted list as a **Builder Check** section at the end of the report, or as `docs/review/check-NN-<name>.md` when one check covers several reports. Don't merge any part of a reviewer PR outside `docs/review/`. Merge the report so the record is kept, mark the row **Checked** with a one-line outcome, and make the approved fixes in a normal build after Mike's "go".
+  Write the sorted list as a **Builder Check** section at the end of the report, or as `docs/review/check-NN-<name>.md` when one check covers several reports. Don't merge any part of a reviewer PR outside `docs/review/` and `docs/ideas/`. Merge the report so the record is kept, mark the row **Checked** with a one-line outcome, and make the approved fixes in a normal build after Mike's "go".
+- **Ideas** (`docs/ideas/`): check any new idea file the same way: add a **Claude's check** section (fit with the rules, effort, what it touches, risks, a suggestion), set its Status to **Checked** and update the index in `docs/ideas/README.md`. Then ask Mike about the checked ideas with one multiple-choice pop-up where he can pick several (Accept, Later or Not doing for each), and record his answer in each file's **Decision** and Status and in the index. Accepted ideas are built only after his "go". For fresh ideas, write an ideation brief (Medium effort) whose output is idea files in `docs/ideas/`.
 - **No reviewer available:** do the brief yourself as a doc, marked "done by Claude" (and "not independent" where independence mattered).
 
 Prompts for Mike to give a reviewer:
