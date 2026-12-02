@@ -15,6 +15,7 @@ import {
   type ResolvedDay,
   type ResolvedWeek,
 } from '../../engine/cycleEngine';
+import { printHtmlDocument, type PrintOutcome } from './printHtml';
 
 function esc(str: string): string {
   return (str || '')
@@ -282,12 +283,6 @@ export function openPrintSpread(
   fromWeekIdx: number,
   toWeekIdx: number,
   options: { paperSize: PaperSize; noteFont: NoteFontMode; blankMode: boolean },
-): void {
-  const html = buildPrintSpreadHTML(binder, fromWeekIdx, toWeekIdx, options);
-  const w = window.open('', '_blank');
-  if (w) {
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
-  }
+): Promise<PrintOutcome> {
+  return printHtmlDocument(buildPrintSpreadHTML(binder, fromWeekIdx, toWeekIdx, options));
 }

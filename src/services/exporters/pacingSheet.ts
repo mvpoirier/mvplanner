@@ -2,6 +2,7 @@
 
 import { cellKey, type AcademicYearBinder } from '../../types/planner';
 import { resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
+import { printHtmlDocument, type PrintOutcome } from './printHtml';
 
 export interface PacingRow {
   lessonNumber: number;
@@ -101,7 +102,11 @@ export function pacingToCsv(rows: PacingRow[]): string {
   return [head, ...lines].join('\n');
 }
 
-export function openPacingPrintView(binder: AcademicYearBinder, courseId: string, rows: PacingRow[]): void {
+export function openPacingPrintView(
+  binder: AcademicYearBinder,
+  courseId: string,
+  rows: PacingRow[],
+): Promise<PrintOutcome> {
   const course = binder.courses[courseId];
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const html = `<!doctype html><html><head><meta charset="utf-8"/><title>${esc(courseId)} Pacing Sheet</title>
@@ -130,10 +135,5 @@ export function openPacingPrintView(binder: AcademicYearBinder, courseId: string
   </tbody></table>
   <script>window.onload = () => setTimeout(() => window.print(), 200);</script>
 </body></html>`;
-  const w = window.open('', '_blank');
-  if (w) {
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
-  }
+  return printHtmlDocument(html);
 }

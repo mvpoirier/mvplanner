@@ -34,6 +34,8 @@ export interface DesktopApi {
   window?: {
     setOptions(o: Record<string, unknown>): Promise<unknown>;
     show(): Promise<void>;
+    /** The system print dialog for this window; resolves whether it printed. */
+    print?(): Promise<boolean>;
   };
   app?: { dock: { setIcon(png: string): Promise<unknown>; setBadge(text: string): Promise<boolean> } };
   fs?: {
@@ -56,6 +58,12 @@ export interface DesktopApi {
 type ClaudeGlobal = { use(name: string): Promise<unknown> };
 
 let desktopPromise: Promise<DesktopApi | null> | null = null;
+let desktopResolved: DesktopApi | null = null;
+
+/** The desktop API if it has already loaded (no waiting), for code that must run inside a click. */
+export function peekDesktopApp(): DesktopApi | null {
+  return desktopResolved;
+}
 
 /** The desktop API (resolves null outside Claude). Only `install` exists outside the installed app. */
 export function getDesktop(): Promise<DesktopApi | null> {
@@ -73,7 +81,8 @@ export function getDesktop(): Promise<DesktopApi | null> {
           claude.use('desktop'),
           new Promise((r) => setTimeout(() => r(null), 10_000)),
         ])) as DesktopApi | null;
-        return api ?? null;
+        desktopResolved = api ?? null;
+        return desktopResolved;
       } catch {
         return null;
       }

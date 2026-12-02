@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.8.1] — 2026-12-02
+### Fixed
+- **Printing works in the Mac app.** Print / Export (binder pages, blank sheets and the pacing sheet) now opens the macOS print dialog, where you can print or Save as PDF. The app has no browser tabs, so the pages are now printed from the app window itself. On the website, if the browser blocks the new print tab, MVPlanner prints from the same window instead of doing nothing.
+
 ## [1.8.0] — 2026-12-02
 ### Added
 - **Toolbar above Notes** on the right page: **Class view** (C), **Edit schedule** (S), **Print / Export** (⌘P / Ctrl+P) and **Reminders** (R). Hover a button for its name and shortcut.
