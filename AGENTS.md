@@ -15,7 +15,6 @@ The **prompt decides the role, not the model**.
 | Role | Does | Read next |
 |---|---|---|
 | **Builder** | Plans with Mike, changes the code, runs the checks, merges and releases. Writes reviewer briefs, keeps the queue and checks every reviewer finding. Only one builder at a time. | `CLAUDE.md` |
-| **Branch builder** | Makes one small, self-contained fix on a `build/<topic>` branch and opens a pull request. Doesn't merge or release. | `CLAUDE.md`, section "Branch Builder" |
 | **Reviewer** | Audits, playtests, reviews layouts and code, drafts ideas and content. Never changes the product. | `REVIEWER.md`, then `docs/review/QUEUE.md` |
 
 ## Checks
@@ -40,11 +39,10 @@ The Claude artifact / Mac app build is `npm run build:app` (output in `dist-app/
 ## Branches and Files
 
 - Reviewers: `review/NN-<topic>`, and write only in `docs/review/` and `docs/ideas/`.
-- Branch builders: `build/<topic>`, finishing with a pull request.
 - **Every push to `main` deploys to the live site** (GitHub Actions runs the tests and publishes `dist/`) and may publish a GitHub Release, so only the builder merges to `main`, after Mike's "go".
 - Review work lives in `docs/review/`: `QUEUE.md`, the builder's `brief-NN-<name>.md`, and reviewers' `report-NN-<name>.md` or `draft-NN-<name>.md`.
 - Ideas live in `docs/ideas/`: one file per idea, with the template and an index of every idea and its status in `docs/ideas/README.md`. Anyone may add one; the builder checks it and Mike decides.
 
 ## Your Role
 
-Your prompt tells you your role. A reviewer follows REVIEWER.md. A builder follows CLAUDE.md (the Branch Builder section if you don't hold release secrets). With no role given, act as a reviewer.
+Your prompt tells you your role. A reviewer follows REVIEWER.md. Only the Claude session Mike is building with is the builder and follows CLAUDE.md; every code change comes back to that session. With no role given, act as a reviewer.
