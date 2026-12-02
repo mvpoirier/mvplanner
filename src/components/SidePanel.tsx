@@ -275,7 +275,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             <div>
               <div className="text-xs font-bold text-slate-900 leading-tight">MVPlanner</div>
               <div className="text-[10.5px] text-slate-500 leading-tight">
-                {schedule.summary.totalTeachingWeeks} Teaching Wks · {schedule.summary.totalInstructionalDays} Days
+                {schedule.summary.totalTeachingWeeks} teaching weeks · {schedule.summary.totalInstructionalDays} days
               </div>
             </div>
           </div>
@@ -341,7 +341,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                 type="button"
                 onClick={onJumpToday}
                 className="px-2 py-0.5 rounded-md border border-blue-200 bg-blue-50 text-blue-800 text-[10.5px] font-bold hover:bg-blue-100 cursor-pointer"
-                title="Go to this week (shortcut: D)"
+                title="Go to today (D)"
               >
                 Today
               </button>

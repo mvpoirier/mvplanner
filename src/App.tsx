@@ -411,7 +411,7 @@ export default function App() {
             <div>
               <h1 className="text-base font-bold text-slate-900">MVPlanner Locked</h1>
               <p className="text-xs text-slate-500">
-                Enter your AES-GCM passphrase to unlock this browser&apos;s binder
+                Enter your passphrase to open your timetables in this browser
               </p>
             </div>
           </div>
@@ -755,6 +755,7 @@ export default function App() {
       />
 
       <ClearLessonsModal
+        key={tool === 'clear' ? 'clear-open' : 'clear-closed'}
         open={tool === 'clear'}
         onClose={() => setTool(null)}
         binder={activeBinder}
@@ -777,6 +778,8 @@ export default function App() {
           setTool(null);
           goToWeek(wk);
           setSelectedCell({ date, periodId });
+          const di = schedule.weeks[wk]?.days.findIndex((d) => d.iso === date) ?? -1;
+          if (di >= 0) setPhoneDayIndex(di); // the phone view opens on that day too
         }}
       />
       {toolsMounted && (
@@ -807,7 +810,7 @@ export default function App() {
           />
         </Suspense>
       )}
-      <YourDataModal action={tool === 'demo' || tool === 'delete' ? tool : null} onClose={() => setTool(null)} sync={fileSync} />
+      <YourDataModal key={tool === 'demo' || tool === 'delete' ? `data-${tool}` : 'data-closed'} action={tool === 'demo' || tool === 'delete' ? tool : null} onClose={() => setTool(null)} sync={fileSync} />
 
       {confirmClear && (
         <div
@@ -841,6 +844,7 @@ export default function App() {
       {calendarMounted && (
         <Suspense fallback={null}>
           <CalendarImportModal
+            key={calendarImportOpen ? 'cal-open' : 'cal-closed'}
             open={calendarImportOpen}
             onClose={() => setCalendarImportOpen(false)}
             binder={activeBinder}

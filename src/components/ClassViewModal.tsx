@@ -48,7 +48,10 @@ export const ClassViewModal: React.FC<{
     () => Object.values(binder.courses).filter((c) => c.category === 'class').sort((a, b) => a.code.localeCompare(b.code)),
     [binder.courses],
   );
-  const [courseId, setCourseId] = useState<string>(initialCourseId ?? classes[0]?.id ?? '');
+  // A duty or meeting selected in the binder isn't a class: start on the first class instead
+  const [courseId, setCourseId] = useState<string>(
+    classes.some((c) => c.id === initialCourseId) ? (initialCourseId as string) : (classes[0]?.id ?? ''),
+  );
   const terms = binder.terms ?? [];
   const today = todayISO();
   const [termId, setTermId] = useState<string>(() => terms.find((t) => t.start <= today && today <= t.end)?.id ?? 'all');
@@ -227,7 +230,7 @@ export const ClassViewModal: React.FC<{
         <div className="flex flex-1 min-h-0">
           <aside className="hidden md:flex w-60 flex-col gap-4 p-4 border-r border-slate-200 bg-slate-50 overflow-y-auto">
             <div className="text-[10.5px] font-bold tracking-wider text-slate-500">UNITS</div>
-            {units.length === 0 && <p className="text-slate-500 leading-relaxed">No units planned for this class yet. Use Extras → Plan a unit in the lesson editor.</p>}
+            {units.length === 0 && <p className="text-slate-500 leading-relaxed">No units planned for this class yet. Use Extras → Plan a unit from here… in the lesson editor.</p>}
             {units.map((u) => (
               <div key={u.id} className="flex flex-col gap-1">
                 <div className="font-bold text-slate-900 text-[12.5px]">U{u.number} · {u.name}</div>
@@ -245,6 +248,15 @@ export const ClassViewModal: React.FC<{
           </aside>
 
           <div ref={listRef} className="relative flex-1 min-w-0 overflow-y-auto">
+            {units.length > 0 && (
+              <div className="md:hidden flex gap-1.5 overflow-x-auto px-3 pt-3" aria-label="Units">
+                {units.map((u) => (
+                  <span key={u.id} className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-700 whitespace-nowrap">
+                    <b>U{u.number}</b> {u.name} · {u.done >= u.total ? 'done' : `L${u.done}/${u.total}`}
+                  </span>
+                ))}
+              </div>
+            )}
             {unplaced.length > 0 && (
               <div className="m-3 rounded-xl border border-orange-200 bg-orange-50">
                 <div className="px-3 py-2 border-b border-orange-200 text-[12px] font-bold text-orange-900">

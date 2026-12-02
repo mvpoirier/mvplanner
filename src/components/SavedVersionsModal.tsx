@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { usePlannerStore } from '../store/usePlannerStore';
-import { asRestored, listVersions, readVersion, saveVersion, summarise, type SavedVersion } from '../services/savedVersions';
+import { asRestored, formatSummary, listVersions, readVersion, saveVersion, summarise, type SavedVersion } from '../services/savedVersions';
 import { useModal } from '../hooks/useModal';
 
 const REASON: Record<SavedVersion['reason'], string> = {
@@ -46,8 +46,7 @@ export const SavedVersionsModal: React.FC<{ open: boolean; onClose: () => void }
   const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
   const current = summarise(workspace);
-  const fmtSum = (s: SavedVersion['summary']) =>
-    `${s.lessons} lessons planned · ${s.notes} notes · ${s.units} unit${s.units === 1 ? '' : 's'}`;
+  const fmtSum = formatSummary;
 
   const restore = async (v: SavedVersion) => {
     setBusy(true);
@@ -64,7 +63,13 @@ export const SavedVersionsModal: React.FC<{ open: boolean; onClose: () => void }
     }
   };
   const download = async (v: SavedVersion) => {
-    const ws = await readVersion(v, lockPassphrase);
+    let ws;
+    try {
+      ws = await readVersion(v, lockPassphrase);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not open that version.');
+      return;
+    }
     const blob = new Blob([JSON.stringify(ws, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -87,7 +92,8 @@ export const SavedVersionsModal: React.FC<{ open: boolean; onClose: () => void }
           <div className="flex-1">
             <h2 id="versions-title" className="text-base font-bold text-slate-900">Saved versions</h2>
             <p className="mt-1 leading-relaxed text-slate-600">
-              MVPlanner keeps one copy a day for the last 30 days on this device, plus a copy before you clear lessons or restore.
+              MVPlanner keeps one copy a day for the last 30 days on this device, plus the last 10 copies made before you
+              clear lessons, change the schedule, delete or restore. Restoring a copy replaces all your timetables.
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="p-1 rounded hover:bg-slate-100 cursor-pointer">
@@ -127,7 +133,7 @@ export const SavedVersionsModal: React.FC<{ open: boolean; onClose: () => void }
                 </button>
                 {confirmId === v.id ? (
                   <>
-                    <button type="button" disabled={busy} onClick={() => void restore(v)} className="h-8 px-3 rounded-lg bg-[#1d3f7a] text-white font-bold cursor-pointer">Restore this</button>
+                    <button type="button" disabled={busy} onClick={() => void restore(v)} title="Replaces every timetable with this copy" className="h-8 px-3 rounded-lg bg-[#1d3f7a] text-white font-bold cursor-pointer">Replace all</button>
                     <button type="button" onClick={() => setConfirmId(null)} className="h-8 px-3 rounded-lg border border-slate-300 bg-white font-semibold cursor-pointer">Cancel</button>
                   </>
                 ) : (
@@ -143,9 +149,13 @@ export const SavedVersionsModal: React.FC<{ open: boolean; onClose: () => void }
           <button
             type="button"
             onClick={async () => {
-              await saveVersion(workspace, 'manual', lockPassphrase);
-              refresh();
-              showToast('Version saved.');
+              try {
+                await saveVersion(workspace, 'manual', lockPassphrase);
+                refresh();
+                showToast('Version saved.');
+              } catch {
+                showToast('Couldn’t save a version: this browser’s storage refused it. Download a backup instead.');
+              }
             }}
             className="h-8 px-3 rounded-lg border border-slate-300 bg-white font-semibold cursor-pointer hover:bg-slate-100"
           >

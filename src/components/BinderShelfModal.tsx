@@ -232,7 +232,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                 ) : (
                   <Unlock className="w-3.5 h-3.5 text-slate-500" />
                 )}
-                Local Browser AES-GCM Passphrase Lock
+                Passphrase lock for this browser
               </div>
               <span
                 className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
@@ -285,7 +285,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
               <div>
                 <div className="font-bold text-slate-800">Restore from JSON Backup</div>
                 <div className="text-[11px] text-slate-500">
-                  Supports both plain and AES-GCM encrypted MVPlanner `.json` archives
+                  Opens MVPlanner `.json` backups, with or without a passphrase
                 </div>
               </div>
               <input

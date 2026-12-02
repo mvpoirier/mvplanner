@@ -16,6 +16,7 @@ export interface ClearOptions {
 export interface ClearPlan {
   keys: string[]; // cell keys that will change
   lessons: number; // lessons with text that will be cleared
+  tagsOnly: number; // cells with only a unit/sequence tag that will be cleared
   noteWeeks: string[]; // Mondays whose notes will be removed
   notes: number;
 }
@@ -23,6 +24,7 @@ export interface ClearPlan {
 export function planClear(binder: AcademicYearBinder, schedule: ResolvedSchedule, o: ClearOptions): ClearPlan {
   const keys: string[] = [];
   let lessons = 0;
+  if (o.from > o.to) return { keys, lessons, tagsOnly: 0, noteWeeks: [], notes: 0 }; // backwards range
   for (const [key, plan] of Object.entries(binder.cellPlans)) {
     const { date, periodId } = parseCellKey(key);
     if (date < o.from || date > o.to) continue;
@@ -49,7 +51,7 @@ export function planClear(binder: AcademicYearBinder, schedule: ResolvedSchedule
       }
     }
   }
-  return { keys, lessons, noteWeeks, notes };
+  return { keys, lessons, tagsOnly: keys.length - lessons, noteWeeks, notes };
 }
 
 export function applyClear(binder: AcademicYearBinder, plan: ClearPlan, o: ClearOptions): AcademicYearBinder {

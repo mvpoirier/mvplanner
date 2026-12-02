@@ -139,7 +139,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
       await downloadWorkspaceJson(workspace, jsonPass);
       showToast(
         jsonPass.trim()
-          ? 'Downloaded AES-GCM encrypted workspace JSON.'
+          ? 'Downloaded the workspace backup, locked with your passphrase.'
           : 'Downloaded full workspace JSON archive.',
       );
       return;
@@ -210,7 +210,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
     {
       id: 'json',
       title: 'Full Workspace JSON Archive',
-      desc: 'Lossless backup of all binders, notes & markers (optional AES-GCM passphrase)',
+      desc: 'Lossless backup of all binders, notes & markers (optionally locked with a passphrase)',
     },
     {
       id: 'xlsx',
@@ -367,7 +367,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
 
           {format === 'json' && (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-slate-700">Optional AES-GCM Passphrase:</span>
+              <span className="font-semibold text-slate-700">Optional passphrase (locks the file):</span>
               <input
                 type="password"
                 value={jsonPass}

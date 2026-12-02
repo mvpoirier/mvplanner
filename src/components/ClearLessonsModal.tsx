@@ -72,8 +72,11 @@ export const ClearLessonsModal: React.FC<{
   const what = [
     plan.lessons ? `${plan.lessons} lesson${plan.lessons === 1 ? '' : 's'}` : '',
     plan.notes ? `${plan.notes} note${plan.notes === 1 ? '' : 's'}` : '',
-    !plan.lessons && plan.keys.length ? `${plan.keys.length} tag${plan.keys.length === 1 ? '' : 's'}` : '',
-  ].filter(Boolean).join(' and ');
+    plan.tagsOnly ? `${plan.tagsOnly} unit tag${plan.tagsOnly === 1 ? '' : 's'}` : '',
+  ]
+    .filter(Boolean)
+    .join(', ')
+    .replace(/, ([^,]*)$/, ' and $1');
 
   const doClear = async () => {
     const st = usePlannerStore.getState();
