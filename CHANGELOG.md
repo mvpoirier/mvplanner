@@ -9,6 +9,19 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 - **Google Drive sync** (optional) using the narrow `drive.file` / `drive.appdata` scopes, alongside the sync file.
 
 ## [Unreleased]
+### Fixed
+- **Safer saving.** If the browser can't save (storage full or blocked), a banner says so and offers a backup download; before, it failed silently. Saved data the app can't read at start is kept aside (download it from the banner) instead of being replaced by the demo.
+- **Sync file on open:** when this computer and the sync file both changed since they last matched, MVPlanner now asks which copy to keep, as it already did when you came back to the tab. Before, the newest copy silently won.
+- **Undo:** typing in one lesson is one undo step, so a long note no longer pushes older edits (like Clear lessons) out of Undo. Pinning a lesson and its note is one step. **Ctrl+Y** redoes on Windows, as the tooltip said.
+- **Windows and keyboard:** every window takes the cursor when it opens, so **Esc** closes it straight away (Class View, Reminders, Print/Export and Edit schedule needed a click first), and Tab stays inside it. ← →, D and the letter shortcuts no longer flip the week or open things behind an open window. The closed ☰ menu no longer catches Tab. Grey hint text is darker and easier to read.
+- **Saved versions** keep 30 days of daily copies plus the last 10 others (other copies used to push daily ones out). Counts cover every timetable and say "1 lesson", not "1 lessons". Restore says it replaces all timetables. Clearer messages for copies made with the passphrase lock on or a different passphrase.
+- **Clear lessons**, Calendar import and Your data start fresh each time they open. The Clear lessons count includes cells with only a unit tag, and a backwards date range clears nothing.
+- **Class View:** opening a lesson also picks that day on a phone; unit progress shows on small screens; a duty or meeting selected in the binder starts on the first class.
+- Wording: no "AES-GCM" jargon on screen, "teaching weeks", matching Today and Plan a unit labels. Windows tooltips say Ctrl+Shift+X instead of Ctrl+⇧X.
+### Changed
+- **Faster start:** the Excel library and the big windows (Print/Export, Setup Wizard, Calendar import, Tools, Edit schedule) load the first time they're used. The app's first download is about half the size (1,037 KB → 483 KB).
+- Setup Wizard and Edit schedule offer the same cycle lengths (the wizard gains 5-day A–E).
+- Code tidy with no visible change: one save/undo helper in the store, one HTML escape for every print and export, tests named by feature. New tests for undo, saving, recovery, backups, the sync choice on open, saved-version limits and clear counts.
 
 ## [1.10.0] — 2026-12-02
 ### Added
