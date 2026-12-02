@@ -19,6 +19,7 @@ import {
   DEFAULT_NOTES_DISPLAY,
   type TitleLook,
   DEFAULT_TITLE_LOOK,
+  type ClassSeating,
 } from '../types/planner';
 import { createDemoBinder, createInitialWorkspace, DEMO_BINDER_ID, withDemoClassLists } from '../presets/demoBinder';
 import { smartBumpForward, type BumpScope } from '../engine/smartBumpEngine';
@@ -95,6 +96,8 @@ interface PlannerState {
   updateActiveBinder: (updater: (b: AcademicYearBinder) => AcademicYearBinder) => void;
   /** Tools panel: the student names for one class. */
   setClassList: (courseId: string, names: string[]) => void;
+  /** Tools: locks and own table sizes for one class. */
+  setSeating: (courseId: string, seating: ClassSeating) => void;
   toggleArchiveBinder: (binderId: string) => void;
   deleteBinder: (binderId: string) => void;
   cloneBinderToNewYear: (sourceBinderId: string, newTitle: string, startDate: string, endDate: string, firstCycleDate: string) => string;
@@ -551,6 +554,16 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       if (names.length > 0) lists[courseId] = names;
       else delete lists[courseId];
       return { ...b, classLists: lists };
+    });
+  },
+
+  setSeating: (courseId, seating) => {
+    get().updateActiveBinder((b) => {
+      const all = { ...(b.seating ?? {}) };
+      const empty = !seating.sizes?.length && !Object.keys(seating.locks ?? {}).length;
+      if (empty) delete all[courseId];
+      else all[courseId] = seating;
+      return { ...b, seating: all };
     });
   },
 

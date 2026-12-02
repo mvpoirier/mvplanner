@@ -166,6 +166,13 @@ export interface TermRange {
   end: string;
 }
 
+export interface ClassSeating {
+  /** Student name -> table index (0-based). */
+  locks?: Record<string, number>;
+  /** Own size per table (seats at each table); missing = equal tables. */
+  sizes?: number[];
+}
+
 export interface AcademicYearBinder {
   id: string; // e.g. 'nist-2026-2027'
   title: string; // 'NIST 2026–2027'
@@ -191,6 +198,8 @@ export interface AcademicYearBinder {
   unplaced?: UnplacedLesson[];
   /** Student names per class (courseId -> names), for the Tools panel. */
   classLists?: Record<string, string[]>;
+  /** Tools → Groups & seating, per class: who is locked to which table, and own table sizes. */
+  seating?: Record<string, ClassSeating>;
   /** Demo binder only: Monday of the one week that is filled in. */
   demoWeek?: string;
   createdAt?: string;

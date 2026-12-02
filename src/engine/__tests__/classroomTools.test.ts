@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoClassLists } from '../../presets/demoBinder';
 import { labelColWidths } from '../columnWidths';
-import { describeGroups, groupCount, makeGroups, parseNames, pickName } from '../classroomTools';
+import { describeGroups, groupCount, makeGroups, makeTables, parseNames, pickName } from '../classroomTools';
 
 const names = (n: number) => Array.from({ length: n }, (_, i) => `Student ${i + 1}`);
 
@@ -56,5 +56,33 @@ describe('period and bell columns', () => {
     expect(right[0]).toBeCloseTo(left[0], 1);
     expect(right[1]).toBeCloseTo(left[1], 1);
     expect(right[2]).toBeCloseTo(left[2], 1); // days match too
+  });
+});
+
+describe('seating plan', () => {
+  it('keeps locked students at their table when shuffling', () => {
+    const list = names(20);
+    for (let i = 0; i < 10; i++) {
+      const { tables } = makeTables(list, { mode: 'count', n: 5, locks: { 'Student 1': 2, 'Student 2': 2, 'Student 3': 0 } });
+      expect(tables[2]).toEqual(expect.arrayContaining(['Student 1', 'Student 2']));
+      expect(tables[0]).toContain('Student 3');
+      expect(tables.map((t) => t.length)).toEqual([4, 4, 4, 4, 4]);
+      expect(new Set(tables.flat()).size).toBe(20);
+    }
+  });
+
+  it('fills own table sizes and reports who does not fit', () => {
+    const { tables, unseated } = makeTables(names(12), { mode: 'count', n: 3, sizes: [6, 4] });
+    expect(tables.map((t) => t.length)).toEqual([6, 4]);
+    expect(unseated).toHaveLength(2);
+    const few = makeTables(names(5), { mode: 'count', n: 3, sizes: [4, 4] });
+    expect(few.unseated).toHaveLength(0);
+    expect(few.tables.flat()).toHaveLength(5);
+  });
+
+  it('ignores locks to tables that no longer exist', () => {
+    const { tables } = makeTables(names(6), { mode: 'count', n: 2, locks: { 'Student 1': 5 } });
+    expect(tables).toHaveLength(2);
+    expect(tables.flat()).toContain('Student 1');
   });
 });
