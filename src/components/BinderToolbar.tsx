@@ -1,10 +1,9 @@
-// The toolbar in the strip above Notes on the right page: Tools, Class list, Reminders and
+// The toolbar in the strip above Notes on the right page: Tools, Class View, Reminders and
 // Print / Export. Each button's tooltip gives its name and shortcut.
 
 import React from 'react';
 import { Bell, ListChecks, Printer, Wrench } from 'lucide-react';
 
-const mod = () => (typeof navigator !== 'undefined' && navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+');
 
 export const BinderToolbar: React.FC<{
   onTools: () => void;
@@ -13,10 +12,10 @@ export const BinderToolbar: React.FC<{
   onReminders: () => void;
 }> = ({ onTools, onClassView, onPrint, onReminders }) => {
   const items: { label: string; key: string; Icon: typeof Bell; onClick: () => void; hidden?: boolean }[] = [
-    { label: 'Tools', key: 'G', Icon: Wrench, onClick: onTools },
-    { label: 'Class list', key: 'C', Icon: ListChecks, onClick: onClassView },
+    { label: 'Tools', key: 'T', Icon: Wrench, onClick: onTools },
+    { label: 'Class View', key: 'C', Icon: ListChecks, onClick: onClassView },
     { label: 'Reminders', key: 'R', Icon: Bell, onClick: onReminders },
-    { label: 'Print / Export', key: `${mod()}P`, Icon: Printer, onClick: onPrint },
+    { label: 'Print / Export', key: 'P', Icon: Printer, onClick: onPrint },
   ];
   return (
     <nav className="binder-toolbar" aria-label="Binder toolbar">

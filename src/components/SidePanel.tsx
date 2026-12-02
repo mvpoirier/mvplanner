@@ -334,7 +334,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                 type="button"
                 onClick={onJumpToday}
                 className="px-2 py-0.5 rounded-md border border-blue-200 bg-blue-50 text-blue-800 text-[10.5px] font-bold hover:bg-blue-100 cursor-pointer"
-                title="Go to this week (shortcut: T)"
+                title="Go to this week (shortcut: D)"
               >
                 Today
               </button>
@@ -488,7 +488,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           <MenuSection id="timetable" title="Timetable">
             <button
               type="button"
-              title="Class lists, random groups and a random picker (G)"
+              title="Class lists, groups & seating, random picker and timer (T)"
               onClick={() => {
                 onClose();
                 onOpenClassroomTools();
@@ -499,10 +499,10 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                 <Wrench className="w-3.5 h-3.5 text-blue-700" />
                 Tools…
               </span>
-              <span className="text-[10px] text-slate-400">G</span>
+              <span className="text-[10px] text-slate-400">T</span>
             </button>
             {([
-              ['class', 'Class view…', 'Every lesson for one class, with unit progress (C)', 'text-slate-800'],
+              ['class', 'Class View…', 'Every lesson for one class, with unit progress (C)', 'text-slate-800'],
               ['schedule', 'Edit schedule…', 'Change which class is in which period from a date onward (S)', 'text-slate-800'],
             ] as const).map(([id, label, title, color]) => (
               <button

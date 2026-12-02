@@ -1,4 +1,4 @@
-// Toolbar → Tools (G): class lists, random groups and a random picker.
+// Toolbar → Tools (T): class lists, random groups and a random picker.
 // Names are saved with the timetable (so they sync); absent ticks and who has been picked stay
 // on this device only and are keyed by date or class.
 

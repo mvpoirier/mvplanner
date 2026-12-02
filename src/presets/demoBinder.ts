@@ -39,7 +39,7 @@ const DEMO_NOTES: [number, string, string, Partial<{ ink: 'pencil' | 'blue' | 'r
   [0, 'P2', 'Notes stay with the date, even when the cycle shifts.'],
   [0, 'P4', 'Right-click a lesson → no reminder for it.'],
   [1, 'P1', 'Press **⌘K** to search every note in the year.'],
-  [1, 'P3', '← → flip the weeks. **T** jumps back to today.'],
+  [1, 'P3', '← → flip the weeks. **D** jumps back to today.'],
   [2, 'P2', 'Lost a lesson? **Bump** moves your notes along.', { ink: 'blue' }],
   [2, 'P3', 'Type **1/3** at the start of a line and MVPlanner offers to fill in 2/3 and 3/3.'],
   [3, 'P1', 'Reminders pop up 10 min before each class.', { star: true }],
