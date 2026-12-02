@@ -20,7 +20,7 @@ import {
   type TitleLook,
   DEFAULT_TITLE_LOOK,
 } from '../types/planner';
-import { createDemoBinder, createInitialWorkspace, DEMO_BINDER_ID } from '../presets/demoBinder';
+import { createDemoBinder, createInitialWorkspace, DEMO_BINDER_ID, withDemoClassLists } from '../presets/demoBinder';
 import { smartBumpForward, type BumpScope } from '../engine/smartBumpEngine';
 import { locateToday, resolveSchedule } from '../engine/cycleEngine';
 import { scheduleOn } from '../engine/scheduleChanges';
@@ -93,6 +93,8 @@ interface PlannerState {
   switchBinder: (binderId: string) => void;
   addBinder: (binder: AcademicYearBinder, activate?: boolean) => void;
   updateActiveBinder: (updater: (b: AcademicYearBinder) => AcademicYearBinder) => void;
+  /** Tools panel: the student names for one class. */
+  setClassList: (courseId: string, names: string[]) => void;
   toggleArchiveBinder: (binderId: string) => void;
   deleteBinder: (binderId: string) => void;
   cloneBinderToNewYear: (sourceBinderId: string, newTitle: string, startDate: string, endDate: string, firstCycleDate: string) => string;
@@ -197,7 +199,8 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
         set({ hydrated: true, locked: true, lockedEnvelope: stored });
         return;
       }
-      const ws = stored as PlannerWorkspace;
+      const raw = stored as PlannerWorkspace;
+      const ws = raw?.binders ? withDemoClassLists(raw) : raw;
       if (ws && ws.schemaVersion === 1 && ws.binders && ws.activeBinderId && ws.binders[ws.activeBinderId]) {
         const active = ws.binders[ws.activeBinderId];
         set({
@@ -540,6 +543,15 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       dirtyRevision: state.dirtyRevision + 1,
     });
     schedulePersist(nextWs, state.lockPassphrase);
+  },
+
+  setClassList: (courseId, names) => {
+    get().updateActiveBinder((b) => {
+      const lists = { ...(b.classLists ?? {}) };
+      if (names.length > 0) lists[courseId] = names;
+      else delete lists[courseId];
+      return { ...b, classLists: lists };
+    });
   },
 
   updateActiveBinder: (updater) => {

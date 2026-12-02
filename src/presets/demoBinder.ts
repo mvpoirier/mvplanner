@@ -52,6 +52,31 @@ const DEMO_NOTES: [number, string, string, Partial<{ ink: 'pencil' | 'blue' | 'r
 /** The Demo Timetable's id. It always stays in MVPlanner (it can't be deleted). */
 export const DEMO_BINDER_ID = 'demo-timetable';
 
+
+// Made-up students for the Tools panel (no real people).
+const DEMO_FIRST = ['Ava', 'Ben', 'Chloe', 'Daniel', 'Ella', 'Felix', 'Grace', 'Harry', 'Isla', 'Jack', 'Kai', 'Lily', 'Max', 'Mia', 'Noah', 'Nora', 'Owen', 'Ruby', 'Sofia', 'Theo', 'Zara', 'Leo', 'Amir', 'Hana'];
+const DEMO_LAST = ['Lindqvist', 'Okafor', 'Martin', 'Reyes', 'Novak', 'Tanaka', 'Dubois', 'Singh', 'Brooks', 'Moreau', 'Haddad', 'Evans', 'Weber', 'Silva', 'Park', 'Berg', 'Chen', 'Rossi', 'Laurent', 'Ahmed', 'Fischer', 'Khan', 'Costa', 'Ito'];
+const DEMO_CLASS_SIZES: Record<string, number> = { PHY10: 22, SCI8: 24, CHEM11: 18, PHY12: 16 };
+
+export function demoClassLists(): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  Object.entries(DEMO_CLASS_SIZES).forEach(([id, size], c) => {
+    const names: string[] = [];
+    for (let i = 0; i < size; i++) {
+      names.push(`${DEMO_FIRST[(i * 5 + c * 7) % DEMO_FIRST.length]} ${DEMO_LAST[(i * 7 + c * 3) % DEMO_LAST.length]}`);
+    }
+    out[id] = [...new Set(names)].sort();
+  });
+  return out;
+}
+
+/** Older saved copies of the demo binder get the made-up class lists too. */
+export function withDemoClassLists(ws: PlannerWorkspace): PlannerWorkspace {
+  const demo = ws.binders[DEMO_BINDER_ID];
+  if (!demo || demo.classLists) return ws;
+  return { ...ws, binders: { ...ws.binders, [DEMO_BINDER_ID]: { ...demo, classLists: demoClassLists() } } };
+}
+
 export function createDemoBinder(today: string = todayISO()): AcademicYearBinder {
   const year = currentSchoolYearStart(today);
   const dates = defaultYearDates(year);
@@ -69,6 +94,7 @@ export function createDemoBinder(today: string = todayISO()): AcademicYearBinder
     recurringRules: [],
     cellPlans: {},
     weeklyNotes: {},
+    classLists: demoClassLists(),
     createdAt: new Date().toISOString(),
   };
 
