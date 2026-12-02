@@ -20,7 +20,7 @@
    "No findings" is a good result. Don't pad the report.
 5. Put anything you are unsure about under **Questions for the builder**. Don't guess.
 6. If your tools can't do part of a brief (for example you have no browser), say so in the report and do the rest.
-7. Open a pull request that contains only your files in `docs/review/` and the queue row (plus any idea files in `docs/ideas/`), and tick its checklist. Mark the row **Done (PR #n)**, then move on to the next Open brief. Stop when no Open briefs are left.
+7. Open a pull request that contains only your files in `docs/review/` and the queue row (plus any idea files in `docs/ideas/`), and tick its checklist. Mark the row **Done (PR #n)**, then move on to the next Open brief. When no Open briefs are left, stop. Suggest fixes or ideas only if your prompt asks for it; then write them in a report (`docs/review/report-suggestions-YYYY-MM-DD.md`), with each idea also as a file in `docs/ideas/`, in one pull request.
 
 ## Ideas
 
