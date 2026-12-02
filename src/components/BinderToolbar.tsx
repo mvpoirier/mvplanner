@@ -1,23 +1,22 @@
-// The toolbar in the strip above Notes on the right page: Class view, Edit schedule,
-// Print / Export and Reminders. Each button's tooltip gives its name and shortcut.
+// The toolbar in the strip above Notes on the right page: Tools, Class list, Reminders and
+// Print / Export. Each button's tooltip gives its name and shortcut.
 
 import React from 'react';
-import { Bell, CalendarCog, ListChecks, Printer } from 'lucide-react';
+import { Bell, ListChecks, Printer, Wrench } from 'lucide-react';
 
 const mod = () => (typeof navigator !== 'undefined' && navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+');
 
 export const BinderToolbar: React.FC<{
+  onTools: () => void;
   onClassView: () => void;
-  onEditSchedule: () => void;
   onPrint: () => void;
   onReminders: () => void;
-  readOnly?: boolean;
-}> = ({ onClassView, onEditSchedule, onPrint, onReminders, readOnly }) => {
+}> = ({ onTools, onClassView, onPrint, onReminders }) => {
   const items: { label: string; key: string; Icon: typeof Bell; onClick: () => void; hidden?: boolean }[] = [
-    { label: 'Class view', key: 'C', Icon: ListChecks, onClick: onClassView },
-    { label: 'Edit schedule', key: 'S', Icon: CalendarCog, onClick: onEditSchedule, hidden: readOnly },
-    { label: 'Print / Export', key: `${mod()}P`, Icon: Printer, onClick: onPrint },
+    { label: 'Tools', key: 'G', Icon: Wrench, onClick: onTools },
+    { label: 'Class list', key: 'C', Icon: ListChecks, onClick: onClassView },
     { label: 'Reminders', key: 'R', Icon: Bell, onClick: onReminders },
+    { label: 'Print / Export', key: `${mod()}P`, Icon: Printer, onClick: onPrint },
   ];
   return (
     <nav className="binder-toolbar" aria-label="Binder toolbar">

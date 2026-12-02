@@ -189,6 +189,8 @@ export interface AcademicYearBinder {
   scheduleChanges?: ScheduleChange[];
   /** Lessons that didn't fit after a schedule change. */
   unplaced?: UnplacedLesson[];
+  /** Student names per class (courseId -> names), for the Tools panel. */
+  classLists?: Record<string, string[]>;
   /** Demo binder only: Monday of the one week that is filled in. */
   demoWeek?: string;
   createdAt?: string;

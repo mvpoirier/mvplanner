@@ -15,6 +15,8 @@ import {
   type ResolvedDay,
   type ResolvedWeek,
 } from '../../engine/cycleEngine';
+import { richLineHtml } from '../../engine/richText';
+import { labelColWidths } from '../../engine/columnWidths';
 import { printHtmlDocument, type PrintOutcome } from './printHtml';
 
 function esc(str: string): string {
@@ -60,9 +62,10 @@ function renderPrintTable(
   dayIndices: number[],
   blankMode: boolean,
 ): string {
-  const dayPct = Math.floor(81 / dayIndices.length);
-  const cols = `<colgroup><col style="width:8%"/><col style="width:11%"/>${dayIndices
-    .map(() => `<col style="width:${dayPct}%"/>`)
+  // The right page's table fills 73% of the page (Notes take the rest), so its label columns are
+  // scaled up to match the left page's exactly.
+  const cols = `<colgroup>${labelColWidths(dayIndices.length === 3 ? 1 : 0.73, dayIndices.length)
+    .map((w) => `<col style="width:${w}%"/>`)
     .join('')}</colgroup>`;
 
   const hdrTop = `<tr style="height:8.5mm"><th colspan="2" class="hdr-top">${esc(binder.schoolLabel)}</th>${dayIndices
@@ -138,7 +141,7 @@ function renderPrintTable(
                   .filter(Boolean)
                   .join(' ');
                 const star = plan?.star && i === 0 ? '★ ' : '';
-                return `<div><span class="${cls}">${star}${esc(line)}</span></div>`;
+                return `<div><span class="${cls}">${star}${richLineHtml(line)}</span></div>`;
               })
               .join('');
 
@@ -261,6 +264,9 @@ export function buildPrintSpreadHTML(
   .ink-red { color: #c02323; font-weight: 600; }
   .circled { border: 1.2px solid currentColor; border-radius: 50%; padding: 0 4px; display: inline-block; }
   .strike { text-decoration: line-through; opacity: 0.68; }
+  .note-mark { background: #fde047; color: inherit; padding: 0 1px; border-radius: 2px; }
+  .note-link { color: inherit; text-decoration: underline; }
+  s { opacity: 0.7; }
   .notes-panel { display: flex; flex-direction: column; border-top: 1.5px solid #2b2f36; border-right: 1.5px solid #2b2f36; border-bottom: 1.5px solid #2b2f36; background: #f8f8f6; }
   .notes-hdr { height: 8.5mm; background: #e8eaed; border-bottom: 0.8px solid #484e57; font-size: 8.5pt; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .notes-body { flex: 1; padding: 5px; }

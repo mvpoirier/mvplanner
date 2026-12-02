@@ -38,6 +38,7 @@ import { ensureDailyVersion, localDay } from './services/savedVersions';
 import { resolveSlot as resolveSlotForApp } from './engine/cycleEngine';
 import type { PanelTool, PhoneLayout } from './components/SidePanel';
 import { BinderToolbar } from './components/BinderToolbar';
+import { ClassroomToolsModal } from './components/ClassroomToolsModal';
 import { EditScheduleModal } from './components/EditScheduleModal';
 import { YourDataModal } from './components/YourDataModal';
 import type { PlannerWorkspace } from './types/planner';
@@ -336,6 +337,7 @@ export default function App() {
       const anyOpen = shelfOpen || wizardOpen || exportOpen || setupOpen || remindersOpen || fileSyncOpen || calendarImportOpen || !!tool || !!unitPlanner;
       if (!inField && !anyOpen && !activeEdit && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const k = e.key.toLowerCase();
+        if (k === 'g') return setTool('tools');
         if (k === 'c') return setTool('class');
         if (k === 's' && !activeBinder.archived) return setTool('schedule');
         if (k === 'r') return setRemindersOpen(true);
@@ -489,6 +491,7 @@ export default function App() {
       {/* Single Auto-Hide Corner Button + Slide-Out Overlay Side Panel */}
       <SidePanel
         onOpenTool={setTool}
+        onOpenClassroomTools={() => setTool('tools')}
         open={panelOpen}
         onToggle={() => setPanelOpen((o) => !o)}
         onClose={() => setPanelOpen(false)}
@@ -559,11 +562,10 @@ export default function App() {
             onOpenSync={() => setFileSyncOpen(true)}
             toolbarSlot={
               <BinderToolbar
+                onTools={() => setTool('tools')}
                 onClassView={() => setTool('class')}
-                onEditSchedule={() => setTool('schedule')}
                 onPrint={() => setExportOpen(true)}
                 onReminders={() => setRemindersOpen(true)}
-                readOnly={activeBinder.archived}
               />
             }
             searchSlot={<SearchBox binder={activeBinder} schedule={schedule} onPick={openSearchHit} />}
@@ -732,7 +734,7 @@ export default function App() {
         viewMonday={schedule.weeks[safeWeekIdx]?.mondayIso ?? activeBinder.startDate}
       />
       <ClassViewModal
-        key={tool === 'class' ? 'open' : 'closed'}
+        key={tool === 'class' ? 'class-open' : 'class-closed'}
         open={tool === 'class'}
         onClose={() => setTool(null)}
         binder={activeBinder}
@@ -749,9 +751,21 @@ export default function App() {
           setSelectedCell({ date, periodId });
         }}
       />
+      <ClassroomToolsModal
+        key={tool === 'tools' ? `tools-${activeBinder.id}` : 'tools-closed'}
+        open={tool === 'tools'}
+        onClose={() => setTool(null)}
+        binder={activeBinder}
+        initialCourseId={(() => {
+          if (!selectedCell) return null;
+          const day = schedule.daysByIso[selectedCell.date];
+          const period = activeBinder.periods.find((p) => p.id === selectedCell.periodId);
+          return day && period ? resolveSlotForApp(activeBinder, day, period).courseId : null;
+        })()}
+      />
       <SavedVersionsModal open={tool === 'versions'} onClose={() => setTool(null)} />
       <EditScheduleModal
-        key={tool === 'schedule' ? `open-${activeBinder.id}` : 'closed'}
+        key={tool === 'schedule' ? `open-${activeBinder.id}` : 'schedule-closed'}
         open={tool === 'schedule' && !activeBinder.archived}
         onClose={() => setTool(null)}
         binder={activeBinder}

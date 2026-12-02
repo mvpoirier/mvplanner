@@ -2,6 +2,7 @@
 
 import { cellKey, type AcademicYearBinder } from '../../types/planner';
 import { resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
+import { exportText } from '../../engine/richText';
 
 function icsEscape(str: string): string {
   return str
@@ -87,7 +88,7 @@ export function generateIcsContent(
         const descParts: string[] = [];
         if (slot.banners.length > 0) descParts.push(slot.banners.join(' · '));
         if (slot.exceptionLabel) descParts.push(`Exception: ${slot.exceptionLabel}`);
-        if (plan?.text.trim()) descParts.push(plan.text.trim());
+        if (plan?.text.trim()) descParts.push(exportText(plan.text.trim()));
 
         lines.push(
           'BEGIN:VEVENT',

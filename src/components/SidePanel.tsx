@@ -16,7 +16,9 @@ import {
   RotateCcw,
   Trash2,
   Undo2,
+  Wrench,
   X,
+  ChevronRight,
 } from 'lucide-react';
 import type {
   AcademicYearBinder,
@@ -29,7 +31,7 @@ import { drawAppIcon } from '../platform/appIcon';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { downloadBackup } from '../services/backup';
 
-export type PanelTool = 'class' | 'schedule' | 'versions' | 'clear' | 'demo' | 'delete';
+export type PanelTool = 'class' | 'schedule' | 'versions' | 'clear' | 'demo' | 'delete' | 'tools';
 
 const BINDINGS: { id: BindingStyle; label: string; title: string }[] = [
   { id: 'notebook', label: 'Notebook', title: 'Stitched notebook, no rings' },
@@ -42,6 +44,60 @@ import type { DesktopAppControls } from '../hooks/useDesktopApp';
 import { useReminderPrefs } from '../store/reminderPrefs';
 
 export type PhoneLayout = 'rotate' | 'binder' | 'phone';
+
+const SECTIONS_KEY = 'mvplanner.menuSections';
+const DEFAULT_OPEN: Record<string, boolean> = { timetable: true };
+
+function readOpenSections(): Record<string, boolean> {
+  try {
+    const raw = localStorage.getItem(SECTIONS_KEY);
+    return raw ? { ...DEFAULT_OPEN, ...(JSON.parse(raw) as Record<string, boolean>) } : DEFAULT_OPEN;
+  } catch {
+    return DEFAULT_OPEN;
+  }
+}
+
+/** A heading in the ☰ menu that opens and closes its section; the open ones are remembered. */
+const MenuSection: React.FC<{
+  id: string;
+  title: string;
+  hint?: string;
+  hintClass?: string;
+  children: React.ReactNode;
+}> = ({ id, title, hint, hintClass, children }) => {
+  const [open, setOpen] = React.useState(() => !!readOpenSections()[id]);
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    try {
+      localStorage.setItem(SECTIONS_KEY, JSON.stringify({ ...readOpenSections(), [id]: next }));
+    } catch {
+      /* private window: just don't remember */
+    }
+  };
+  return (
+    <section className="border-t border-slate-200">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        className="w-full flex items-center justify-between gap-2 py-2.5 px-0.5 text-[12.5px] font-bold text-slate-900 cursor-pointer hover:text-blue-800"
+      >
+        <span>{title}</span>
+        <span className="flex items-center gap-1.5 min-w-0">
+          {hint && !open && (
+            <span className={`truncate text-[10.5px] font-medium ${hintClass ?? 'text-slate-400'}`}>{hint}</span>
+          )}
+          <ChevronRight
+            className={`w-3.5 h-3.5 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-90' : ''}`}
+            aria-hidden="true"
+          />
+        </span>
+      </button>
+      {open && <div className="space-y-1.5 pb-3">{children}</div>}
+    </section>
+  );
+};
 
 const COVERS: { id: BinderCoverTheme; bg: string; label: string }[] = [
   { id: 'nist-blue', bg: '#1e4b94', label: 'NIST Blue' },
@@ -88,6 +144,7 @@ interface SidePanelProps {
   onOpenFileSync: () => void;
   desktopApp: DesktopAppControls;
   onOpenReminders: () => void;
+  onOpenClassroomTools: () => void;
 }
 
 export const SidePanel: React.FC<SidePanelProps> = ({
@@ -126,6 +183,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   desktopApp,
   onOpenReminders,
   onOpenTool,
+  onOpenClassroomTools,
 }) => {
   const titleLook = usePlannerStore((s) => s.workspace.uiPreferences.titleLook);
   const panelIcon = React.useMemo(() => {
@@ -313,123 +371,153 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             </div>
           </div>
 
-          {/* View Mode */}
           <div>
-            <div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-              View Mode
-            </div>
-            <div
-              className={`grid ${isPhone ? 'grid-cols-3' : 'grid-cols-2'} bg-slate-100 border border-slate-200 rounded-lg p-0.5 text-[11px]`}
-            >
-              {(
-                [
-                  ['binder', '3D Binder'],
-                  ['flat', 'Flat Grid'],
-                  ...(isPhone ? [['phone', 'Phone']] : []),
-                ] as [ViewMode, string][]
-              ).map(([m, label]) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => onViewChange(m)}
-                  className={`py-1 rounded-md font-semibold cursor-pointer transition ${
-                    viewMode === m
-                      ? 'bg-blue-700 text-white shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {isPhone && (
-              <label className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-600">
-                Phone layout
-                <select
-                  value={phoneLayout}
-                  onChange={(e) => onPhoneLayout(e.target.value as PhoneLayout)}
-                  className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-800"
-                >
-                  <option value="rotate">Follow rotation</option>
-                  <option value="binder">Always binder</option>
-                  <option value="phone">Always phone view</option>
-                </select>
-              </label>
-            )}
-          </div>
-
-          {/* Cover Swatches & Font */}
-          <div className="space-y-2.5 pt-2 border-t border-slate-100">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-slate-600">Binder Cover</span>
-              <div className="flex items-center gap-1.5">
-                {COVERS.map((c) => (
+          <MenuSection id="look" title="Look" hint="view, cover, binding, font, title">
+            {/* View Mode */}
+            <div>
+              <div className="text-[10.5px] font-semibold text-slate-500 mb-1">View mode</div>
+              <div
+                className={`grid ${isPhone ? 'grid-cols-3' : 'grid-cols-2'} bg-slate-100 border border-slate-200 rounded-lg p-0.5 text-[11px]`}
+              >
+                {(
+                  [
+                    ['binder', '3D Binder'],
+                    ['flat', 'Flat Grid'],
+                    ...(isPhone ? [['phone', 'Phone']] : []),
+                  ] as [ViewMode, string][]
+                ).map(([m, label]) => (
                   <button
-                    key={c.id}
+                    key={m}
                     type="button"
-                    onClick={() => onCoverChange(c.id)}
-                    className={`w-5 h-5 rounded-full cursor-pointer transition ${
-                      coverTheme === c.id ? 'ring-2 ring-offset-1 ring-blue-600 scale-110' : ''
-                    }`}
-                    style={{ backgroundColor: c.bg }}
-                    title={c.label}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-slate-600">Binding</span>
-              <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="radiogroup" aria-label="Binding">
-                {BINDINGS.map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={binding === b.id}
-                    onClick={() => setBinding(b.id)}
-                    title={b.title}
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer ${
-                      binding === b.id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                    onClick={() => onViewChange(m)}
+                    className={`py-1 rounded-md font-semibold cursor-pointer transition ${
+                      viewMode === m
+                        ? 'bg-blue-700 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    {b.label}
+                    {label}
                   </button>
                 ))}
               </div>
+              {isPhone && (
+                <label className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                  Phone layout
+                  <select
+                    value={phoneLayout}
+                    onChange={(e) => onPhoneLayout(e.target.value as PhoneLayout)}
+                    className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-800"
+                  >
+                    <option value="rotate">Follow rotation</option>
+                    <option value="binder">Always binder</option>
+                    <option value="phone">Always phone view</option>
+                  </select>
+                </label>
+              )}
             </div>
 
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-slate-600">Note Font</span>
-              <button
-                type="button"
-                onClick={onToggleFont}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 font-semibold text-slate-800 cursor-pointer"
-              >
-                {noteFont === 'handwritten' ? 'Aa: Handwritten' : 'Aa: Clean Sans'}
-              </button>
-            </div>
-          </div>
 
-          {/* Actions */}
-          <div className="space-y-1.5 pt-2 border-t border-slate-100">
+            {/* Cover Swatches & Font */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-slate-600">Binder Cover</span>
+                <div className="flex items-center gap-1.5">
+                  {COVERS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => onCoverChange(c.id)}
+                      className={`w-5 h-5 rounded-full cursor-pointer transition ${
+                        coverTheme === c.id ? 'ring-2 ring-offset-1 ring-blue-600 scale-110' : ''
+                      }`}
+                      style={{ backgroundColor: c.bg }}
+                      title={c.label}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-slate-600">Binding</span>
+                <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="radiogroup" aria-label="Binding">
+                  {BINDINGS.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={binding === b.id}
+                      onClick={() => setBinding(b.id)}
+                      title={b.title}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer ${
+                        binding === b.id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      {b.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-slate-600">Note Font</span>
+                <button
+                  type="button"
+                  onClick={onToggleFont}
+                  className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 font-semibold text-slate-800 cursor-pointer"
+                >
+                  {noteFont === 'handwritten' ? 'Aa: Handwritten' : 'Aa: Clean Sans'}
+                </button>
+              </div>
+            </div>
+
+
+              <label className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 cursor-pointer">
+                Show title
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={!titleLook?.hidden}
+                  onChange={(e) => setTitleLook({ hidden: !e.target.checked })}
+                  className="accent-green-600 w-4 h-4"
+                />
+              </label>
+
+
+          </MenuSection>
+
+          <MenuSection id="timetable" title="Timetable">
             <button
               type="button"
+              title="Class lists, random groups and a random picker (G)"
               onClick={() => {
                 onClose();
-                onOpenFileSync();
+                onOpenClassroomTools();
               }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-semibold cursor-pointer transition ${fileTone}`}
-              title="Sync to a file in your OneDrive / Dropbox / iCloud folder — no sign-in needed"
+              className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
             >
-              <span className="flex items-center gap-2 truncate">
-                <FolderSync className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">
-                  {fileLinked && fileSyncName ? fileSyncName : fileLabel[fileSyncStatus]}
-                </span>
+              <span className="flex items-center gap-2">
+                <Wrench className="w-3.5 h-3.5 text-blue-700" />
+                Tools…
               </span>
-              {fileLinked && <span className="text-[10px] opacity-80">{fileLabel[fileSyncStatus]}</span>}
+              <span className="text-[10px] text-slate-400">G</span>
             </button>
+            {([
+              ['class', 'Class view…', 'Every lesson for one class, with unit progress (C)', 'text-slate-800'],
+              ['schedule', 'Edit schedule…', 'Change which class is in which period from a date onward (S)', 'text-slate-800'],
+            ] as const).map(([id, label, title, color]) => (
+              <button
+                key={id}
+                type="button"
+                title={title}
+                onClick={() => {
+                  onClose();
+                  onOpenTool(id);
+                }}
+                className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold cursor-pointer ${color}`}
+              >
+                {label}
+              </button>
+            ))}
 
             <button
               type="button"
@@ -468,9 +556,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             </button>
 
             {([
-              ['class', 'Class view…', 'Every lesson for one class, with unit progress (C)', 'text-slate-800'],
-              ['schedule', 'Edit schedule…', 'Change which class is in which period from a date onward (S)', 'text-slate-800'],
-              ['versions', 'Saved versions…', 'Daily backups for the last 30 days', 'text-slate-800'],
               ['clear', 'Clear lessons…', 'Clear lesson text for a week, month, term or dates', 'text-red-700'],
             ] as const).map(([id, label, title, color]) => (
               <button
@@ -487,55 +572,9 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               </button>
             ))}
 
-            <label className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 cursor-pointer">
-              Show title
-              <input
-                type="checkbox"
-                role="switch"
-                checked={!titleLook?.hidden}
-                onChange={(e) => setTitleLook({ hidden: !e.target.checked })}
-                className="accent-green-600 w-4 h-4"
-              />
-            </label>
+          </MenuSection>
 
-            {desktopApp.installState === 'available' && (
-              <button
-                type="button"
-                onClick={() => void desktopApp.install()}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 bg-slate-900 text-white hover:bg-slate-800 font-semibold cursor-pointer"
-              >
-                <Laptop className="w-3.5 h-3.5" />
-                Install as Mac app
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenReminders();
-              }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
-            >
-              <span className="flex items-center gap-2">
-                <Bell className="w-3.5 h-3.5 text-slate-600" />
-                Reminders
-              </span>
-              <span
-                className={`text-[10px] ${
-                  reminders.enabled && desktopApp.notifyAccess !== 'granted' ? 'text-amber-700' : 'text-slate-500'
-                }`}
-              >
-                {!reminders.enabled
-                  ? 'Off'
-                  : desktopApp.notifyAccess !== 'granted'
-                    ? 'Allow notifications'
-                    : reminders.leadMin === 0
-                      ? 'On · at start'
-                      : `On · ${reminders.leadMin} min before`}
-              </span>
-            </button>
-
+          <MenuSection id="print" title="Print &amp; export">
             <button
               type="button"
               onClick={() => {
@@ -547,11 +586,49 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               <Download className="w-3.5 h-3.5" />
               Export / Duplex Print Studio
             </button>
-          </div>
+          </MenuSection>
 
-          {/* Your data */}
-          <div className="space-y-1.5">
-            <div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Your data</div>
+          <MenuSection
+            id="sync"
+            title="Sync &amp; backup"
+            hint={fileLinked ? fileLabel[fileSyncStatus] : undefined}
+            hintClass={fileSyncStatus === 'idle' ? 'text-emerald-600' : fileLinked ? 'text-amber-600' : undefined}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenFileSync();
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-semibold cursor-pointer transition ${fileTone}`}
+              title="Sync to a file in your OneDrive / Dropbox / iCloud folder — no sign-in needed"
+            >
+              <span className="flex items-center gap-2 truncate">
+                <FolderSync className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  {fileLinked && fileSyncName ? fileSyncName : fileLabel[fileSyncStatus]}
+                </span>
+              </span>
+              {fileLinked && <span className="text-[10px] opacity-80">{fileLabel[fileSyncStatus]}</span>}
+            </button>
+
+            {([
+              ['versions', 'Saved versions…', 'Daily backups for the last 30 days', 'text-slate-800'],
+            ] as const).map(([id, label, title, color]) => (
+              <button
+                key={id}
+                type="button"
+                title={title}
+                onClick={() => {
+                  onClose();
+                  onOpenTool(id);
+                }}
+                className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold cursor-pointer ${color}`}
+              >
+                {label}
+              </button>
+            ))}
+
             <button
               type="button"
               title="Download every timetable, note and setting as one file"
@@ -587,6 +664,48 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               <Trash2 className="w-3.5 h-3.5" />
               Delete all timetables…
             </button>
+          </MenuSection>
+
+          <MenuSection id="app" title="App" hint="reminders, Mac app">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenReminders();
+              }}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Bell className="w-3.5 h-3.5 text-slate-600" />
+                Reminders
+              </span>
+              <span
+                className={`text-[10px] ${
+                  reminders.enabled && desktopApp.notifyAccess !== 'granted' ? 'text-amber-700' : 'text-slate-500'
+                }`}
+              >
+                {!reminders.enabled
+                  ? 'Off'
+                  : desktopApp.notifyAccess !== 'granted'
+                    ? 'Allow notifications'
+                    : reminders.leadMin === 0
+                      ? 'On · at start'
+                      : `On · ${reminders.leadMin} min before`}
+              </span>
+            </button>
+
+            {desktopApp.installState === 'available' && (
+              <button
+                type="button"
+                onClick={() => void desktopApp.install()}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 bg-slate-900 text-white hover:bg-slate-800 font-semibold cursor-pointer"
+              >
+                <Laptop className="w-3.5 h-3.5" />
+                Install as Mac app
+              </button>
+            )}
+
+          </MenuSection>
           </div>
 
           <div className="rounded-lg bg-slate-50 border border-slate-200/80 p-2.5 text-[10.5px] text-slate-500 leading-relaxed">
