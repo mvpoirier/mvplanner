@@ -70,13 +70,17 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
 
   const handleExport = async () => {
     if (format === 'binder-pdf' || format === 'blank-pdf') {
-      openPrintSpread(binder, safeFrom, safeTo, {
+      const outcome = await openPrintSpread(binder, safeFrom, safeTo, {
         paperSize,
         noteFont,
         blankMode: format === 'blank-pdf',
       });
+      if (outcome === 'failed') {
+        showToast('The print dialog could not open. Click the window and try again.');
+        return;
+      }
       showToast(
-        `Opened ${selectedWeeks * 2} ${paperSize} pages for ${format === 'blank-pdf' ? 'blank' : 'filled'} duplex printing.`,
+        `${outcome === 'tab' ? 'Opened' : 'Sent'} ${selectedWeeks * 2} ${paperSize} pages for ${format === 'blank-pdf' ? 'blank' : 'filled'} duplex printing.`,
       );
       return;
     }
@@ -84,7 +88,10 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
     if (format === 'pacing') {
       const rows = buildCoursePacingRows(binder, pacingCourse, safeFrom, safeTo);
       if (pacingSubFmt === 'print') {
-        openPacingPrintView(binder, pacingCourse, rows);
+        if ((await openPacingPrintView(binder, pacingCourse, rows)) === 'failed') {
+          showToast('The print dialog could not open. Click the window and try again.');
+          return;
+        }
       } else if (pacingSubFmt === 'md') {
         triggerFileDownload(
           pacingToMarkdown(binder, pacingCourse, rows),
