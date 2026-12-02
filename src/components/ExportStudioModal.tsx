@@ -147,7 +147,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
 
     if (format === 'xlsx') {
       if (xlsxSubFmt === 'xlsx') {
-        downloadXlsxWorkbook(binder, safeFrom, safeTo);
+        await downloadXlsxWorkbook(binder, safeFrom, safeTo);
         showToast('Downloaded Grid + FINAL Excel (.xlsx) workbook.');
       } else {
         triggerFileDownload(

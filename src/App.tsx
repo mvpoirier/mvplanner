@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Lock, Redo2, Undo2 } from 'lucide-react';
 import { usePlannerStore } from './store/usePlannerStore';
 import { locateToday, resolveSchedule, resolveSlot } from './engine/cycleEngine';
@@ -10,12 +10,9 @@ import { PhoneAgendaView } from './components/PhoneAgendaView';
 import { AnnotationDock } from './components/AnnotationDock';
 import { FloatingEditBar, type ActiveEditTarget } from './components/FloatingEditBar';
 import { BinderShelfModal } from './components/BinderShelfModal';
-import { ExportStudioModal } from './components/ExportStudioModal';
-import { SetupWizardModal } from './components/SetupWizardModal';
 import { SetupDrawer } from './components/SetupDrawer';
 import { FileSyncDrawer } from './components/FileSyncDrawer';
 import { SearchBox } from './components/SearchBox';
-import { CalendarImportModal } from './components/CalendarImportModal';
 import { RemindersDrawer } from './components/RemindersDrawer';
 import { SequencePrompt } from './components/SequencePrompt';
 import { UnitPlannerModal } from './components/UnitPlannerModal';
@@ -39,11 +36,23 @@ import type { PanelTool, PhoneLayout } from './components/SidePanel';
 import { isModalOpen } from './hooks/useModal';
 import { modKey, redoKeys } from './platform/keys';
 import { BinderToolbar } from './components/BinderToolbar';
-import { ClassroomToolsModal } from './components/ClassroomToolsModal';
 import { TimerBig, TimerPill, useTimerTicker } from './components/TimerTool';
-import { EditScheduleModal } from './components/EditScheduleModal';
 import { YourDataModal } from './components/YourDataModal';
 import { downloadBackup, downloadRecoveredData } from './services/backup';
+
+// Big windows load the first time they open, so the planner itself starts faster.
+const ExportStudioModal = lazy(() => import('./components/ExportStudioModal').then((m) => ({ default: m.ExportStudioModal })));
+const SetupWizardModal = lazy(() => import('./components/SetupWizardModal').then((m) => ({ default: m.SetupWizardModal })));
+const CalendarImportModal = lazy(() => import('./components/CalendarImportModal').then((m) => ({ default: m.CalendarImportModal })));
+const ClassroomToolsModal = lazy(() => import('./components/ClassroomToolsModal').then((m) => ({ default: m.ClassroomToolsModal })));
+const EditScheduleModal = lazy(() => import('./components/EditScheduleModal').then((m) => ({ default: m.EditScheduleModal })));
+
+/** True once `open` has been true: the window then stays mounted, so it keeps its choices. */
+function useOpenedOnce(open: boolean): boolean {
+  const [seen, setSeen] = useState(open);
+  if (open && !seen) setSeen(true);
+  return seen || open;
+}
 
 export default function App() {
   const workspace = usePlannerStore((s) => s.workspace);
@@ -91,6 +100,11 @@ export default function App() {
   const [unitPlanner, setUnitPlanner] = useState<{ courseId: string; startKey: string } | null>(null);
   const [seqMake, setSeqMake] = useState(false);
   const [tool, setTool] = useState<PanelTool | null>(null);
+  const wizardMounted = useOpenedOnce(wizardOpen);
+  const exportMounted = useOpenedOnce(exportOpen);
+  const calendarMounted = useOpenedOnce(calendarImportOpen);
+  const toolsMounted = useOpenedOnce(tool === 'tools');
+  const scheduleMounted = useOpenedOnce(tool === 'schedule');
   const [confirmClear, setConfirmClear] = useState<{ date: string; periodId: string; top: number; left: number; label: string } | null>(null);
   const dailyCheckedRef = useRef('');
   const [seqDismissed, setSeqDismissed] = useState<Set<string>>(() => new Set());
@@ -683,16 +697,24 @@ export default function App() {
         onOpenWizard={() => setWizardOpen(true)}
       />
 
-      <SetupWizardModal open={wizardOpen} onClose={() => setWizardOpen(false)} />
+      {wizardMounted && (
+        <Suspense fallback={null}>
+          <SetupWizardModal open={wizardOpen} onClose={() => setWizardOpen(false)} />
+        </Suspense>
+      )}
 
       <SetupDrawer open={setupOpen} onClose={() => setSetupOpen(false)} binder={activeBinder} />
 
-      <ExportStudioModal
-        open={exportOpen}
-        onClose={() => setExportOpen(false)}
-        binder={activeBinder}
-        schedule={schedule}
-      />
+      {exportMounted && (
+        <Suspense fallback={null}>
+          <ExportStudioModal
+            open={exportOpen}
+            onClose={() => setExportOpen(false)}
+            binder={activeBinder}
+            schedule={schedule}
+          />
+        </Suspense>
+      )}
 
 
       {activeEdit && showSeqPrompt && editKey && editCourseId && (
@@ -757,26 +779,34 @@ export default function App() {
           setSelectedCell({ date, periodId });
         }}
       />
-      <ClassroomToolsModal
-        key={tool === 'tools' ? `tools-${activeBinder.id}` : 'tools-closed'}
-        open={tool === 'tools'}
-        onClose={() => setTool(null)}
-        binder={activeBinder}
-        initialCourseId={(() => {
-          if (!selectedCell) return null;
-          const day = schedule.daysByIso[selectedCell.date];
-          const period = activeBinder.periods.find((p) => p.id === selectedCell.periodId);
-          return day && period ? resolveSlot(activeBinder, day, period).courseId : null;
-        })()}
-      />
+      {toolsMounted && (
+        <Suspense fallback={null}>
+          <ClassroomToolsModal
+            key={tool === 'tools' ? `tools-${activeBinder.id}` : 'tools-closed'}
+            open={tool === 'tools'}
+            onClose={() => setTool(null)}
+            binder={activeBinder}
+            initialCourseId={(() => {
+              if (!selectedCell) return null;
+              const day = schedule.daysByIso[selectedCell.date];
+              const period = activeBinder.periods.find((p) => p.id === selectedCell.periodId);
+              return day && period ? resolveSlot(activeBinder, day, period).courseId : null;
+            })()}
+          />
+        </Suspense>
+      )}
       <SavedVersionsModal open={tool === 'versions'} onClose={() => setTool(null)} />
-      <EditScheduleModal
-        key={tool === 'schedule' ? `open-${activeBinder.id}` : 'schedule-closed'}
-        open={tool === 'schedule' && !activeBinder.archived}
-        onClose={() => setTool(null)}
-        binder={activeBinder}
-        schedule={schedule}
-      />
+      {scheduleMounted && (
+        <Suspense fallback={null}>
+          <EditScheduleModal
+            key={tool === 'schedule' ? `open-${activeBinder.id}` : 'schedule-closed'}
+            open={tool === 'schedule' && !activeBinder.archived}
+            onClose={() => setTool(null)}
+            binder={activeBinder}
+            schedule={schedule}
+          />
+        </Suspense>
+      )}
       <YourDataModal action={tool === 'demo' || tool === 'delete' ? tool : null} onClose={() => setTool(null)} sync={fileSync} />
 
       {confirmClear && (
@@ -808,11 +838,15 @@ export default function App() {
         </div>
       )}
 
-      <CalendarImportModal
-        open={calendarImportOpen}
-        onClose={() => setCalendarImportOpen(false)}
-        binder={activeBinder}
-      />
+      {calendarMounted && (
+        <Suspense fallback={null}>
+          <CalendarImportModal
+            open={calendarImportOpen}
+            onClose={() => setCalendarImportOpen(false)}
+            binder={activeBinder}
+          />
+        </Suspense>
+      )}
 
       <FileSyncDrawer open={fileSyncOpen} onClose={() => setFileSyncOpen(false)} sync={fileSync} />
       <TimerPill />
