@@ -86,9 +86,9 @@ describe('undo', () => {
 
 describe('saving in this browser', () => {
   it('saves after an edit, and stamps updatedAt', async () => {
-    const before = store().workspace.updatedAt;
+    usePlannerStore.setState({ workspace: { ...store().workspace, updatedAt: '2020-01-01T00:00:00.000Z' } });
     store().updateCellPlan(D, P, { text: 'Saved?' });
-    expect(store().workspace.updatedAt).not.toBe(before);
+    expect(store().workspace.updatedAt).not.toBe('2020-01-01T00:00:00.000Z');
     await store().flushPersist();
     expect((db.get(IDB_KEY) as PlannerWorkspace).binders[binder().id].cellPlans[KEY].text).toBe('Saved?');
     expect(store().localSaveStatus).toBe('saved');

@@ -10,6 +10,7 @@ import { describeGroups, makeTables, parseNames, pickName, type GroupMode } from
 import { printHtmlDocument } from '../services/exporters/printHtml';
 import { todayISO } from '../engine/dateUtils';
 import { TimerTab } from './TimerTool';
+import { useModal } from '../hooks/useModal';
 
 type Tab = 'lists' | 'groups' | 'picker' | 'timer';
 
@@ -196,6 +197,7 @@ export const ClassroomToolsModal: React.FC<{
     return () => window.removeEventListener('keydown', onKey, true);
   }, [open, bigGroups, onClose]);
 
+  const panelRef = useModal<HTMLDivElement>(open, onClose, { escape: false });
   if (!open) return null;
 
   const groupsText = () =>
@@ -271,11 +273,11 @@ export const ClassroomToolsModal: React.FC<{
               onClick={() => toggleAbsent(n)}
               aria-pressed={out}
               className={`w-full flex items-center justify-between px-2.5 py-1.5 border-b border-slate-100 last:border-0 text-left cursor-pointer hover:bg-slate-50 ${
-                out ? 'text-slate-400 line-through' : 'text-slate-800'
+                out ? 'text-slate-500 line-through' : 'text-slate-800'
               }`}
             >
               <span className="truncate">{n}</span>
-              <span className={`text-[10.5px] no-underline ${out ? 'text-amber-700 font-semibold' : 'text-slate-400'}`}>
+              <span className={`text-[10.5px] no-underline ${out ? 'text-amber-700 font-semibold' : 'text-slate-500'}`}>
                 {out ? 'absent' : 'absent?'}
               </span>
             </button>
@@ -291,6 +293,7 @@ export const ClassroomToolsModal: React.FC<{
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={onClose}>
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label="Tools"
@@ -318,7 +321,7 @@ export const ClassroomToolsModal: React.FC<{
               {t.label}
             </button>
           ))}
-          <span className="ml-auto pb-2 text-[11px] text-slate-400">more tools later</span>
+          <span className="ml-auto pb-2 text-[11px] text-slate-500">more tools later</span>
         </div>
 
         <div className="p-5 overflow-y-auto flex-1 min-h-0">
@@ -449,7 +452,7 @@ export const ClassroomToolsModal: React.FC<{
                             );
                           })}
                           {ownSizes && g.length < (ownSizes[i] ?? 0) && (
-                            <div className="text-slate-400 italic">{(ownSizes[i] ?? 0) - g.length} empty</div>
+                            <div className="text-slate-500 italic">{(ownSizes[i] ?? 0) - g.length} empty</div>
                           )}
                         </div>
                       ))}
@@ -514,7 +517,7 @@ export const ClassroomToolsModal: React.FC<{
                   {absentList}
                   <div className="text-center">
                     <div className="min-h-[96px] flex items-center justify-center px-2 py-4 text-[44px] leading-tight font-extrabold text-blue-900 break-words" aria-live="polite">
-                      {current ?? <span className="text-[16px] font-semibold text-slate-400">Press Pick</span>}
+                      {current ?? <span className="text-[16px] font-semibold text-slate-500">Press Pick</span>}
                     </div>
                     <div className="text-[12px] text-slate-500 mb-3">
                       {prefs.removePicked ? `${picked.filter((n) => present.includes(n)).length} picked · ${pool.length} left` : `${present.length} in the draw`}
@@ -544,7 +547,7 @@ export const ClassroomToolsModal: React.FC<{
                           return (
                             <span
                               key={n}
-                              className={`px-2 py-0.5 rounded-full text-[11.5px] ${gone ? 'bg-slate-100 text-slate-400 line-through' : 'bg-indigo-50 text-indigo-900'}`}
+                              className={`px-2 py-0.5 rounded-full text-[11.5px] ${gone ? 'bg-slate-100 text-slate-500 line-through' : 'bg-indigo-50 text-indigo-900'}`}
                             >
                               {n}
                             </span>
@@ -572,7 +575,7 @@ export const ClassroomToolsModal: React.FC<{
         >
           <div className="flex items-center justify-between mb-6">
             <div className="text-3xl font-extrabold text-blue-900">{course?.code} seating plan</div>
-            <div className="text-sm text-slate-400">Click or press Esc to close</div>
+            <div className="text-sm text-slate-500">Click or press Esc to close</div>
           </div>
           <div
             className="grid gap-5 flex-1 content-start"

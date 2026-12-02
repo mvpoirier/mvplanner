@@ -12,6 +12,8 @@ import { planScheduleChange, scheduleOn, type ScheduleEdit } from '../engine/sch
 import { addDays, isWeekend, mondayOf, parseISO, todayISO } from '../engine/dateUtils';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { saveVersion } from '../services/savedVersions';
+import { useModal } from '../hooks/useModal';
+import { modKey } from '../platform/keys';
 
 const CYCLES: { label: string; letters: string[] }[] = [
   { label: '10-day (A–J)', letters: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'] },
@@ -51,6 +53,7 @@ export const EditScheduleModal: React.FC<{
 };
 
 const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBinder }> = ({ onClose, binder }) => {
+  const panelRef = useModal<HTMLDivElement>(true, onClose);
   const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
   const showToast = usePlannerStore((s) => s.showToast);
 
@@ -161,7 +164,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
       /* Undo still works */
     }
     updateActiveBinder(() => plan.next);
-    const undoKey = `${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}Z`;
+    const undoKey = `${modKey()}Z`;
     const lost = plan.unplaced.length;
     showToast(
       `New schedule from ${fmt(from)}.${lost ? ` ${lost} lesson${lost === 1 ? '' : 's'} moved to Not placed in Class view.` : ''} Press ${undoKey} to undo.`,
@@ -185,12 +188,12 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={onClose}>
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="sched-title"
         className="w-full max-w-4xl max-h-[92vh] bg-white rounded-2xl shadow-2xl flex flex-col text-xs text-slate-700 overflow-hidden"
         onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
       >
         {step === 'edit' ? (
           <>
@@ -222,7 +225,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                 {tabBtn('classes', 'Classes')}
                 {tabBtn('year', 'Year & cycle')}
                 <span
-                  className="px-3 py-2 text-[13px] font-semibold text-slate-400 flex items-center gap-1.5 cursor-not-allowed"
+                  className="px-3 py-2 text-[13px] font-semibold text-slate-500 flex items-center gap-1.5 cursor-not-allowed"
                   title="Bell times are set in the setup wizard and can't change during the year"
                 >
                   <Lock className="w-3 h-3" /> Bell times (locked)
@@ -263,7 +266,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                     <table className="w-full border-collapse text-[11px]">
                       <thead>
                         <tr>
-                          <th className="w-24 bg-slate-100 border border-slate-300" />
+                          <th className="w-24 bg-slate-100 border border-slate-300"><span className="sr-only">Period</span></th>
                           {letters.map((l) => (
                             <th key={l} className="bg-slate-100 border border-slate-300 py-1.5 font-bold">Day {l}</th>
                           ))}
@@ -444,7 +447,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                           <div key={m.wasKey} className="grid grid-cols-[minmax(0,1fr)_120px_16px_130px] gap-2 items-center px-3 py-1.5 text-[12.5px]">
                             <span className="truncate">{m.plan.text.split('\n')[0] || (m.plan.unit ? 'Unit lesson' : '')}</span>
                             <span className="text-slate-500">{slotLabel(m.wasKey)}</span>
-                            <span className="text-slate-400" aria-hidden="true">→</span>
+                            <span className="text-slate-500" aria-hidden="true">→</span>
                             <span className={`font-semibold ${m.nowKey ? 'text-slate-900' : 'text-orange-700'}`}>{m.nowKey ? slotLabel(m.nowKey) : 'Not placed'}</span>
                           </div>
                         ))}
@@ -471,7 +474,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                 </div>
               )}
               <div className="px-3.5 py-2.5 rounded-xl bg-green-50 border border-green-200 text-[13px] text-green-900 leading-relaxed">
-                A saved version is made before anything changes, and Undo ({navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}Z) puts it all back. Unit tags (U4 L9…) move
+                A saved version is made before anything changes, and Undo ({modKey()}Z) puts it all back. Unit tags (U4 L9…) move
                 with their lessons.
               </div>
             </div>

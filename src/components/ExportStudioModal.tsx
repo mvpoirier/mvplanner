@@ -24,6 +24,7 @@ import {
   generateOfflineHtmlArchive,
   triggerFileDownload,
 } from '../services/exporters/archiveExporter';
+import { useModal } from '../hooks/useModal';
 
 type ExportFormat = 'binder-pdf' | 'blank-pdf' | 'id-card' | 'pacing' | 'json' | 'xlsx' | 'ics-archive';
 
@@ -68,6 +69,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
     [binder.courses],
   );
 
+  const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
 
   const safeName = binder.title.replace(/[^a-zA-Z0-9_-]+/g, '_');
@@ -224,7 +226,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Print and export" className="w-full max-w-2xl rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
           <div>
             <h2 className="text-sm font-bold text-slate-900">
@@ -237,6 +239,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close"
             className="p-1 rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
           >
             <X className="w-4 h-4" />

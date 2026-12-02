@@ -45,6 +45,7 @@ import {
   parseIcsExceptions,
   type ParsedExceptionCandidate,
 } from '../services/calendarExceptionImporter';
+import { useModal } from '../hooks/useModal';
 
 const PASTEL_SWATCHES = [
   '#d9d1e9',
@@ -136,6 +137,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
     return counts;
   }, [draft.cycleLetters, draft.cycleGrid]);
 
+  const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
 
   const existingBinders = Object.values(workspace.binders);
@@ -308,7 +310,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
 
   return (
     <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 md:p-5">
-      <div className="w-full max-w-4xl rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="New year setup wizard" className="w-full max-w-4xl rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
           <div>
@@ -322,6 +324,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close"
             className="p-1 rounded-md text-slate-500 hover:bg-slate-200/70 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -743,7 +746,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                             periods: draft.periods.filter((_, i) => i !== idx),
                           })
                         }
-                        className="p-1 rounded text-slate-400 hover:text-red-600 cursor-pointer"
+                        className="p-1 rounded text-slate-500 hover:text-red-600 cursor-pointer"
                         title="Remove row"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1096,7 +1099,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                             exceptions: draft.exceptions.filter((e) => e.id !== ex.id),
                           })
                         }
-                        className="text-slate-400 hover:text-red-600 cursor-pointer"
+                        className="text-slate-500 hover:text-red-600 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1180,7 +1183,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                           recurringRules: draft.recurringRules.filter((x) => x.id !== r.id),
                         })
                       }
-                      className="text-slate-400 hover:text-red-600 cursor-pointer"
+                      className="text-slate-500 hover:text-red-600 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>

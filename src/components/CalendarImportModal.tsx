@@ -13,6 +13,7 @@ import {
   type PreviewRow,
 } from '../services/calendarImport';
 import { parseISO } from '../engine/dateUtils';
+import { useModal } from '../hooks/useModal';
 
 interface Props {
   open: boolean;
@@ -44,6 +45,7 @@ export const CalendarImportModal: React.FC<Props> = ({ open, onClose, binder }) 
   const [rows, setRows] = useState<(PreviewRow & { on: boolean })[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
 
   const reset = () => {
@@ -92,6 +94,7 @@ export const CalendarImportModal: React.FC<Props> = ({ open, onClose, binder }) 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={close}>
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cal-import-title"
@@ -214,7 +217,7 @@ export const CalendarImportModal: React.FC<Props> = ({ open, onClose, binder }) 
                       <option value="event">Event</option>
                     </select>
                     <span
-                      className={`text-[11px] font-semibold ${r.status === 'new' ? 'text-emerald-700' : 'text-slate-400'}`}
+                      className={`text-[11px] font-semibold ${r.status === 'new' ? 'text-emerald-700' : 'text-slate-500'}`}
                     >
                       {r.status === 'new' ? 'New' : 'Already in'}
                     </span>

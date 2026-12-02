@@ -5,6 +5,7 @@ import { Search } from 'lucide-react';
 import type { AcademicYearBinder } from '../types/planner';
 import type { ResolvedSchedule } from '../engine/cycleEngine';
 import { searchBinder, type SearchHit } from '../engine/search';
+import { isMac } from '../platform/keys';
 
 interface SearchBoxProps {
   binder: AcademicYearBinder;
@@ -13,7 +14,6 @@ interface SearchBoxProps {
   className?: string;
 }
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 export const SearchBox: React.FC<SearchBoxProps> = ({ binder, schedule, onPick, className = '' }) => {
   const [query, setQuery] = useState('');
@@ -95,7 +95,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ binder, schedule, onPick, 
           aria-label="Search the binder"
           className="binder-search-input"
         />
-        <kbd className="binder-search-kbd">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+        <kbd className="binder-search-kbd">{isMac() ? '⌘K' : 'Ctrl K'}</kbd>
       </label>
 
       {showList && (

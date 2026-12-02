@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { asRestored, listVersions, readVersion, saveVersion, summarise, type SavedVersion } from '../services/savedVersions';
+import { useModal } from '../hooks/useModal';
 
 const REASON: Record<SavedVersion['reason'], string> = {
   daily: '',
@@ -42,6 +43,7 @@ export const SavedVersionsModal: React.FC<{ open: boolean; onClose: () => void }
     }
   }, [open]);
 
+  const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
   const current = summarise(workspace);
   const fmtSum = (s: SavedVersion['summary']) =>
@@ -74,12 +76,12 @@ export const SavedVersionsModal: React.FC<{ open: boolean; onClose: () => void }
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={onClose}>
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="versions-title"
         className="w-full max-w-xl max-h-[88vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs text-slate-700"
         onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
       >
         <div className="px-5 pt-4 pb-3 border-b border-slate-200 flex items-start gap-3">
           <div className="flex-1">

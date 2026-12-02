@@ -10,6 +10,8 @@ import { applyClear, planClear, type ClearOptions } from '../engine/clearLessons
 import { addDays, mondayOf, parseISO, todayISO } from '../engine/dateUtils';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { saveVersion } from '../services/savedVersions';
+import { useModal } from '../hooks/useModal';
+import { modKey } from '../platform/keys';
 
 type Preset = 'week' | 'month' | 'term' | 'year' | 'custom';
 
@@ -61,6 +63,7 @@ export const ClearLessonsModal: React.FC<{
     [open, binder, schedule, range[0], range[1], courseId, units, notes],
   );
 
+  const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open || !plan) return null;
   const classes = Object.values(binder.courses)
     .filter((c) => c.category === 'class')
@@ -80,7 +83,7 @@ export const ClearLessonsModal: React.FC<{
       /* a failed backup shouldn't block; Undo still works */
     }
     updateActiveBinder((b) => applyClear(b, plan, opts));
-    showToast(`Cleared ${what}. Press ${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}Z to undo.`);
+    showToast(`Cleared ${what}. Press ${modKey()}Z to undo.`);
     onClose();
   };
 
@@ -106,12 +109,12 @@ export const ClearLessonsModal: React.FC<{
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={onClose}>
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="clear-title"
         className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-5 flex flex-col gap-4 text-xs text-slate-700"
         onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
       >
         <div className="flex items-center justify-between">
           <h2 id="clear-title" className="text-base font-bold text-slate-900">Clear lessons</h2>

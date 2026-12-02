@@ -11,6 +11,7 @@ import { plainText } from '../engine/richText';
 import { parseISO, todayISO } from '../engine/dateUtils';
 import { listValidCourseSlots } from '../engine/smartBumpEngine';
 import { usePlannerStore } from '../store/usePlannerStore';
+import { useModal } from '../hooks/useModal';
 
 interface Row {
   iso: string;
@@ -175,20 +176,19 @@ export const ClassViewModal: React.FC<{
   const dropUnplaced = (id: string) =>
     updateActiveBinder((b) => ({ ...b, unplaced: (b.unplaced ?? []).filter((u) => u.id !== id) }));
 
+  const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
   const course = binder.courses[courseId];
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={onClose}>
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="classview-title"
         className="w-full max-w-5xl h-[88vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs text-slate-700"
         onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape' && !editing) onClose();
-        }}
       >
         <div className="flex flex-wrap items-center gap-2.5 px-5 py-3.5 border-b border-slate-200">
           <h2 id="classview-title" className="text-base font-bold text-slate-900 mr-1">Class view</h2>
@@ -284,7 +284,7 @@ export const ClassViewModal: React.FC<{
                       <b className="pt-1">{r.skipped ? '—' : r.periodLabel}</b>
                       <span className="pt-1">{r.unitTag && <span className="text-[10px] font-bold text-[#1d3f7a] border border-blue-300 rounded px-1">{r.unitTag}</span>}</span>
                       {r.skipped ? (
-                        <span className="pt-1 italic text-slate-400">No lesson · {r.skipped}</span>
+                        <span className="pt-1 italic text-slate-500">No lesson · {r.skipped}</span>
                       ) : isEditing ? (
                         <textarea
                           data-edit={key}
@@ -317,7 +317,7 @@ export const ClassViewModal: React.FC<{
                           data-row={key}
                           disabled={binder.archived}
                           onClick={() => startEdit(key)}
-                          className={`text-left rounded-md border border-transparent px-2 py-1 whitespace-pre-line cursor-text hover:border-slate-300 hover:bg-white disabled:cursor-default disabled:hover:border-transparent ${r.text ? 'text-slate-800' : 'italic text-slate-400'}`}
+                          className={`text-left rounded-md border border-transparent px-2 py-1 whitespace-pre-line cursor-text hover:border-slate-300 hover:bg-white disabled:cursor-default disabled:hover:border-transparent ${r.text ? 'text-slate-800' : 'italic text-slate-500'}`}
                         >
                           {r.text || (binder.archived ? 'Nothing planned' : 'Type a lesson…')}
                         </button>

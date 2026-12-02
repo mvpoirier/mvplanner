@@ -35,8 +35,9 @@ import { ClearLessonsModal } from './components/ClearLessonsModal';
 import { ClassViewModal } from './components/ClassViewModal';
 import { SavedVersionsModal } from './components/SavedVersionsModal';
 import { ensureDailyVersion, localDay } from './services/savedVersions';
-import { resolveSlot as resolveSlotForApp } from './engine/cycleEngine';
 import type { PanelTool, PhoneLayout } from './components/SidePanel';
+import { isModalOpen } from './hooks/useModal';
+import { modKey, redoKeys } from './platform/keys';
 import { BinderToolbar } from './components/BinderToolbar';
 import { ClassroomToolsModal } from './components/ClassroomToolsModal';
 import { TimerBig, TimerPill, useTimerTicker } from './components/TimerTool';
@@ -292,22 +293,26 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
-      const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !inField) {
+      const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(e.target as HTMLElement | null)?.isContentEditable;
+      const mod = e.metaKey || e.ctrlKey;
+      const k = e.key.toLowerCase();
+      if (mod && !inField && (k === 'z' || (k === 'y' && e.ctrlKey && !e.metaKey))) {
         e.preventDefault();
-        if (e.shiftKey) redo();
+        if (k === 'y' || e.shiftKey) redo();
         else undo();
         return;
       }
+      // Everything below belongs to the page, so it pauses while a window, drawer or the menu is open.
+      if (isModalOpen() || activeEdit) return;
       // Backspace / Delete on a selected lesson: quick confirm, then clear (Undo brings it back)
-      if (!inField && !activeEdit && !tool && (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter' || e.key === 'Escape')) {
+      if (!inField && (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter' || e.key === 'Escape')) {
         if (confirmClear) {
           e.preventDefault();
           if (e.key === 'Escape') setConfirmClear(null);
           else {
             usePlannerStore.getState().updateCellPlan(confirmClear.date, confirmClear.periodId, { text: '' });
             setConfirmClear(null);
-            showToast(`Lesson cleared. Press ${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}Z to undo.`);
+            showToast(`Lesson cleared. Press ${modKey()}Z to undo.`);
           }
           return;
         }
@@ -315,18 +320,18 @@ export default function App() {
         if (sel && e.key !== 'Enter' && e.key !== 'Escape') {
           const binder = usePlannerStore.getState().workspace.binders[usePlannerStore.getState().workspace.activeBinderId];
           const plan = binder?.cellPlans[`${sel.date}__${sel.periodId}`];
-          const el = document.querySelector<HTMLElement>(`.spread-wrapper [data-cell="${sel.date}__${sel.periodId}"], [data-cell="${sel.date}__${sel.periodId}"]`);
+          const el = document.querySelector<HTMLElement>(`[data-cell="${sel.date}__${sel.periodId}"]`);
           if (binder && !binder.archived && plan?.text.trim() && el) {
             e.preventDefault();
             const r = el.getBoundingClientRect();
             const day = schedule.daysByIso[sel.date];
             const period = binder.periods.find((p) => p.id === sel.periodId);
-            const course = day && period ? resolveSlotForApp(binder, day, period).course : null;
+            const course = day && period ? resolveSlot(binder, day, period).course : null;
             setConfirmClear({
               date: sel.date,
               periodId: sel.periodId,
               top: Math.min(r.bottom + 6, window.innerHeight - 120),
-              left: Math.min(r.left, window.innerWidth - 280),
+              left: Math.max(8, Math.min(r.left, window.innerWidth - 264)),
               label: [course?.code, day ? `${day.dow} ${day.shortDate.replace('-', ' ')}` : '', period?.label].filter(Boolean).join(' · '),
             });
           }
@@ -334,29 +339,24 @@ export default function App() {
         }
       }
       // ⌘P / Ctrl+P: the Print / Export studio instead of printing the screen
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p' && viewMode !== 'phone') {
+      if (mod && !e.shiftKey && !e.altKey && k === 'p' && viewMode !== 'phone') {
         e.preventDefault();
         setExportOpen(true);
         return;
       }
-      const anyOpen = shelfOpen || wizardOpen || exportOpen || setupOpen || remindersOpen || fileSyncOpen || calendarImportOpen || !!tool || !!unitPlanner;
-      if (!inField && !anyOpen && !activeEdit && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        const k = e.key.toLowerCase();
-        if (k === 't') return setTool('tools');
-        if (k === 'c') return setTool('class');
-        if (k === 's' && !activeBinder.archived) return setTool('schedule');
-        if (k === 'r') return setRemindersOpen(true);
-        if (k === 'p' && viewMode !== 'phone') return setExportOpen(true);
-      }
-      if (!inField && !shelfOpen && !wizardOpen && !exportOpen && !activeEdit) {
-        if (e.key === 'ArrowLeft') goToWeek(safeWeekIdx - 1);
-        if (e.key === 'ArrowRight') goToWeek(safeWeekIdx + 1);
-        if (e.key.toLowerCase() === 'd' && !e.metaKey && !e.ctrlKey && !e.altKey) goToToday();
-      }
+      if (inField || mod || e.altKey) return;
+      if (k === 't') return setTool('tools');
+      if (k === 'c') return setTool('class');
+      if (k === 's' && !activeBinder.archived) return setTool('schedule');
+      if (k === 'r') return setRemindersOpen(true);
+      if (k === 'p' && viewMode !== 'phone') return setExportOpen(true);
+      if (k === 'd') return goToToday();
+      if (e.key === 'ArrowLeft') goToWeek(safeWeekIdx - 1);
+      if (e.key === 'ArrowRight') goToWeek(safeWeekIdx + 1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, shelfOpen, wizardOpen, exportOpen, activeEdit, tool, confirmClear, schedule, showToast, viewMode, setupOpen, remindersOpen, fileSyncOpen, calendarImportOpen, unitPlanner, activeBinder.archived]);
+  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, activeEdit, confirmClear, schedule, showToast, viewMode, activeBinder.archived]);
 
   // A changed selection or week closes the clear prompt
   useEffect(() => setConfirmClear(null), [selectedCell, safeWeekIdx]);
@@ -583,7 +583,7 @@ export default function App() {
                 onClick={undo}
                 disabled={!canUndo}
                 aria-label="Undo"
-                title={`Undo (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}Z)`}
+                title={`Undo (${modKey()}Z)`}
               >
                 <Undo2 className="w-3 h-3" />
               </button>
@@ -593,7 +593,7 @@ export default function App() {
                 onClick={redo}
                 disabled={!canRedo}
                 aria-label="Redo"
-                title={`Redo (${navigator.platform.includes('Mac') ? '⌘⇧Z' : 'Ctrl+Y'})`}
+                title={`Redo (${redoKeys()})`}
               >
                 <Redo2 className="w-3 h-3" />
               </button>
@@ -749,7 +749,7 @@ export default function App() {
           if (!selectedCell) return null;
           const day = schedule.daysByIso[selectedCell.date];
           const period = activeBinder.periods.find((p) => p.id === selectedCell.periodId);
-          return day && period ? resolveSlotForApp(activeBinder, day, period).courseId : null;
+          return day && period ? resolveSlot(activeBinder, day, period).courseId : null;
         })()}
         onOpenLesson={(wk, date, periodId) => {
           setTool(null);
@@ -766,7 +766,7 @@ export default function App() {
           if (!selectedCell) return null;
           const day = schedule.daysByIso[selectedCell.date];
           const period = activeBinder.periods.find((p) => p.id === selectedCell.periodId);
-          return day && period ? resolveSlotForApp(activeBinder, day, period).courseId : null;
+          return day && period ? resolveSlot(activeBinder, day, period).courseId : null;
         })()}
       />
       <SavedVersionsModal open={tool === 'versions'} onClose={() => setTool(null)} />
@@ -795,7 +795,7 @@ export default function App() {
               onClick={() => {
                 usePlannerStore.getState().updateCellPlan(confirmClear.date, confirmClear.periodId, { text: '' });
                 setConfirmClear(null);
-                showToast(`Lesson cleared. Press ${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}Z to undo.`);
+                showToast(`Lesson cleared. Press ${modKey()}Z to undo.`);
               }}
               className="flex-1 h-8 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer"
             >
