@@ -366,7 +366,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
               </p>
               )}
               <div className="flex gap-2">
-                <button type="button" className={secondary} onClick={() => void sync.saveNow()}>
+                <button type="button" className={secondary} onClick={() => void sync.saveNowAlways()}>
                   Save now
                 </button>
                 {sync.filePath && (

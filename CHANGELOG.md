@@ -10,6 +10,11 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.15.3] — 2026-12-03
+### Fixed
+- "Linked: Mac app + website" now shows as soon as both apps have opened the sync file, without editing anything first: an app that finds the file without its signature signs it straight away (the planner is written back unchanged).
+- **Save now** in Sync File always saves, even when nothing has changed.
+
 ## [1.15.2] — 2026-12-03
 ### Added
 - **Linked: Mac app + website**: each app now signs the sync file when it saves, so both can tell when they share one file. The Synced pill shows a link icon, and its tooltip and the Sync File panel show a green "Linked: Mac app + website" badge with when each app last saved. When only one app uses the file, an amber "Only the Mac app uses this file" (or website) badge shows instead.

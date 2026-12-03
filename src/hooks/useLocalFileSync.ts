@@ -88,6 +88,8 @@ export interface FileSyncControls extends FileSyncState {
   reconnect: () => Promise<void>;
   unlink: () => Promise<void>;
   saveNow: () => Promise<void>;
+  /** "Save now" button: writes even when nothing changed (also re-signs the file). */
+  saveNowAlways: () => Promise<void>;
   resolveConflict: (keep: 'mine' | 'file') => Promise<void>;
 }
 
@@ -194,9 +196,21 @@ export function useLocalFileSync(): FileSyncControls {
     });
   }, [patch]);
 
+  /**
+   * After opening or linking: if this app hasn't signed the file yet, sign it now (the planner
+   * itself is written back unchanged), so "Linked: Mac app + website" shows without an edit.
+   */
+  const signIfNeeded = useCallback(async () => {
+    const handle = handleRef.current;
+    if (!handle || !activeRef.current) return;
+    const mine = handle.path ? linksRef.current.mac : linksRef.current.web;
+    const stale = !mine || (handle.path ? linksRef.current.mac?.path !== handle.path : false);
+    if (stale) await writeNow();
+  }, [writeNow]);
+
   /** Auto-save path: refuses to overwrite changes another device synced into the file. */
-  const saveNow = useCallback(async () => {
-    if (!activeRef.current || !handleRef.current || !hasUnsavedChanges()) return;
+  const saveNow = useCallback(async (always = false) => {
+    if (!activeRef.current || !handleRef.current || (!always && !hasUnsavedChanges())) return;
     if (busyRef.current) {
       pendingRef.current = true;
       return;
@@ -247,19 +261,21 @@ export function useLocalFileSync(): FileSyncControls {
         applyFileWorkspace(snap.workspace);
         usePlannerStore.getState().showToast('Loaded the latest version from your sync file.');
         patch({ status: 'idle', error: null });
+        await signIfNeeded();
       } else if (winner === 'local') {
         await writeNow();
       } else {
         syncedRevRef.current = usePlannerStore.getState().dirtyRevision;
         void rememberSyncBase(local.updatedAt);
         patch({ status: 'idle', error: null });
+        await signIfNeeded();
       }
     } catch (err) {
       fail(err);
     } finally {
       busyRef.current = false;
     }
-  }, [applyFileWorkspace, enterConflict, fail, noteSnap, patch, writeNow]);
+  }, [applyFileWorkspace, enterConflict, fail, noteSnap, patch, signIfNeeded, writeNow]);
 
   const adoptHandle = useCallback(
     async (handle: SyncFileHandle) => {
@@ -395,13 +411,14 @@ export function useLocalFileSync(): FileSyncControls {
         applyFileWorkspace(snap.workspace);
         patch({ status: 'idle', error: null, conflictFileWorkspace: null });
         usePlannerStore.getState().showToast(`Opened ${handle.name} — changes now save there automatically.`);
+        await signIfNeeded();
       } else {
         await writeNow();
       }
     } catch (err) {
       if (!isPickerCancel(err)) fail(err);
     }
-  }, [adoptHandle, applyFileWorkspace, fail, noteSnap, patch, writeNow]);
+  }, [adoptHandle, applyFileWorkspace, fail, noteSnap, patch, signIfNeeded, writeNow]);
 
   const reconnect = useCallback(async () => {
     const handle = handleRef.current;
@@ -458,6 +475,7 @@ export function useLocalFileSync(): FileSyncControls {
           applyFileWorkspace(snap.workspace);
           patch({ status: 'idle', error: null, conflictFileWorkspace: null });
           usePlannerStore.getState().showToast(`Linked ${target.name} and loaded it.`);
+          await signIfNeeded();
         } else {
           activeRef.current = true;
           await writeNow();
@@ -467,7 +485,7 @@ export function useLocalFileSync(): FileSyncControls {
         fail(err);
       }
     },
-    [adoptHandle, applyFileWorkspace, enterConflict, fail, noteSnap, patch, writeNow],
+    [adoptHandle, applyFileWorkspace, enterConflict, fail, noteSnap, patch, signIfNeeded, writeNow],
   );
 
   const linkFolder = useCallback(
@@ -568,6 +586,7 @@ export function useLocalFileSync(): FileSyncControls {
     reconnect,
     unlink,
     saveNow,
+    saveNowAlways: () => saveNow(true),
     resolveConflict,
     findCloudFolders: findFolders,
     linkFolder,
