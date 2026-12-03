@@ -16,11 +16,11 @@ export function unlockAudio(): void {
   }
 }
 
-function tone(freq: number, start: number, dur: number, gain = 0.25) {
+function tone(freq: number, start: number, dur: number, gain = 0.25, type: OscillatorType = 'sine') {
   if (!ctx) return;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
-  o.type = 'sine';
+  o.type = type;
   o.frequency.value = freq;
   const t = ctx.currentTime + start;
   g.gain.setValueAtTime(0.0001, t);
@@ -53,4 +53,21 @@ export function playAlarm(): void {
     tone(988, i * 0.5, 0.2, 0.35);
     tone(988, i * 0.5 + 0.25, 0.2, 0.35);
   }
+}
+
+// ---- Tools → Select ----
+
+/** A short click as the wheel passes a slice or the light hops to a tile. */
+export function playTick(): void {
+  unlockAudio();
+  tone(1800, 0, 0.04, 0.12, 'square');
+}
+
+/** A bright little fanfare when a name is picked. */
+export function playTada(): void {
+  unlockAudio();
+  tone(523, 0, 0.18, 0.22, 'triangle');
+  tone(659, 0.12, 0.18, 0.22, 'triangle');
+  tone(784, 0.24, 0.18, 0.22, 'triangle');
+  tone(1047, 0.36, 0.7, 0.25, 'triangle');
 }

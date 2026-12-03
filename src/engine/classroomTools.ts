@@ -221,3 +221,65 @@ export function withClassTools<B extends ClassToolsData>(
   }
   return out;
 }
+
+// ---- Select: wheel and board ----
+
+/** Short wheel labels: first names, with a last-name initial where two first names match. */
+export function wheelLabels(names: string[]): string[] {
+  const first = names.map((n) => n.split(' ')[0] ?? n);
+  const count = new Map<string, number>();
+  for (const f of first) count.set(f.toLowerCase(), (count.get(f.toLowerCase()) ?? 0) + 1);
+  return names.map((n, i) => {
+    const parts = n.split(' ');
+    if ((count.get(first[i].toLowerCase()) ?? 0) < 2 || parts.length < 2) return first[i];
+    return `${first[i]} ${parts[parts.length - 1][0]}.`;
+  });
+}
+
+/**
+ * The wheel turns clockwise; slice i covers [i·s, (i+1)·s) degrees from the top, where the pointer is.
+ * Returns the slice under the pointer for a rotation in degrees.
+ */
+export function sliceAtPointer(rotation: number, count: number): number {
+  if (count <= 0) return -1;
+  const s = 360 / count;
+  const a = (((-rotation) % 360) + 360) % 360;
+  return Math.min(count - 1, Math.floor(a / s));
+}
+
+/**
+ * Where to stop so that slice `winner` ends under the pointer, after at least `turns` full turns from
+ * `from`. `offset` (−0.5…0.5) moves the stop inside the slice so it doesn't always land dead centre.
+ */
+export function spinStop(from: number, count: number, winner: number, turns = 5, offset = 0): number {
+  const s = 360 / count;
+  const target = -((winner + 0.5 + Math.max(-0.4, Math.min(0.4, offset))) * s);
+  const delta = (((target - from) % 360) + 360) % 360;
+  return from + turns * 360 + delta;
+}
+
+/** Ease-out: fast at first, slowing to a stop. */
+export function easeOutCubic(t: number): number {
+  const x = Math.max(0, Math.min(1, t));
+  return 1 - (1 - x) ** 3;
+}
+
+/**
+ * The tiles a light hops over before settling on `target`: random tiles from `open`, never the same one
+ * twice in a row, ending on the target. Also returns the wait (ms) before each hop, getting longer.
+ */
+export function boardHops(
+  open: number[],
+  target: number,
+  steps = 18,
+  rng: Rng = Math.random,
+): { tiles: number[]; delays: number[] } {
+  // Built backwards from the target, so no tile is ever lit twice in a row.
+  const tiles: number[] = [target];
+  for (let i = 0; i < steps - 1 && open.length > 1; i++) {
+    const choices = open.filter((t) => t !== tiles[0]);
+    tiles.unshift(choices[Math.floor(rng() * choices.length)] ?? open[0]);
+  }
+  const delays = tiles.map((_, i) => Math.round(70 + 380 * (i / Math.max(1, tiles.length - 1)) ** 2.2));
+  return { tiles, delays };
+}

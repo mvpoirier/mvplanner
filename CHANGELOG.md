@@ -10,6 +10,15 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.14.0] — 2026-12-03
+### Added
+- **Wheel** (Tools → Select): a coloured wheel with one slice for each student who is here. Spin speeds it up, then it slows to a stop under the red pointer and shows the name big.
+- **Board** (Tools → Select): one numbered tile for each student who is here. Go makes a gold light hop across the tiles, speed up, slow down and settle on one, which flips to show the name. New board shuffles the tiles.
+- **Sound on/off** for Select (ticks as the wheel or light moves, a little fanfare for the pick). Sounds are made by the app, with no sound files, and the switch is remembered on this device.
+- **Full screen** for all three ways to pick.
+### Changed
+- **Random picker is now called Select**, with Quick (the old picker), Wheel and Board. Keep names / Remove names and absent ticks work in all three.
+
 ## [1.13.0] — 2026-12-03
 ### Added
 - **Save groups and seating plans** (Tools): **Save…** keeps the current groups or seating plan for a class under a name you choose (suggested: "Seats · 3 Dec 2026"), with the date it was made. **Saved (n)** lists them, newest first, to **Load**, **Rename** or **Delete**. A loaded plan shows its name and date, crosses out anyone absent today, and lists students who joined the class since, with a button to add them. Change a loaded plan and Save offers **Update** or **Save as new**. Saved plans are kept with the timetable, so they sync and are in backups.
