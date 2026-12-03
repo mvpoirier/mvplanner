@@ -1,0 +1,16 @@
+// Keyboard names for tooltips and messages: ⌘ on a Mac, Ctrl on Windows and Linux.
+
+export function isMac(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  return /mac|iphone|ipad/i.test(nav.userAgentData?.platform || nav.platform || nav.userAgent || '');
+}
+
+/** '⌘' on a Mac, 'Ctrl+' elsewhere: `${modKey()}Z`. */
+export const modKey = () => (isMac() ? '⌘' : 'Ctrl+');
+
+/** The Redo shortcut as people know it: ⌘⇧Z on a Mac, Ctrl+Y elsewhere (Ctrl+Shift+Z works too). */
+export const redoKeys = () => (isMac() ? '⌘⇧Z' : 'Ctrl+Y');
+
+/** Shift as written next to the mod key: ⌘⇧X on a Mac, Ctrl+Shift+X elsewhere. */
+export const withShift = (key: string) => (isMac() ? `⌘⇧${key}` : `Ctrl+Shift+${key}`);

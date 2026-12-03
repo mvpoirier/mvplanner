@@ -4,7 +4,7 @@ import { titleCss } from '../../components/BinderTitle';
 import { DEFAULT_TITLE_LOOK } from '../../types/planner';
 import { createInitialWorkspace } from '../../presets/demoBinder';
 
-describe('v1.6.0', () => {
+describe('Week heading and title colours', () => {
   it('formats the week as "Week n/total"', () => {
     const ws = createInitialWorkspace();
     const binder = ws.binders[ws.activeBinderId];

@@ -42,6 +42,7 @@ import { formatWeekShortLabel, type ResolvedSchedule } from '../engine/cycleEngi
 import type { FileSyncStatus } from '../hooks/useLocalFileSync';
 import type { DesktopAppControls } from '../hooks/useDesktopApp';
 import { useReminderPrefs } from '../store/reminderPrefs';
+import { useModal } from '../hooks/useModal';
 
 export type PhoneLayout = 'rotate' | 'binder' | 'phone';
 
@@ -86,7 +87,7 @@ const MenuSection: React.FC<{
         <span>{title}</span>
         <span className="flex items-center gap-1.5 min-w-0">
           {hint && !open && (
-            <span className={`truncate text-[10.5px] font-medium ${hintClass ?? 'text-slate-400'}`}>{hint}</span>
+            <span className={`truncate text-[10.5px] font-medium ${hintClass ?? 'text-slate-500'}`}>{hint}</span>
           )}
           <ChevronRight
             className={`w-3.5 h-3.5 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-90' : ''}`}
@@ -186,6 +187,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   onOpenClassroomTools,
 }) => {
   const titleLook = usePlannerStore((s) => s.workspace.uiPreferences.titleLook);
+  const panelRef = useModal<HTMLElement>(open, onClose);
   const panelIcon = React.useMemo(() => {
     try {
       return drawAppIcon(64);
@@ -255,6 +257,11 @@ export const SidePanel: React.FC<SidePanelProps> = ({
 
       {/* Slide-out compact overlay side panel */}
       <aside
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu"
+        inert={!open}
         className={`fixed left-3 top-14 bottom-3 w-[292px] max-w-[calc(100vw-24px)] z-45 rounded-2xl border border-slate-200 bg-white/98 backdrop-blur shadow-2xl flex flex-col transition-all duration-200 ${
           open
             ? 'translate-x-0 opacity-100 pointer-events-auto'
@@ -268,7 +275,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             <div>
               <div className="text-xs font-bold text-slate-900 leading-tight">MVPlanner</div>
               <div className="text-[10.5px] text-slate-500 leading-tight">
-                {schedule.summary.totalTeachingWeeks} Teaching Wks · {schedule.summary.totalInstructionalDays} Days
+                {schedule.summary.totalTeachingWeeks} teaching weeks · {schedule.summary.totalInstructionalDays} days
               </div>
             </div>
           </div>
@@ -334,7 +341,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                 type="button"
                 onClick={onJumpToday}
                 className="px-2 py-0.5 rounded-md border border-blue-200 bg-blue-50 text-blue-800 text-[10.5px] font-bold hover:bg-blue-100 cursor-pointer"
-                title="Go to this week (shortcut: D)"
+                title="Go to today (D)"
               >
                 Today
               </button>
@@ -499,7 +506,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                 <Wrench className="w-3.5 h-3.5 text-blue-700" />
                 Tools…
               </span>
-              <span className="text-[10px] text-slate-400">T</span>
+              <span className="text-[10px] text-slate-500">T</span>
             </button>
             {([
               ['class', 'Class View…', 'Every lesson for one class, with unit progress (C)', 'text-slate-800'],
@@ -716,7 +723,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             href="https://github.com/mvpoirier/mvplanner/releases"
             target="_blank"
             rel="noopener noreferrer"
-            className="block text-center text-[10.5px] text-slate-400 hover:text-slate-600"
+            className="block text-center text-[10.5px] text-slate-500 hover:text-slate-600"
             title="What's new"
           >
             MVPlanner v{__APP_VERSION__}

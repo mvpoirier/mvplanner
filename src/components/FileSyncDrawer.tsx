@@ -19,6 +19,7 @@ import type { FileSyncControls } from '../hooks/useLocalFileSync';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { parseSyncFileText, SYNC_FILE_SUGGESTED_NAME } from '../services/localFileSync';
 import { downloadBackup } from '../services/backup';
+import { useModal } from '../hooks/useModal';
 
 interface FileSyncDrawerProps {
   open: boolean;
@@ -40,6 +41,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
   const fileInput = useRef<HTMLInputElement>(null);
   const [customFolder, setCustomFolder] = useState('');
 
+  const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
 
   // ---- Fallback for browsers without the File System Access API ----
@@ -61,7 +63,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex justify-end">
-      <div className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Sync file" className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col">
         <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200">
           <div className="flex items-center gap-2">
             <FolderSync className="w-4 h-4 text-blue-700" />

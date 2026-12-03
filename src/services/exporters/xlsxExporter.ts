@@ -1,6 +1,5 @@
 // Excel (.xlsx) & CSV exporter matching the NIST Grid + FINAL (with notes) workbook layout.
 
-import * as XLSX from 'xlsx';
 import { cellKey, type AcademicYearBinder } from '../../types/planner';
 import { resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
 import { exportText } from '../../engine/richText';
@@ -79,11 +78,13 @@ export function buildFinalSheetRows(
   return [occRow, dowRow, dateRow, dayRow, ...periodRows];
 }
 
-export function downloadXlsxWorkbook(
+/** Loads the Excel library only when it is needed (it is large). */
+export async function downloadXlsxWorkbook(
   binder: AcademicYearBinder,
   fromWeekIdx: number,
   toWeekIdx: number,
-): void {
+): Promise<void> {
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
   const gridWs = XLSX.utils.aoa_to_sheet(buildGridSheetRows(binder));
   const finalWs = XLSX.utils.aoa_to_sheet(buildFinalSheetRows(binder, fromWeekIdx, toWeekIdx));

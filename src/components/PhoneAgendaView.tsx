@@ -6,6 +6,7 @@ import { cellKey, type AcademicYearBinder } from '../types/planner';
 import { formatWeekHeading, resolveSlot, type ResolvedWeek } from '../engine/cycleEngine';
 import type { SelectedCell } from '../store/usePlannerStore';
 import { todayISO } from '../engine/dateUtils';
+import { RichLine } from './RichText';
 
 interface PhoneAgendaViewProps {
   binder: AcademicYearBinder;
@@ -187,13 +188,13 @@ export const PhoneAgendaView: React.FC<PhoneAgendaViewProps> = ({
                       {slot.exceptionLabel}
                     </div>
                   ) : plan?.text.trim() ? (
-                    <div
-                      className={`mt-1 text-xs whitespace-pre-wrap ${inkClass} ${
-                        plan.strike ? 'marker-strike' : ''
-                      }`}
-                    >
-                      {plan.star ? '★ ' : ''}
-                      {plan.text}
+                    <div className={`mt-1 text-xs ${inkClass} ${plan.strike ? 'marker-strike' : ''}`}>
+                      {/* Same formatting as the binder: bold, italic, highlight, links, lists */}
+                      {plan.text.split('\n').map((line, i) => (
+                        <div key={i} className="min-h-[1em]">
+                          <RichLine line={line} prefix={plan.star && i === 0 ? '★ ' : undefined} />
+                        </div>
+                      ))}
                     </div>
                   ) : (
                     <div className="mt-0.5 text-[10px] text-slate-600 italic">

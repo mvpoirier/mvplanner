@@ -8,6 +8,7 @@ import { agendaFor } from '../engine/todayAgenda';
 import { todayISO } from '../engine/dateUtils';
 import { updateReminderPrefs, useReminderPrefs, type ReminderKind } from '../store/reminderPrefs';
 import type { DesktopAppControls } from '../hooks/useDesktopApp';
+import { useModal } from '../hooks/useModal';
 
 interface Props {
   open: boolean;
@@ -33,6 +34,7 @@ const LEADS = [
 
 export const RemindersDrawer: React.FC<Props> = ({ open, onClose, binder, schedule, desktopApp }) => {
   const prefs = useReminderPrefs();
+  const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
 
   const today = todayISO();
@@ -50,6 +52,7 @@ export const RemindersDrawer: React.FC<Props> = ({ open, onClose, binder, schedu
       <div
         className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col text-xs"
         onMouseDown={(e) => e.stopPropagation()}
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="reminders-title"
@@ -154,7 +157,7 @@ export const RemindersDrawer: React.FC<Props> = ({ open, onClose, binder, schedu
                     {k.sample}
                   </span>
                   <span className="flex-1 font-semibold text-slate-900">{k.label}</span>
-                  <span className="text-[11px] text-slate-400">{k.hint}</span>
+                  <span className="text-[11px] text-slate-500">{k.hint}</span>
                 </label>
               ))}
             </div>

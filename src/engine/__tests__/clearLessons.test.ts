@@ -3,7 +3,7 @@ import { applyClear, planClear } from '../clearLessons';
 import { resolveSchedule, resolveSlot } from '../cycleEngine';
 import { createInitialWorkspace } from '../../presets/demoBinder';
 import { parseCellKey } from '../../types/planner';
-import { prune, type SavedVersion } from '../../services/savedVersions';
+import { formatSummary, prune, summarise, type SavedVersion } from '../../services/savedVersions';
 
 const setup = () => {
   const ws = createInitialWorkspace();
@@ -43,14 +43,48 @@ describe('Clear lessons', () => {
   });
 });
 
+describe('Clear lessons counts', () => {
+  it('counts tag-only cells alongside lessons, and nothing for a backwards range', () => {
+    const ws = createInitialWorkspace();
+    const binder = structuredClone(ws.binders[ws.activeBinderId]);
+    const schedule = resolveSchedule(binder);
+    const keys = Object.keys(binder.cellPlans).sort();
+    const [first] = keys;
+    const tagKey = first.replace(/__.*/, '__TAGONLY');
+    binder.cellPlans[tagKey] = { text: '', ink: 'pencil', unit: { id: 'u1', lesson: 1 } };
+    const range = { from: binder.startDate, to: binder.endDate, units: true, notes: false };
+    const plan = planClear(binder, schedule, range);
+    expect(plan.tagsOnly).toBe(1);
+    expect(plan.lessons).toBe(plan.keys.length - 1);
+    const back = planClear(binder, schedule, { ...range, from: binder.endDate, to: binder.startDate, notes: true });
+    expect(back.keys.length + back.notes).toBe(0);
+  });
+});
+
 describe('Saved versions', () => {
-  it('keeps one daily copy per day and at most 30', () => {
-    const mk = (i: number, day: string, reason: SavedVersion['reason'] = 'daily'): SavedVersion => ({
-      id: String(i), at: `${day}T0${i % 10}:00:00Z`, day, reason, summary: { lessons: 0, notes: 0, units: 0 }, data: {} as never,
-    });
+  const mk = (i: number, day: string, reason: SavedVersion['reason'] = 'daily'): SavedVersion => ({
+    id: String(i), at: `${day}T${String(i % 24).padStart(2, '0')}:00:00Z`, day, reason, summary: { lessons: 0, notes: 0, units: 0 }, data: {} as never,
+  });
+  it('keeps one daily copy per day', () => {
     const list = [mk(1, '2026-11-01'), mk(2, '2026-11-01'), mk(3, '2026-11-01', 'manual')];
     expect(prune(list)).toHaveLength(2);
-    const many = Array.from({ length: 40 }, (_, i) => mk(i, `2026-10-${String((i % 28) + 1).padStart(2, '0')}`, 'manual'));
-    expect(prune(many)).toHaveLength(30);
+  });
+
+  it('keeps 30 days of daily copies even when many other copies are made', () => {
+    const day = (i: number) => new Date(Date.UTC(2026, 9, 1 + i)).toISOString().slice(0, 10);
+    const dailies = Array.from({ length: 35 }, (_, i) => mk(i, day(i)));
+    const others = Array.from({ length: 25 }, (_, i) => mk(i, day(34), 'before-clear'));
+    const kept = prune([...dailies, ...others]);
+    expect(kept.filter((v) => v.reason === 'daily')).toHaveLength(30);
+    expect(kept.filter((v) => v.reason !== 'daily')).toHaveLength(10);
+    // the newest 30 days are the ones kept
+    expect(kept.some((v) => v.reason === 'daily' && v.day === day(0))).toBe(false);
+  });
+
+  it('counts every timetable and says one/many correctly', () => {
+    const s = summarise(createInitialWorkspace());
+    expect(s.timetables).toBe(1);
+    expect(formatSummary({ lessons: 1, notes: 1, units: 1, timetables: 2 })).toBe('2 timetables · 1 lesson planned · 1 note · 1 unit');
+    expect(formatSummary({ lessons: 0, notes: 2, units: 0 })).toBe('0 lessons planned · 2 notes · 0 units');
   });
 });

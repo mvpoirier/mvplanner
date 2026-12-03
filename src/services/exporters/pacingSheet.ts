@@ -4,6 +4,7 @@ import { cellKey, type AcademicYearBinder } from '../../types/planner';
 import { resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
 import { exportText, richLineHtml } from '../../engine/richText';
 import { printHtmlDocument, type PrintOutcome } from './printHtml';
+import { escHtml } from '../../engine/html';
 
 export interface PacingRow {
   lessonNumber: number;
@@ -83,7 +84,7 @@ export function pacingToMarkdown(binder: AcademicYearBinder, courseId: string, r
 }
 
 export function pacingToCsv(rows: PacingRow[]): string {
-  const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
+  const csvCell = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const head = ['Lesson #', 'Week', 'Date', 'DOW', 'Cycle', 'Period', 'Status', 'Seq', 'Plan'].join(',');
   const lines = rows.map((r) =>
     [
@@ -97,7 +98,7 @@ export function pacingToCsv(rows: PacingRow[]): string {
       r.seq,
       exportText(r.planText).replace(/\r?\n/g, ' / '),
     ]
-      .map(esc)
+      .map(csvCell)
       .join(','),
   );
   return [head, ...lines].join('\n');
@@ -109,7 +110,7 @@ export function openPacingPrintView(
   rows: PacingRow[],
 ): Promise<PrintOutcome> {
   const course = binder.courses[courseId];
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = escHtml;
   const html = `<!doctype html><html><head><meta charset="utf-8"/><title>${esc(courseId)} Pacing Sheet</title>
 <style>
   @page { size: A4 portrait; margin: 14mm; }

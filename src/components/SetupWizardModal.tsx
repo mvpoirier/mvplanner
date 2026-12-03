@@ -26,7 +26,7 @@ import type {
   CourseDefinition,
   PeriodRow,
 } from '../types/planner';
-import { createNist2026Binder, NIST_PERIODS } from '../presets/nist2026_2027';
+import { createNist2026Binder } from '../presets/nist2026_2027';
 import {
   createBlankBinderForYear,
   createNistBinderForYear,
@@ -45,26 +45,8 @@ import {
   parseIcsExceptions,
   type ParsedExceptionCandidate,
 } from '../services/calendarExceptionImporter';
-
-const PASTEL_SWATCHES = [
-  '#d9d1e9',
-  '#a4c1f4',
-  '#f4cccc',
-  '#d3ebf1',
-  '#fce4cd',
-  '#d9ead3',
-  '#fff1cc',
-  '#ffff00',
-  '#e0e7ff',
-  '#fae8ff',
-];
-
-const CYCLE_PRESETS: { label: string; letters: string[] }[] = [
-  { label: '10-Day (A–J · NIST)', letters: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'] },
-  { label: '8-Day (A–H)', letters: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] },
-  { label: '6-Day (Day 1–6)', letters: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'] },
-  { label: '5-Day (Mon–Fri)', letters: ['M', 'T', 'W', 'Th', 'F'] },
-];
+import { useModal } from '../hooks/useModal';
+import { CLASS_SWATCHES, CYCLE_PRESETS } from '../presets/cycles';
 
 interface SetupWizardModalProps {
   open: boolean;
@@ -136,6 +118,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
     return counts;
   }, [draft.cycleLetters, draft.cycleGrid]);
 
+  const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
 
   const existingBinders = Object.values(workspace.binders);
@@ -308,7 +291,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
 
   return (
     <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 md:p-5">
-      <div className="w-full max-w-4xl rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="New year setup wizard" className="w-full max-w-4xl rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
           <div>
@@ -322,6 +305,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close"
             className="p-1 rounded-md text-slate-500 hover:bg-slate-200/70 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -743,7 +727,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                             periods: draft.periods.filter((_, i) => i !== idx),
                           })
                         }
-                        className="p-1 rounded text-slate-400 hover:text-red-600 cursor-pointer"
+                        className="p-1 rounded text-slate-500 hover:text-red-600 cursor-pointer"
                         title="Remove row"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -809,7 +793,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                 </div>
                 <div className="flex items-center gap-1.5 pt-1">
                   <span className="text-[11px] text-slate-500">Pastel Swatches:</span>
-                  {PASTEL_SWATCHES.map((hex) => (
+                  {CLASS_SWATCHES.map((hex) => (
                     <button
                       key={hex}
                       type="button"
@@ -1096,7 +1080,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                             exceptions: draft.exceptions.filter((e) => e.id !== ex.id),
                           })
                         }
-                        className="text-slate-400 hover:text-red-600 cursor-pointer"
+                        className="text-slate-500 hover:text-red-600 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1180,7 +1164,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                           recurringRules: draft.recurringRules.filter((x) => x.id !== r.id),
                         })
                       }
-                      className="text-slate-400 hover:text-red-600 cursor-pointer"
+                      className="text-slate-500 hover:text-red-600 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>

@@ -4,6 +4,7 @@ import { cellKey, type AcademicYearBinder, type PlannerWorkspace } from '../../t
 import { formatWeekHeading, resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
 import { encryptJSON } from '../../store/cryptoLock';
 import { richLineHtml } from '../../engine/richText';
+import { escHtml } from '../../engine/html';
 
 export function triggerFileDownload(content: string, filename: string, mime = 'text/plain;charset=utf-8'): void {
   const blob = new Blob([content], { type: mime });
@@ -77,7 +78,7 @@ export function generateOfflineHtmlArchive(
   fromWeekIdx: number,
   toWeekIdx: number,
 ): string {
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = escHtml;
   const schedule = resolveSchedule(binder);
   const slice = schedule.weeks.slice(
     Math.max(0, fromWeekIdx),

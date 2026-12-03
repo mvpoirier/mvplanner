@@ -1,21 +1,42 @@
 // ☰ → Back up (.json) and the sync drawer's "Download a copy": saves the whole workspace
 // (every timetable, note and setting) as one .json file. Locked workspaces stay encrypted.
 
-import { usePlannerStore } from '../store/usePlannerStore';
-import { encryptJSON } from '../store/cryptoLock';
+import { get as idbGet } from 'idb-keyval';
+import { RECOVERY_IDB_KEY, usePlannerStore } from '../store/usePlannerStore';
+import { encryptJSON, type EncryptedEnvelope } from '../store/cryptoLock';
 import { localDay } from './savedVersions';
+import type { PlannerWorkspace } from '../types/planner';
 
 export const backupFileName = (day = localDay()) => `MVPlanner-backup-${day}.json`;
 
-/** Downloads the workspace as a .json file and returns the file name. */
-export async function downloadBackup(fileName = backupFileName()): Promise<string> {
-  const { workspace, lockPassphrase } = usePlannerStore.getState();
-  const payload = lockPassphrase ? await encryptJSON(workspace, lockPassphrase) : workspace;
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+/** What a backup file holds: the workspace, encrypted when the passphrase lock is on. */
+export async function backupPayload(
+  workspace: PlannerWorkspace,
+  passphrase: string | null,
+): Promise<PlannerWorkspace | EncryptedEnvelope> {
+  return passphrase ? encryptJSON(workspace, passphrase) : workspace;
+}
+
+function downloadJson(data: unknown, fileName: string) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = fileName;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** Downloads the workspace as a .json file and returns the file name. */
+export async function downloadBackup(fileName = backupFileName()): Promise<string> {
+  const { workspace, lockPassphrase } = usePlannerStore.getState();
+  downloadJson(await backupPayload(workspace, lockPassphrase), fileName);
   return fileName;
+}
+
+/** Downloads the saved data MVPlanner couldn't read at start (kept aside, never saved over). */
+export async function downloadRecoveredData(): Promise<boolean> {
+  const kept = (await idbGet(RECOVERY_IDB_KEY)) as { at: string; data: unknown } | undefined;
+  if (!kept) return false;
+  downloadJson(kept.data, `MVPlanner-unreadable-${kept.at.slice(0, 10)}.json`);
+  return true;
 }

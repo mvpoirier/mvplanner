@@ -9,6 +9,7 @@ import { resolveSlot, type ResolvedSchedule, type ResolvedWeek } from '../engine
 import { usePlannerStore } from '../store/usePlannerStore';
 import type { BumpScope } from '../engine/smartBumpEngine';
 import { insertLink, setList, toggleWrap, type EditResult, type WrapStyle } from '../engine/richText';
+import { modKey, withShift } from '../platform/keys';
 
 export interface ActiveEditTarget {
   date: string;
@@ -37,8 +38,7 @@ const INKS: [InkTone, string, string][] = [
 
 type MenuId = 'ink' | 'style' | 'list' | 'link' | 'extras' | 'clear' | null;
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-const mod = isMac ? '⌘' : 'Ctrl+';
+const mod = modKey();
 
 /** Apply an edit to the open lesson's textarea, keeping the selection. */
 export function editActiveTextarea(
@@ -165,9 +165,9 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
 
   const btn = 'inline-flex items-center gap-1 h-7 px-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer';
   const item = 'w-full flex items-center gap-2 h-7 px-2 rounded-md text-left hover:bg-slate-100 cursor-pointer disabled:opacity-40 disabled:cursor-default';
-  const kbd = 'ml-auto pl-3 text-[10px] text-slate-400';
+  const kbd = 'ml-auto pl-3 text-[10px] text-slate-500';
   const menu = 'absolute top-full mt-1 left-0 z-10 min-w-[190px] p-1 rounded-lg bg-white border border-slate-200 shadow-lg';
-  const chev = <ChevronDown className="w-3 h-3 text-slate-400" />;
+  const chev = <ChevronDown className="w-3 h-3 text-slate-500" />;
   const toggle = (m: MenuId) => setOpen((o) => (o === m ? null : m));
 
   return (
@@ -212,7 +212,7 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
 
       {/* Style */}
       <span className="relative">
-        <button type="button" className={btn} onClick={() => toggle('style')} aria-haspopup="menu" title={`Style: bold ${mod}B, italic ${mod}I, strikethrough ${mod}⇧X, highlight ${mod}⇧H, link ${mod}K`}>
+        <button type="button" className={btn} onClick={() => toggle('style')} aria-haspopup="menu" title={`Style: bold ${mod}B, italic ${mod}I, strikethrough ${withShift('X')}, highlight ${withShift('H')}, link ${mod}K`}>
           <b>B</b>
           <i className="-ml-0.5 font-serif">I</i>
           Style
@@ -227,11 +227,11 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
               <i className="w-4 text-center font-serif">I</i>Italic<span className={kbd}>{mod}I</span>
             </button>
             <button type="button" className={item} onClick={() => wrap('strike')}>
-              <s className="w-4 text-center">S</s>Strikethrough<span className={kbd}>{mod}⇧X</span>
+              <s className="w-4 text-center">S</s>Strikethrough<span className={kbd}>{withShift('X')}</span>
             </button>
             <button type="button" className={item} onClick={() => wrap('mark')}>
               <span className="w-4 h-3.5 rounded-sm bg-yellow-300 text-[9px] font-bold flex items-center justify-center">ab</span>
-              Highlight<span className={kbd}>{mod}⇧H</span>
+              Highlight<span className={kbd}>{withShift('H')}</span>
             </button>
             <div className="h-px bg-slate-100 my-1" />
             <button type="button" className={item} onClick={openLink}>
@@ -320,7 +320,7 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
         </button>
         {open === 'extras' && (
           <div className={`${menu} min-w-[250px]`} role="menu">
-            <div className="px-2 pt-1 pb-0.5 text-[9.5px] font-bold tracking-wider text-slate-400">UNIT</div>
+            <div className="px-2 pt-1 pb-0.5 text-[9.5px] font-bold tracking-wider text-slate-500">UNIT</div>
             <button type="button" className={item} onClick={() => { setOpen(null); onPlanUnit?.(); }}>
               Plan a unit from here…
             </button>
@@ -345,7 +345,7 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
             {canBump && (
               <>
                 <div className="h-px bg-slate-100 my-1" />
-                <div className="px-2 pt-1 pb-0.5 text-[9.5px] font-bold tracking-wider text-slate-400">BUMP</div>
+                <div className="px-2 pt-1 pb-0.5 text-[9.5px] font-bold tracking-wider text-slate-500">BUMP</div>
                 <button type="button" className={item} disabled={!hasText} onClick={() => bump('next')}>
                   Text to next lesson<span className={kbd}>default</span>
                 </button>

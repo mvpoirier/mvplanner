@@ -9,6 +9,8 @@ import { DEMO_BINDER_ID } from '../presets/demoBinder';
 import { downloadBackup } from '../services/backup';
 import { saveVersion } from '../services/savedVersions';
 import type { FileSyncControls } from '../hooks/useLocalFileSync';
+import { useModal } from '../hooks/useModal';
+import { modKey } from '../platform/keys';
 
 export type DataAction = 'demo' | 'delete';
 
@@ -23,11 +25,12 @@ export const YourDataModal: React.FC<{
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const panelRef = useModal<HTMLDivElement>(!!action, onClose);
   if (!action) return null;
   const linked = sync.status !== 'unlinked' && sync.status !== 'unsupported';
   const fileName = sync.fileName ?? 'your sync file';
   const own = Object.values(binders).filter((b) => b.id !== DEMO_BINDER_ID);
-  const undoKey = `${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}Z`;
+  const undoKey = `${modKey()}Z`;
 
   const close = () => {
     setTyped('');
@@ -67,12 +70,12 @@ export const YourDataModal: React.FC<{
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={close}>
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="data-title"
         className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-5 flex flex-col gap-3.5 text-[13px] text-slate-700"
         onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.key === 'Escape' && close()}
       >
         <div className="flex items-center justify-between">
           <h2 id="data-title" className={`text-base font-bold ${action === 'delete' ? 'text-red-700' : 'text-slate-900'}`}>

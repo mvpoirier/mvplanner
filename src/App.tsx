@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Lock, Redo2, Undo2 } from 'lucide-react';
 import { usePlannerStore } from './store/usePlannerStore';
 import { locateToday, resolveSchedule, resolveSlot } from './engine/cycleEngine';
@@ -10,12 +10,9 @@ import { PhoneAgendaView } from './components/PhoneAgendaView';
 import { AnnotationDock } from './components/AnnotationDock';
 import { FloatingEditBar, type ActiveEditTarget } from './components/FloatingEditBar';
 import { BinderShelfModal } from './components/BinderShelfModal';
-import { ExportStudioModal } from './components/ExportStudioModal';
-import { SetupWizardModal } from './components/SetupWizardModal';
 import { SetupDrawer } from './components/SetupDrawer';
 import { FileSyncDrawer } from './components/FileSyncDrawer';
 import { SearchBox } from './components/SearchBox';
-import { CalendarImportModal } from './components/CalendarImportModal';
 import { RemindersDrawer } from './components/RemindersDrawer';
 import { SequencePrompt } from './components/SequencePrompt';
 import { UnitPlannerModal } from './components/UnitPlannerModal';
@@ -35,14 +32,27 @@ import { ClearLessonsModal } from './components/ClearLessonsModal';
 import { ClassViewModal } from './components/ClassViewModal';
 import { SavedVersionsModal } from './components/SavedVersionsModal';
 import { ensureDailyVersion, localDay } from './services/savedVersions';
-import { resolveSlot as resolveSlotForApp } from './engine/cycleEngine';
 import type { PanelTool, PhoneLayout } from './components/SidePanel';
+import { isModalOpen } from './hooks/useModal';
+import { modKey, redoKeys } from './platform/keys';
 import { BinderToolbar } from './components/BinderToolbar';
-import { ClassroomToolsModal } from './components/ClassroomToolsModal';
 import { TimerBig, TimerPill, useTimerTicker } from './components/TimerTool';
-import { EditScheduleModal } from './components/EditScheduleModal';
 import { YourDataModal } from './components/YourDataModal';
-import type { PlannerWorkspace } from './types/planner';
+import { downloadBackup, downloadRecoveredData } from './services/backup';
+
+// Big windows load the first time they open, so the planner itself starts faster.
+const ExportStudioModal = lazy(() => import('./components/ExportStudioModal').then((m) => ({ default: m.ExportStudioModal })));
+const SetupWizardModal = lazy(() => import('./components/SetupWizardModal').then((m) => ({ default: m.SetupWizardModal })));
+const CalendarImportModal = lazy(() => import('./components/CalendarImportModal').then((m) => ({ default: m.CalendarImportModal })));
+const ClassroomToolsModal = lazy(() => import('./components/ClassroomToolsModal').then((m) => ({ default: m.ClassroomToolsModal })));
+const EditScheduleModal = lazy(() => import('./components/EditScheduleModal').then((m) => ({ default: m.EditScheduleModal })));
+
+/** True once `open` has been true: the window then stays mounted, so it keeps its choices. */
+function useOpenedOnce(open: boolean): boolean {
+  const [seen, setSeen] = useState(open);
+  if (open && !seen) setSeen(true);
+  return seen || open;
+}
 
 export default function App() {
   const workspace = usePlannerStore((s) => s.workspace);
@@ -54,9 +64,10 @@ export default function App() {
   const viewMode = usePlannerStore((s) => s.viewMode);
   const selectedCell = usePlannerStore((s) => s.selectedCell);
   const toastMessage = usePlannerStore((s) => s.toastMessage);
-  const dirtyRevision = usePlannerStore((s) => s.dirtyRevision);
   const localSaveStatus = usePlannerStore((s) => s.localSaveStatus);
   const lastLocalSavedAt = usePlannerStore((s) => s.lastLocalSavedAt);
+  const saveError = usePlannerStore((s) => s.saveError);
+  const recovery = usePlannerStore((s) => s.recovery);
   const canUndo = usePlannerStore((s) => s.past.length > 0);
   const canRedo = usePlannerStore((s) => s.future.length > 0);
 
@@ -73,6 +84,7 @@ export default function App() {
   const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
   const redo = usePlannerStore((s) => s.redo);
   const showToast = usePlannerStore((s) => s.showToast);
+  const dismissRecovery = usePlannerStore((s) => s.dismissRecovery);
   useTimerTicker(showToast);
 
   const [unlockInput, setUnlockInput] = useState('');
@@ -88,6 +100,11 @@ export default function App() {
   const [unitPlanner, setUnitPlanner] = useState<{ courseId: string; startKey: string } | null>(null);
   const [seqMake, setSeqMake] = useState(false);
   const [tool, setTool] = useState<PanelTool | null>(null);
+  const wizardMounted = useOpenedOnce(wizardOpen);
+  const exportMounted = useOpenedOnce(exportOpen);
+  const calendarMounted = useOpenedOnce(calendarImportOpen);
+  const toolsMounted = useOpenedOnce(tool === 'tools');
+  const scheduleMounted = useOpenedOnce(tool === 'schedule');
   const [confirmClear, setConfirmClear] = useState<{ date: string; periodId: string; top: number; left: number; label: string } | null>(null);
   const dailyCheckedRef = useRef('');
   const [seqDismissed, setSeqDismissed] = useState<Set<string>>(() => new Set());
@@ -160,6 +177,7 @@ export default function App() {
 
   const finishEditingCell = useCallback(() => {
     setActiveEdit(null);
+    usePlannerStore.getState().endEditGroup();
     void flushPersist();
     void fileSyncSaveNow();
   }, [flushPersist, fileSyncSaveNow]);
@@ -289,22 +307,26 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
-      const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !inField) {
+      const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(e.target as HTMLElement | null)?.isContentEditable;
+      const mod = e.metaKey || e.ctrlKey;
+      const k = e.key.toLowerCase();
+      if (mod && !inField && (k === 'z' || (k === 'y' && e.ctrlKey && !e.metaKey))) {
         e.preventDefault();
-        if (e.shiftKey) redo();
+        if (k === 'y' || e.shiftKey) redo();
         else undo();
         return;
       }
+      // Everything below belongs to the page, so it pauses while a window, drawer or the menu is open.
+      if (isModalOpen() || activeEdit) return;
       // Backspace / Delete on a selected lesson: quick confirm, then clear (Undo brings it back)
-      if (!inField && !activeEdit && !tool && (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter' || e.key === 'Escape')) {
+      if (!inField && (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter' || e.key === 'Escape')) {
         if (confirmClear) {
           e.preventDefault();
           if (e.key === 'Escape') setConfirmClear(null);
           else {
             usePlannerStore.getState().updateCellPlan(confirmClear.date, confirmClear.periodId, { text: '' });
             setConfirmClear(null);
-            showToast(`Lesson cleared. Press ${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}Z to undo.`);
+            showToast(`Lesson cleared. Press ${modKey()}Z to undo.`);
           }
           return;
         }
@@ -312,18 +334,18 @@ export default function App() {
         if (sel && e.key !== 'Enter' && e.key !== 'Escape') {
           const binder = usePlannerStore.getState().workspace.binders[usePlannerStore.getState().workspace.activeBinderId];
           const plan = binder?.cellPlans[`${sel.date}__${sel.periodId}`];
-          const el = document.querySelector<HTMLElement>(`.spread-wrapper [data-cell="${sel.date}__${sel.periodId}"], [data-cell="${sel.date}__${sel.periodId}"]`);
+          const el = document.querySelector<HTMLElement>(`[data-cell="${sel.date}__${sel.periodId}"]`);
           if (binder && !binder.archived && plan?.text.trim() && el) {
             e.preventDefault();
             const r = el.getBoundingClientRect();
             const day = schedule.daysByIso[sel.date];
             const period = binder.periods.find((p) => p.id === sel.periodId);
-            const course = day && period ? resolveSlotForApp(binder, day, period).course : null;
+            const course = day && period ? resolveSlot(binder, day, period).course : null;
             setConfirmClear({
               date: sel.date,
               periodId: sel.periodId,
               top: Math.min(r.bottom + 6, window.innerHeight - 120),
-              left: Math.min(r.left, window.innerWidth - 280),
+              left: Math.max(8, Math.min(r.left, window.innerWidth - 264)),
               label: [course?.code, day ? `${day.dow} ${day.shortDate.replace('-', ' ')}` : '', period?.label].filter(Boolean).join(' · '),
             });
           }
@@ -331,29 +353,24 @@ export default function App() {
         }
       }
       // ⌘P / Ctrl+P: the Print / Export studio instead of printing the screen
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p' && viewMode !== 'phone') {
+      if (mod && !e.shiftKey && !e.altKey && k === 'p' && viewMode !== 'phone') {
         e.preventDefault();
         setExportOpen(true);
         return;
       }
-      const anyOpen = shelfOpen || wizardOpen || exportOpen || setupOpen || remindersOpen || fileSyncOpen || calendarImportOpen || !!tool || !!unitPlanner;
-      if (!inField && !anyOpen && !activeEdit && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        const k = e.key.toLowerCase();
-        if (k === 't') return setTool('tools');
-        if (k === 'c') return setTool('class');
-        if (k === 's' && !activeBinder.archived) return setTool('schedule');
-        if (k === 'r') return setRemindersOpen(true);
-        if (k === 'p' && viewMode !== 'phone') return setExportOpen(true);
-      }
-      if (!inField && !shelfOpen && !wizardOpen && !exportOpen && !activeEdit) {
-        if (e.key === 'ArrowLeft') goToWeek(safeWeekIdx - 1);
-        if (e.key === 'ArrowRight') goToWeek(safeWeekIdx + 1);
-        if (e.key.toLowerCase() === 'd' && !e.metaKey && !e.ctrlKey && !e.altKey) goToToday();
-      }
+      if (inField || mod || e.altKey) return;
+      if (k === 't') return setTool('tools');
+      if (k === 'c') return setTool('class');
+      if (k === 's' && !activeBinder.archived) return setTool('schedule');
+      if (k === 'r') return setRemindersOpen(true);
+      if (k === 'p' && viewMode !== 'phone') return setExportOpen(true);
+      if (k === 'd') return goToToday();
+      if (e.key === 'ArrowLeft') goToWeek(safeWeekIdx - 1);
+      if (e.key === 'ArrowRight') goToWeek(safeWeekIdx + 1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, shelfOpen, wizardOpen, exportOpen, activeEdit, tool, confirmClear, schedule, showToast, viewMode, setupOpen, remindersOpen, fileSyncOpen, calendarImportOpen, unitPlanner, activeBinder.archived]);
+  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, activeEdit, confirmClear, schedule, showToast, viewMode, activeBinder.archived]);
 
   // A changed selection or week closes the clear prompt
   useEffect(() => setConfirmClear(null), [selectedCell, safeWeekIdx]);
@@ -394,7 +411,7 @@ export default function App() {
             <div>
               <h1 className="text-base font-bold text-slate-900">MVPlanner Locked</h1>
               <p className="text-xs text-slate-500">
-                Enter your AES-GCM passphrase to unlock this browser&apos;s binder
+                Enter your passphrase to open your timetables in this browser
               </p>
             </div>
           </div>
@@ -580,7 +597,7 @@ export default function App() {
                 onClick={undo}
                 disabled={!canUndo}
                 aria-label="Undo"
-                title={`Undo (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}Z)`}
+                title={`Undo (${modKey()}Z)`}
               >
                 <Undo2 className="w-3 h-3" />
               </button>
@@ -590,7 +607,7 @@ export default function App() {
                 onClick={redo}
                 disabled={!canRedo}
                 aria-label="Redo"
-                title={`Redo (${navigator.platform.includes('Mac') ? '⌘⇧Z' : 'Ctrl+Y'})`}
+                title={`Redo (${redoKeys()})`}
               >
                 <Redo2 className="w-3 h-3" />
               </button>
@@ -680,16 +697,24 @@ export default function App() {
         onOpenWizard={() => setWizardOpen(true)}
       />
 
-      <SetupWizardModal open={wizardOpen} onClose={() => setWizardOpen(false)} />
+      {wizardMounted && (
+        <Suspense fallback={null}>
+          <SetupWizardModal open={wizardOpen} onClose={() => setWizardOpen(false)} />
+        </Suspense>
+      )}
 
       <SetupDrawer open={setupOpen} onClose={() => setSetupOpen(false)} binder={activeBinder} />
 
-      <ExportStudioModal
-        open={exportOpen}
-        onClose={() => setExportOpen(false)}
-        binder={activeBinder}
-        schedule={schedule}
-      />
+      {exportMounted && (
+        <Suspense fallback={null}>
+          <ExportStudioModal
+            open={exportOpen}
+            onClose={() => setExportOpen(false)}
+            binder={activeBinder}
+            schedule={schedule}
+          />
+        </Suspense>
+      )}
 
 
       {activeEdit && showSeqPrompt && editKey && editCourseId && (
@@ -730,6 +755,7 @@ export default function App() {
       />
 
       <ClearLessonsModal
+        key={tool === 'clear' ? 'clear-open' : 'clear-closed'}
         open={tool === 'clear'}
         onClose={() => setTool(null)}
         binder={activeBinder}
@@ -746,35 +772,45 @@ export default function App() {
           if (!selectedCell) return null;
           const day = schedule.daysByIso[selectedCell.date];
           const period = activeBinder.periods.find((p) => p.id === selectedCell.periodId);
-          return day && period ? resolveSlotForApp(activeBinder, day, period).courseId : null;
+          return day && period ? resolveSlot(activeBinder, day, period).courseId : null;
         })()}
         onOpenLesson={(wk, date, periodId) => {
           setTool(null);
           goToWeek(wk);
           setSelectedCell({ date, periodId });
+          const di = schedule.weeks[wk]?.days.findIndex((d) => d.iso === date) ?? -1;
+          if (di >= 0) setPhoneDayIndex(di); // the phone view opens on that day too
         }}
       />
-      <ClassroomToolsModal
-        key={tool === 'tools' ? `tools-${activeBinder.id}` : 'tools-closed'}
-        open={tool === 'tools'}
-        onClose={() => setTool(null)}
-        binder={activeBinder}
-        initialCourseId={(() => {
-          if (!selectedCell) return null;
-          const day = schedule.daysByIso[selectedCell.date];
-          const period = activeBinder.periods.find((p) => p.id === selectedCell.periodId);
-          return day && period ? resolveSlotForApp(activeBinder, day, period).courseId : null;
-        })()}
-      />
+      {toolsMounted && (
+        <Suspense fallback={null}>
+          <ClassroomToolsModal
+            key={tool === 'tools' ? `tools-${activeBinder.id}` : 'tools-closed'}
+            open={tool === 'tools'}
+            onClose={() => setTool(null)}
+            binder={activeBinder}
+            initialCourseId={(() => {
+              if (!selectedCell) return null;
+              const day = schedule.daysByIso[selectedCell.date];
+              const period = activeBinder.periods.find((p) => p.id === selectedCell.periodId);
+              return day && period ? resolveSlot(activeBinder, day, period).courseId : null;
+            })()}
+          />
+        </Suspense>
+      )}
       <SavedVersionsModal open={tool === 'versions'} onClose={() => setTool(null)} />
-      <EditScheduleModal
-        key={tool === 'schedule' ? `open-${activeBinder.id}` : 'schedule-closed'}
-        open={tool === 'schedule' && !activeBinder.archived}
-        onClose={() => setTool(null)}
-        binder={activeBinder}
-        schedule={schedule}
-      />
-      <YourDataModal action={tool === 'demo' || tool === 'delete' ? tool : null} onClose={() => setTool(null)} sync={fileSync} />
+      {scheduleMounted && (
+        <Suspense fallback={null}>
+          <EditScheduleModal
+            key={tool === 'schedule' ? `open-${activeBinder.id}` : 'schedule-closed'}
+            open={tool === 'schedule' && !activeBinder.archived}
+            onClose={() => setTool(null)}
+            binder={activeBinder}
+            schedule={schedule}
+          />
+        </Suspense>
+      )}
+      <YourDataModal key={tool === 'demo' || tool === 'delete' ? `data-${tool}` : 'data-closed'} action={tool === 'demo' || tool === 'delete' ? tool : null} onClose={() => setTool(null)} sync={fileSync} />
 
       {confirmClear && (
         <div
@@ -792,7 +828,7 @@ export default function App() {
               onClick={() => {
                 usePlannerStore.getState().updateCellPlan(confirmClear.date, confirmClear.periodId, { text: '' });
                 setConfirmClear(null);
-                showToast(`Lesson cleared. Press ${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}Z to undo.`);
+                showToast(`Lesson cleared. Press ${modKey()}Z to undo.`);
               }}
               className="flex-1 h-8 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer"
             >
@@ -805,11 +841,16 @@ export default function App() {
         </div>
       )}
 
-      <CalendarImportModal
-        open={calendarImportOpen}
-        onClose={() => setCalendarImportOpen(false)}
-        binder={activeBinder}
-      />
+      {calendarMounted && (
+        <Suspense fallback={null}>
+          <CalendarImportModal
+            key={calendarImportOpen ? 'cal-open' : 'cal-closed'}
+            open={calendarImportOpen}
+            onClose={() => setCalendarImportOpen(false)}
+            binder={activeBinder}
+          />
+        </Suspense>
+      )}
 
       <FileSyncDrawer open={fileSyncOpen} onClose={() => setFileSyncOpen(false)} sync={fileSync} />
       <TimerPill />
@@ -823,6 +864,55 @@ export default function App() {
             : fileSync.status === 'idle'
               ? 'Saved to sync file ✓'
               : 'Saved locally ✓'}
+        </div>
+      )}
+
+      {(saveError || recovery) && (
+        <div
+          role="alert"
+          className="fixed top-3 left-1/2 -translate-x-1/2 z-[80] w-[min(92vw,560px)] rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs px-3.5 py-2.5 shadow-lg flex flex-col gap-1.5"
+        >
+          {recovery && (
+            <div>
+              <b>MVPlanner couldn’t read the timetables saved in this browser.</b> They were kept aside, not
+              deleted. Download them and send the file to whoever helps you, or open your sync file or a backup.
+            </div>
+          )}
+          {saveError && (
+            <div>
+              <b>Changes aren’t being saved in this browser.</b> {saveError} Your sync file (if linked) still saves.
+              Download a backup now to be safe.
+            </div>
+          )}
+          <div className="flex gap-1.5">
+            {recovery && (
+              <button
+                type="button"
+                className="h-7 px-2.5 rounded-lg bg-red-700 text-white font-semibold cursor-pointer"
+                onClick={() => void downloadRecoveredData()}
+              >
+                Download the kept data
+              </button>
+            )}
+            {saveError && (
+              <button
+                type="button"
+                className="h-7 px-2.5 rounded-lg bg-red-700 text-white font-semibold cursor-pointer"
+                onClick={() => void downloadBackup()}
+              >
+                Download a backup
+              </button>
+            )}
+            {recovery && (
+              <button
+                type="button"
+                className="h-7 px-2.5 rounded-lg border border-red-300 bg-white font-semibold cursor-pointer"
+                onClick={dismissRecovery}
+              >
+                Hide
+              </button>
+            )}
+          </div>
         </div>
       )}
 

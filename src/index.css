@@ -1348,3 +1348,8 @@ body {
 @media print {
   .binder-toolbar { display: none !important; }
 }
+
+/* Pop-up windows take the cursor when they open (see hooks/useModal.ts); no ring on the panel itself. */
+[role='dialog'][tabindex='-1']:focus {
+  outline: none;
+}

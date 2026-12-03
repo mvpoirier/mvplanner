@@ -8,6 +8,7 @@ import { usePlannerStore } from '../store/usePlannerStore';
 import { listValidCourseSlots } from '../engine/smartBumpEngine';
 import { applyUnit, nextUnitNumber, previewUnit } from '../engine/unitsAndSequences';
 import { parseISO } from '../engine/dateUtils';
+import { useModal } from '../hooks/useModal';
 
 interface Props {
   open: boolean;
@@ -42,6 +43,7 @@ const UnitPlannerInner: React.FC<{
   initialCourse: string;
   initialStart: string;
 }> = ({ onClose, binder, schedule, initialCourse, initialStart }) => {
+  const panelRef = useModal<HTMLDivElement>(true, onClose);
   const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
   const showToast = usePlannerStore((s) => s.showToast);
   const [course, setCourse] = useState(initialCourse);
@@ -83,6 +85,7 @@ const UnitPlannerInner: React.FC<{
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={onClose}>
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="unit-title"

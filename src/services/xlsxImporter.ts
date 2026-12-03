@@ -1,7 +1,6 @@
 // Native SheetJS (.xlsx / .csv) importer for NIST-style Grid + FINAL workbooks.
 // Also exports a shared 2D-array parser reused by Google Sheets Sync (Milestone 2).
 
-import * as XLSX from 'xlsx';
 import type {
   AcademicYearBinder,
   CalendarException,
@@ -266,6 +265,7 @@ export async function importWorkbookFile(
   existingBinder?: AcademicYearBinder,
 ): Promise<SheetImportResult> {
   const buf = await file.arrayBuffer();
+  const XLSX = await import('xlsx'); // loaded only when a workbook is imported (it is large)
   const wb = XLSX.read(buf, { type: 'array' });
 
   const gridName = wb.SheetNames.find((n) => /^grid$/i.test(n.trim())) ?? wb.SheetNames[0];

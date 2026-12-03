@@ -12,9 +12,11 @@ Live deployment: **https://mvpoirier.github.io/mvplanner/**
 - **3 Views**: 3D Binder Spread (desktop primary), Flat Bulk-Edit Grid, and Responsive Phone Agenda View.
 - **Rotating-Cycle Engine**: Configurable 5/6/8/10-day cycles with built-in **NIST 2026–2027 A–J Preset** (38 teaching weeks, 178 instructional days, zero personal PII).
 - **Exceptions & Recurring Rules**: Pause cycle (holidays/PL days), Skip letter, Partial-day block, Alternate bell (e.g., Early Dismissal 11:30), Year-group cohort overrides, and date-bounded recurring weekday rules.
-- **Smart Lesson Bump Forward**: Course-scoped shift forward (`Stop at next blank/buffer` or `Ripple full term`), automatically skipping holidays, blocks, and cohort overrides, with instant `Ctrl/Cmd+Z` Undo/Redo.
+- **Smart Lesson Bump Forward**: Course-scoped shift forward (`Stop at next blank/buffer` or `Ripple full term`), automatically skipping holidays, blocks, and cohort overrides, with instant Undo/Redo (⌘Z / ⌘⇧Z on a Mac, Ctrl+Z / Ctrl+Y on Windows). Typing in one lesson is one undo step.
 - **5-Step Bespoke Yearly Setup Wizard**: Clone a prior year, start from NIST A–J or blank custom cycle, or import `.xlsx`/`.csv`; interactive bell-row builder, course palette, visual cycle grid painter with load counters, and `.ics`/CSV/paste bulk holiday importer.
-- **Local-First Privacy**: Auto-saves offline to browser `IndexedDB` with optional **Web Crypto AES-256-GCM Passphrase Lock** and plain/encrypted JSON backups.
+- **Local-First Privacy**: Auto-saves offline in the browser (`IndexedDB`), with an optional **passphrase lock** (AES-256-GCM) and plain or locked JSON backups. If saving ever fails, a banner says so and offers a backup download; data the app can't read at start is kept aside, never saved over.
+- **Saved versions** (☰): one copy a day for the last 30 days on this device, plus the last 10 copies made before clearing lessons, changing the schedule, deleting or restoring. Restoring a copy replaces all timetables, after saving the current state as a version.
+- **Keyboard**: every window takes the cursor when it opens, Esc closes it and Tab stays inside it. Page shortcuts (← → D T C R P S, Backspace) pause while a window or the ☰ menu is open.
 - **Export & Print Studio (7 Formats)**:
   1. A4 / US Letter Duplex Binder Print (mirrored `18mm` 2-ring punch gutters)
   2. Blank Printable Binder Sheets (empty writable cells for pen/pencil)

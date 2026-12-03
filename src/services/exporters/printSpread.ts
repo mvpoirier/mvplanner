@@ -18,14 +18,9 @@ import {
 import { richLineHtml } from '../../engine/richText';
 import { labelColWidths } from '../../engine/columnWidths';
 import { printHtmlDocument, type PrintOutcome } from './printHtml';
+import { escHtml, safeColor } from '../../engine/html';
 
-function esc(str: string): string {
-  return (str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+const esc = escHtml;
 
 function getRowHeightMm(kind: string): number {
   if (kind === 'banner') return 18;
@@ -51,7 +46,7 @@ function getSlotBg(
     return { bg: slot.banners.length > 0 ? '#dbeafe' : '#e2e8f0' };
   }
   if (slot.course) {
-    return { bg: slot.course.color, text: slot.course.textColor };
+    return { bg: safeColor(slot.course.color, '#e2e4e8'), text: slot.course.textColor ? safeColor(slot.course.textColor, '#1e2022') : undefined };
   }
   return { bg: '#e2e4e8' };
 }
@@ -99,7 +94,7 @@ function renderPrintTable(
             const d = week.days[di];
             const slot = resolveSlot(binder, d, period);
             if (!slot.course) return `<td class="div-cell"></td>`;
-            return `<td class="div-cell" style="background:${slot.course.color};color:${slot.course.textColor ?? '#1e2022'};font-weight:800">${esc(slot.course.code)}</td>`;
+            return `<td class="div-cell" style="background:${safeColor(slot.course.color, '#e2e4e8')};color:${safeColor(slot.course.textColor, '#1e2022')};font-weight:800">${esc(slot.course.code)}</td>`;
           })
           .join('');
         return `<tr style="height:${h}mm"><td colspan="2" class="div-cell">${esc(period.label)}</td>${cells}</tr>`;

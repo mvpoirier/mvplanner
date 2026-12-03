@@ -206,12 +206,12 @@ export const TimerTab: React.FC = () => {
               <div className="text-[10.5px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">Stages (one after another)</div>
               {cfg.stages.map((s, i) => (
                 <div key={i} className="flex items-center gap-1.5 mb-1.5">
-                  <span className="w-4 text-slate-400">{i + 1}.</span>
+                  <span className="w-4 text-slate-500">{i + 1}.</span>
                   <input value={s.label} onChange={(e) => setStage(i, { label: e.target.value })} className="flex-1 min-w-0 rounded-md border border-slate-300 px-2 py-1 text-[12.5px]" aria-label={`Stage ${i + 1} name`} />
                   <input type="number" min={1} max={300} value={s.minutes} onChange={(e) => setStage(i, { minutes: Math.max(1, Math.min(300, Number(e.target.value) || 1)) })} className={num} aria-label={`Stage ${i + 1} minutes`} />
                   <span className="text-slate-500">min</span>
                   {cfg.stages.length > 1 && (
-                    <button type="button" className="p-1 text-slate-400 hover:text-red-600 cursor-pointer" aria-label={`Remove stage ${i + 1}`} onClick={() => edit({ stages: cfg.stages.filter((_, k) => k !== i) })}>
+                    <button type="button" className="p-1 text-slate-500 hover:text-red-600 cursor-pointer" aria-label={`Remove stage ${i + 1}`} onClick={() => edit({ stages: cfg.stages.filter((_, k) => k !== i) })}>
                       <X className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -231,7 +231,7 @@ export const TimerTab: React.FC = () => {
                   <input type="number" min={1} max={300} value={w} onChange={(e) => edit({ warnings: cfg.warnings.map((x, k) => (k === i ? Math.max(1, Math.min(300, Number(e.target.value) || 1)) : x)) })} className={num} aria-label={`Warning ${i + 1} minutes left`} />
                   <span className="text-slate-500">min left</span>
                   {w >= lastMin && <span className="text-[10.5px] text-amber-700">longer than the last stage</span>}
-                  <button type="button" className="ml-auto p-1 text-slate-400 hover:text-red-600 cursor-pointer" aria-label={`Remove warning ${i + 1}`} onClick={() => edit({ warnings: cfg.warnings.filter((_, k) => k !== i) })}>
+                  <button type="button" className="ml-auto p-1 text-slate-500 hover:text-red-600 cursor-pointer" aria-label={`Remove warning ${i + 1}`} onClick={() => edit({ warnings: cfg.warnings.filter((_, k) => k !== i) })}>
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -306,10 +306,10 @@ export const TimerBig: React.FC = () => {
   if (!big || !run) return null;
   return (
     <div className="fixed inset-0 z-[80] bg-white flex flex-col items-center justify-center p-8" role="dialog" aria-label="Timer">
-      <button type="button" onClick={() => setBig(false)} className="absolute top-5 right-6 text-slate-400 hover:text-slate-700 text-sm cursor-pointer">
+      <button type="button" onClick={() => setBig(false)} className="absolute top-5 right-6 text-slate-500 hover:text-slate-700 text-sm cursor-pointer">
         Esc to close ✕
       </button>
-      {run.cfg.name && <div className="text-2xl font-bold text-slate-400 mb-2">{run.cfg.name}</div>}
+      {run.cfg.name && <div className="text-2xl font-bold text-slate-500 mb-2">{run.cfg.name}</div>}
       <div className="w-full">
         <Clock large />
       </div>

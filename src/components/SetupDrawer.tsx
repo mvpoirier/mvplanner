@@ -6,6 +6,7 @@ import { Calendar, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import type { AcademicYearBinder, CalendarException } from '../types/planner';
 import { BEHAVIOR_LABELS } from '../engine/exceptionResolver';
 import { usePlannerStore } from '../store/usePlannerStore';
+import { useModal } from '../hooks/useModal';
 
 interface SetupDrawerProps {
   open: boolean;
@@ -29,6 +30,7 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
   const [recPer, setRecPer] = useState('AM');
   const [recText, setRecText] = useState('');
 
+  const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
 
   const handleAddException = () => {
@@ -58,7 +60,7 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex justify-end">
-      <div className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Quick schedule setup" className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col">
         <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="w-4 h-4 text-blue-700" />
@@ -70,6 +72,7 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close"
             className="p-1 rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -210,7 +213,7 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
                             return b;
                           })
                         }
-                        className="text-slate-400 hover:text-red-600 cursor-pointer"
+                        className="text-slate-500 hover:text-red-600 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -304,7 +307,7 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
                             return b;
                           })
                         }
-                        className="text-slate-400 hover:text-red-600 cursor-pointer"
+                        className="text-slate-500 hover:text-red-600 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

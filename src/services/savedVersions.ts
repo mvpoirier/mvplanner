@@ -1,4 +1,5 @@
-// Saved versions: one copy of the workspace a day for the last 30 days, kept in this device's
+// Saved versions: one copy of the workspace a day for the last 30 days, plus the last 10 copies
+// made before a clear, restore, schedule change or delete (or by hand), kept in this device's
 // app storage (IndexedDB). Encrypted with the passphrase when the local lock is on.
 
 import { get as idbGet, set as idbSet } from 'idb-keyval';
@@ -6,12 +7,17 @@ import type { PlannerWorkspace } from '../types/planner';
 import { decryptJSON, encryptJSON, isEncryptedEnvelope, type EncryptedEnvelope } from '../store/cryptoLock';
 
 const KEY = 'mvplanner-saved-versions';
+/** Daily copies kept (one per day). */
 export const MAX_VERSIONS = 30;
+/** Other copies kept (before a clear, restore, schedule change, delete, or saved by hand). */
+export const MAX_OTHER_VERSIONS = 10;
 
 export interface VersionSummary {
   lessons: number;
   notes: number;
   units: number;
+  /** Timetables in the copy (missing in copies saved before v1.11). */
+  timetables?: number;
 }
 export interface SavedVersion {
   id: string;
@@ -27,29 +33,48 @@ export function localDay(d = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** Counts across every timetable, since restoring a version replaces them all. */
 export function summarise(ws: PlannerWorkspace): VersionSummary {
-  const b = ws.binders[ws.activeBinderId];
-  if (!b) return { lessons: 0, notes: 0, units: 0 };
+  const binders = Object.values(ws.binders ?? {});
   return {
-    lessons: Object.values(b.cellPlans).filter((p) => p.text.trim()).length,
-    notes: Object.values(b.weeklyNotes).reduce((n, list) => n + list.length, 0),
-    units: Object.keys(b.units ?? {}).length,
+    lessons: binders.reduce((n, b) => n + Object.values(b.cellPlans).filter((p) => p.text.trim()).length, 0),
+    notes: binders.reduce((n, b) => n + Object.values(b.weeklyNotes).reduce((m, list) => m + list.length, 0), 0),
+    units: binders.reduce((n, b) => n + Object.keys(b.units ?? {}).length, 0),
+    timetables: binders.length,
   };
 }
 
-/** Keeps the newest version of each day, then the newest MAX_VERSIONS overall. */
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** "12 lessons planned · 1 note · 0 units", plus the timetable count when known. */
+export function formatSummary(s: VersionSummary): string {
+  return [
+    s.timetables !== undefined ? plural(s.timetables, 'timetable') : '',
+    `${plural(s.lessons, 'lesson')} planned`,
+    plural(s.notes, 'note'),
+    plural(s.units, 'unit'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Keeps the newest daily copy of each of the last MAX_VERSIONS days, and the newest MAX_OTHER_VERSIONS others. */
 export function prune(list: SavedVersion[]): SavedVersion[] {
   const sorted = [...list].sort((a, b) => b.at.localeCompare(a.at));
   const out: SavedVersion[] = [];
   const dailySeen = new Set<string>();
+  let others = 0;
   for (const v of sorted) {
     if (v.reason === 'daily') {
-      if (dailySeen.has(v.day)) continue;
+      if (dailySeen.has(v.day) || dailySeen.size >= MAX_VERSIONS) continue;
       dailySeen.add(v.day);
+    } else {
+      if (others >= MAX_OTHER_VERSIONS) continue;
+      others++;
     }
     out.push(v);
   }
-  return out.slice(0, MAX_VERSIONS);
+  return out;
 }
 
 export async function listVersions(): Promise<SavedVersion[]> {
@@ -89,8 +114,16 @@ export async function ensureDailyVersion(ws: PlannerWorkspace, passphrase: strin
 
 export async function readVersion(v: SavedVersion, passphrase: string | null): Promise<PlannerWorkspace> {
   if (isEncryptedEnvelope(v.data)) {
-    if (!passphrase) throw new Error('This version is locked. Unlock MVPlanner first.');
-    return decryptJSON<PlannerWorkspace>(v.data, passphrase);
+    if (!passphrase) {
+      throw new Error(
+        'This copy was saved while the passphrase lock was on. Turn the lock on again with the same passphrase to open it.',
+      );
+    }
+    try {
+      return await decryptJSON<PlannerWorkspace>(v.data, passphrase);
+    } catch {
+      throw new Error('This copy was saved with a different passphrase, so it can’t be opened with the current one.');
+    }
   }
   return structuredClone(v.data);
 }
