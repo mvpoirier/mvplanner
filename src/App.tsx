@@ -625,6 +625,7 @@ export default function App() {
                 fileName={fileSync.fileName}
                 filePath={fileSync.filePath}
                 lastSavedAt={fileSync.lastSavedAt}
+                lastSavedBy={fileSync.lastSavedBy}
                 localSaving={localSaveStatus === 'saving'}
                 onClick={() => {
                   if (fileSync.status === 'needs-permission') void fileSync.reconnect();

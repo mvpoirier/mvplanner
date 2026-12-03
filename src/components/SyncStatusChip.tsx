@@ -1,13 +1,18 @@
-// "● Synced" at the bottom right of the planner. Hover says where it's saved and when.
+// "● Synced 💻" at the bottom right of the planner. Hover says where it's saved, when, and whether
+// the Mac app (laptop) or the website (globe) saved it last.
 
 import React from 'react';
+import { Globe, Laptop } from 'lucide-react';
 import type { FileSyncStatus } from '../hooks/useLocalFileSync';
+import { describeSaver, type SyncSavedBy } from '../services/localFileSync';
 
 interface SyncStatusChipProps {
   status: FileSyncStatus;
   fileName: string | null;
   filePath: string | null;
   lastSavedAt: string | null;
+  /** Which app wrote the sync file last (null for files written before v1.12). */
+  lastSavedBy?: SyncSavedBy | null;
   localSaving: boolean;
   onClick: () => void;
 }
@@ -34,11 +39,15 @@ export const SyncStatusChip: React.FC<SyncStatusChipProps> = ({
   fileName,
   filePath,
   lastSavedAt,
+  lastSavedBy = null,
   localSaving,
   onClick,
 }) => {
   const place = placeName(filePath);
-  const saved = time(lastSavedAt);
+  const saved = time(lastSavedBy?.at ?? lastSavedAt);
+  const SaverIcon = lastSavedBy ? (lastSavedBy.app === 'mac' ? Laptop : Globe) : null;
+  const savedLine =
+    saved || lastSavedBy ? `Last saved${saved ? ` ${saved}` : ''}${lastSavedBy ? ` by ${describeSaver(lastSavedBy)}` : ''}` : '';
 
   const { text, tone, tipTitle, tipLines } = (() => {
     switch (status) {
@@ -47,7 +56,7 @@ export const SyncStatusChip: React.FC<SyncStatusChipProps> = ({
           text: 'Synced',
           tone: 'ok',
           tipTitle: place ? `Saved to ${place}` : 'Saved to your sync file',
-          tipLines: [filePath ? shortPath(filePath) : (fileName ?? ''), `${saved ? `Last saved ${saved} · ` : ''}click for sync settings`],
+          tipLines: [filePath ? shortPath(filePath) : (fileName ?? ''), 'Click for sync settings'],
         };
       case 'saving':
         return { text: 'Saving…', tone: 'busy', tipTitle: 'Saving to your sync file', tipLines: [filePath ?? fileName ?? ''] };
@@ -79,16 +88,31 @@ export const SyncStatusChip: React.FC<SyncStatusChipProps> = ({
     }
   })();
 
+  const showSaver = status === 'idle' && !!savedLine;
+  const lines = tipLines.filter(Boolean);
+
   return (
-    <button type="button" onClick={onClick} className={`sync-chip sync-chip-${tone}`} aria-label={`${text}. ${tipTitle}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`sync-chip sync-chip-${tone}`}
+      aria-label={`${text}. ${tipTitle}${showSaver ? `. ${savedLine}` : ''}`}
+    >
       <span className="sync-chip-dot" aria-hidden="true" />
       <span>{text}</span>
+      {status === 'idle' && SaverIcon && <SaverIcon className="sync-chip-saver" aria-hidden="true" />}
       <span className="binder-tip binder-tip-up" role="tooltip">
         <strong>{tipTitle}</strong>
-        {tipLines.filter(Boolean).map((l, i) => (
-          <span key={i} className={i === 0 && filePath && status === 'idle' ? 'binder-tip-mono' : undefined}>
-            {l}
-          </span>
+        {lines.map((l, i) => (
+          <React.Fragment key={i}>
+            {showSaver && i === lines.length - 1 && (
+              <span className="sync-tip-saver">
+                {SaverIcon && <SaverIcon aria-hidden="true" />}
+                {savedLine}
+              </span>
+            )}
+            <span className={i === 0 && filePath && status === 'idle' ? 'binder-tip-mono' : undefined}>{l}</span>
+          </React.Fragment>
         ))}
       </span>
     </button>
