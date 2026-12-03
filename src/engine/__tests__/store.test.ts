@@ -21,7 +21,7 @@ import {
   usePlannerStore,
 } from '../../store/usePlannerStore';
 import { createInitialWorkspace } from '../../presets/demoBinder';
-import { backupPayload } from '../../services/backup';
+import { backupPayload, backupToRestore } from '../../services/backup';
 import { decryptJSON, isEncryptedEnvelope } from '../../store/cryptoLock';
 import type { PlannerWorkspace } from '../../types/planner';
 
@@ -144,5 +144,34 @@ describe('demo binder', () => {
     const demoId = store().workspace.activeBinderId;
     store().deleteBinder(demoId);
     expect(store().workspace.binders[demoId]).toBeDefined();
+  });
+});
+
+describe('passphrase lock and the sync file', () => {
+  it('counts turning the lock on or off as a change, so a linked sync file is rewritten', async () => {
+    const before = store().dirtyRevision;
+    const stamp = store().workspace.updatedAt;
+    await new Promise((r) => setTimeout(r, 5));
+    await store().enableLocalLock('pass-1234');
+    expect(store().dirtyRevision).toBe(before + 1);
+    expect(store().workspace.updatedAt).not.toBe(stamp);
+    await store().disableLocalLock();
+    expect(store().dirtyRevision).toBe(before + 2);
+    expect(store().lockPassphrase).toBeNull();
+  });
+});
+
+describe('restoring a .json backup', () => {
+  it('stamps the backup as the newest copy, so the sync file cannot undo it', () => {
+    const old = { ...createInitialWorkspace(), updatedAt: '2026-01-01T00:00:00.000Z' };
+    const now = new Date('2026-12-03T10:00:00.000Z');
+    expect(backupToRestore(JSON.parse(JSON.stringify(old)), now)?.updatedAt).toBe(now.toISOString());
+  });
+
+  it('repairs a missing open timetable and rejects files that are not backups', () => {
+    const ws = createInitialWorkspace();
+    expect(backupToRestore({ ...ws, activeBinderId: 'gone' })?.activeBinderId).toBe(Object.keys(ws.binders)[0]);
+    expect(backupToRestore({ schemaVersion: 1, binders: {} })).toBeNull();
+    expect(backupToRestore({ hello: 'world' })).toBeNull();
   });
 });

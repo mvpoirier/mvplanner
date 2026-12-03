@@ -717,6 +717,7 @@ export default function App() {
       {exportMounted && (
         <Suspense fallback={null}>
           <ExportStudioModal
+            key={activeBinder.id}
             open={exportOpen}
             onClose={() => setExportOpen(false)}
             binder={activeBinder}

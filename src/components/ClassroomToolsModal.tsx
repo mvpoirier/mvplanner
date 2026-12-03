@@ -12,6 +12,7 @@ import { GroupsSeatingTab, type BigPlan } from './GroupsSeatingTab';
 import { todayISO } from '../engine/dateUtils';
 import { TimerTab } from './TimerTool';
 import { useModal } from '../hooks/useModal';
+import { useTimerStore } from '../store/timerStore';
 
 type Tab = 'lists' | 'groups' | 'seating' | 'picker' | 'timer';
 
@@ -87,9 +88,11 @@ export const ClassroomToolsModal: React.FC<{
       return next;
     });
 
-  const courseId =
-    (initialCourseId && binder.courses[initialCourseId] ? initialCourseId : undefined) ??
-    (prefs.courseId && binder.courses[prefs.courseId] ? prefs.courseId : classes[0]?.id ?? '');
+  // Opens on the selected lesson's class (if it is a class, not a duty or meeting); after that
+  // the dropdown decides. The window remounts each time it opens.
+  const isClass = (id: string | null | undefined): id is string => !!id && classes.some((c) => c.id === id);
+  const [chosenId, setChosenId] = useState<string | null>(() => (isClass(initialCourseId) ? initialCourseId : null));
+  const courseId = isClass(chosenId) ? chosenId : isClass(prefs.courseId) ? prefs.courseId : classes[0]?.id ?? '';
   const course = binder.courses[courseId];
   const names = useMemo(() => binder.classLists?.[courseId] ?? [], [binder.classLists, courseId]);
 
@@ -147,6 +150,7 @@ export const ClassroomToolsModal: React.FC<{
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (useTimerStore.getState().big) return; // Esc closes only the full-screen timer
       e.stopPropagation();
       if (big) setBig(null);
       else if (selectFull) setSelectFull(false);
@@ -169,7 +173,10 @@ export const ClassroomToolsModal: React.FC<{
       />
       <select
         value={courseId}
-        onChange={(e) => update({ courseId: e.target.value })}
+        onChange={(e) => {
+          setChosenId(e.target.value);
+          update({ courseId: e.target.value });
+        }}
         className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[13px] font-semibold text-slate-800 cursor-pointer"
         aria-label="Class"
       >

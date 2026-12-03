@@ -30,9 +30,9 @@ None. Severity changes: B1 Must fix → **Should fix** (a wrong export loses no 
 
 ## Needs Mike
 
-1. **D9:** when the cycle changes from the first day of the year, should the year start on the day you pick (keep the picker), or always on Day 1 / A (hide the picker)? Suggested: keep the picker and honour it.
+1. **D9:** when the cycle changes from the first day of the year, should the year start on the day you pick (keep the picker), or always on Day 1 / A (hide the picker)? **Mike, 2026-12-03: the day I pick.**
 
 ## Follow-ups
 
-- Fix D1, D2 and D3 first, then D4 to D9, in a normal build after Mike's "go". Add tests for D1, D2, D4 and D9.
-- Brief 05 (data safety and sync) overlaps D1 and D2. If it runs before the fix, its reviewer should treat them as known.
+- **All nine fixed in v1.15.5** (2026-12-03), with tests for D1, D2, D6, D7 and D9 and a browser check of D3, D5, D7 and D8.
+- Brief 05 (data safety and sync) overlaps D1 and D2: its reviewer should check the v1.15.5 fixes rather than re-report them.

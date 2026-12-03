@@ -23,5 +23,5 @@ Briefs 04 to 07 were written for v1.11.0: review the live version and note anyth
 
 | Report | Status | Version | Notes |
 |---|---|---|---|
-| [report-04-bug-hunt.md](report-04-bug-hunt.md) | Checked (PR #21) | v1.7.2 | 3 findings, all still open in v1.15.4. See [check](check-04-bugs-and-suggestions.md) |
-| [report-suggestions-2026-12-02.md](report-suggestions-2026-12-02.md) | Checked (PR #29) | v1.10.0 | 6 findings, all still open in v1.15.4. See [check](check-04-bugs-and-suggestions.md) |
+| [report-04-bug-hunt.md](report-04-bug-hunt.md) | Checked (PR #21) | v1.7.2 | 3 findings, all fixed in v1.15.5. See [check](check-04-bugs-and-suggestions.md) |
+| [report-suggestions-2026-12-02.md](report-suggestions-2026-12-02.md) | Checked (PR #29) | v1.10.0 | 6 findings, all fixed in v1.15.5. See [check](check-04-bugs-and-suggestions.md) |

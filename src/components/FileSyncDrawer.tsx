@@ -22,6 +22,7 @@ import type { FileSyncControls } from '../hooks/useLocalFileSync';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { describeSaver, parseSyncFileText, SYNC_FILE_SUGGESTED_NAME } from '../services/localFileSync';
 import { downloadBackup } from '../services/backup';
+import { asRestored } from '../services/savedVersions';
 import { SKIPPED_PLACE, syncLinkView, whenSaved } from '../services/syncLinkInfo';
 import { SYNC_PLACE_CHOICES } from '../services/localFileSync';
 import { useModal } from '../hooks/useModal';
@@ -56,7 +57,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
     try {
       const ws = await parseSyncFileText(await file.text(), usePlannerStore.getState().lockPassphrase);
       if (!ws) throw new Error('That file is empty.');
-      replaceWorkspace(ws);
+      replaceWorkspace(asRestored(ws)); // newest edit, so an older copy can't undo it
       showToast(`Loaded ${file.name}.`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not open that file.');

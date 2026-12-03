@@ -7,6 +7,7 @@ import { elapsedOf, quickTimer, useTimerStore } from '../store/timerStore';
 import { eventsBetween, formatClock, nextEvent, timerAt, totalMs, type TimerConfig, type TimerEvent } from '../engine/testTimer';
 import { playAlarm, playChime, playStageChime, unlockAudio } from '../services/sounds';
 import { peekDesktopApp } from '../platform/desktop';
+import { useModal } from '../hooks/useModal';
 
 function describe(e: TimerEvent, cfg: TimerConfig): string {
   if (e.kind === 'stage') return `${cfg.stages[e.stageIdx]?.label || `Stage ${e.stageIdx + 1}`} starts`;
@@ -292,20 +293,11 @@ export const TimerBig: React.FC = () => {
   const big = useTimerStore((s) => s.big);
   const run = useTimerStore((s) => s.run);
   const setBig = useTimerStore((s) => s.setBig);
-  useEffect(() => {
-    if (!big) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        setBig(false);
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [big, setBig]);
+  // Counts as an open window: binder shortcuts pause, Tab stays inside, and Esc closes only this.
+  const panelRef = useModal<HTMLDivElement>(big && !!run, () => setBig(false));
   if (!big || !run) return null;
   return (
-    <div className="fixed inset-0 z-[80] bg-white flex flex-col items-center justify-center p-8" role="dialog" aria-label="Timer">
+    <div ref={panelRef} className="fixed inset-0 z-[80] bg-white flex flex-col items-center justify-center p-8" role="dialog" aria-modal="true" aria-label="Timer">
       <button type="button" onClick={() => setBig(false)} className="absolute top-5 right-6 text-slate-500 hover:text-slate-700 text-sm cursor-pointer">
         Esc to close ✕
       </button>
