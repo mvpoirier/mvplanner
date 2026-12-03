@@ -1,12 +1,13 @@
-// Toolbar → Tools (T): class lists, groups, seating plan, random picker and timer.
+// Toolbar → Tools (T): class lists, groups, seating plan, Select (random picker) and timer.
 // Names are saved with the timetable (so they sync); absent ticks and who has been picked stay
 // on this device only and are keyed by date or class.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { AcademicYearBinder } from '../types/planner';
 import { usePlannerStore } from '../store/usePlannerStore';
-import { parseNames, pickName, type GroupMode } from '../engine/classroomTools';
+import { parseNames, type GroupMode } from '../engine/classroomTools';
+import { SelectTab, type SelectMode } from './SelectTab';
 import { GroupsSeatingTab, type BigPlan } from './GroupsSeatingTab';
 import { todayISO } from '../engine/dateUtils';
 import { TimerTab } from './TimerTool';
@@ -18,7 +19,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'lists', label: 'Class lists' },
   { id: 'groups', label: 'Groups' },
   { id: 'seating', label: 'Seating plan' },
-  { id: 'picker', label: 'Random picker' },
+  { id: 'picker', label: 'Select' },
   { id: 'timer', label: 'Timer' },
 ];
 
@@ -50,6 +51,8 @@ interface Prefs {
   seatMode: GroupMode;
   seatN: number;
   removePicked: boolean;
+  selectMode: SelectMode;
+  sound: boolean;
 }
 
 export const ClassroomToolsModal: React.FC<{
@@ -71,6 +74,8 @@ export const ClassroomToolsModal: React.FC<{
     seatMode: 'count',
     seatN: 6,
     removePicked: true,
+    selectMode: 'wheel',
+    sound: true,
     ...readJson<Partial<Prefs>>(PREFS_KEY, {}),
   }));
   const update = (patch: Partial<Prefs>) =>
@@ -114,27 +119,25 @@ export const ClassroomToolsModal: React.FC<{
 
   const [big, setBig] = useState<BigPlan | null>(null);
 
-  // Picker
+  // Select (random picker): who has been picked stays on this device, per class.
   const [picked, setPicked] = useState<string[]>([]);
-  const [current, setCurrent] = useState<string | null>(null);
+  const [selectFull, setSelectFull] = useState(false);
   useEffect(() => {
     setPicked(readJson<string[]>(pickedKey(binder.id, courseId), []).filter((n) => names.includes(n)));
-    setCurrent(null);
   }, [binder.id, courseId, names, open]);
-  const pool = prefs.removePicked ? present.filter((n) => !picked.includes(n)) : present;
-  const pick = () => {
-    const name = pickName(pool, current);
-    if (!name) return;
-    setCurrent(name);
-    if (prefs.removePicked) {
-      const next = [...picked.filter((n) => n !== name), name];
-      setPicked(next);
+  useEffect(() => {
+    if (!open) setSelectFull(false);
+  }, [open]);
+  const onPicked = (name: string) => {
+    if (!prefs.removePicked) return;
+    setPicked((prev) => {
+      const next = [...prev.filter((n) => n !== name), name];
       writeJson(pickedKey(binder.id, courseId), next);
-    }
+      return next;
+    });
   };
   const resetPicked = () => {
     setPicked([]);
-    setCurrent(null);
     writeJson(pickedKey(binder.id, courseId), []);
   };
 
@@ -144,11 +147,12 @@ export const ClassroomToolsModal: React.FC<{
       if (e.key !== 'Escape') return;
       e.stopPropagation();
       if (big) setBig(null);
+      else if (selectFull) setSelectFull(false);
       else onClose();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [open, big, onClose]);
+  }, [open, big, selectFull, onClose]);
 
   const panelRef = useModal<HTMLDivElement>(open, onClose, { escape: false });
   if (!open) return null;
@@ -302,79 +306,26 @@ export const ClassroomToolsModal: React.FC<{
               onShowBig={setBig}
             />
           ) : (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                {classSelect}
-                <div className="inline-flex rounded-lg border border-slate-300 overflow-hidden text-[12.5px]" role="radiogroup" aria-label="After a pick">
-                  {(
-                    [
-                      [false, 'Keep names'],
-                      [true, 'Remove names'],
-                    ] as const
-                  ).map(([v, label]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      role="radio"
-                      aria-checked={prefs.removePicked === v}
-                      title={v ? 'No repeats until you press Reset' : 'Anyone can come up again'}
-                      onClick={() => update({ removePicked: v })}
-                      className={`px-3 py-1.5 font-semibold cursor-pointer ${prefs.removePicked === v ? 'bg-blue-900 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {names.length === 0 ? (
-                emptyList
-              ) : (
-                <div className="grid grid-cols-[230px_1fr] gap-4 items-start">
-                  {absentList}
-                  <div className="text-center">
-                    <div className="min-h-[96px] flex items-center justify-center px-2 py-4 text-[44px] leading-tight font-extrabold text-blue-900 break-words" aria-live="polite">
-                      {current ?? <span className="text-[16px] font-semibold text-slate-500">Press Pick</span>}
-                    </div>
-                    <div className="text-[12px] text-slate-500 mb-3">
-                      {prefs.removePicked ? `${picked.filter((n) => present.includes(n)).length} picked · ${pool.length} left` : `${present.length} in the draw`}
-                    </div>
-                    <div className="flex items-center justify-center gap-2 mb-4">
-                      <button
-                        type="button"
-                        onClick={pick}
-                        disabled={pool.length === 0}
-                        className="px-7 py-2 rounded-lg bg-blue-900 text-white text-[15px] font-bold hover:bg-blue-800 disabled:opacity-40 cursor-pointer"
-                      >
-                        Pick
-                      </button>
-                      {prefs.removePicked && (
-                        <button type="button" onClick={resetPicked} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 font-semibold hover:bg-slate-50 cursor-pointer">
-                          <RotateCcw className="w-3.5 h-3.5" /> Reset
-                        </button>
-                      )}
-                    </div>
-                    {prefs.removePicked && pool.length === 0 && present.length > 0 && (
-                      <div className="text-[12px] text-slate-500 mb-3">Everyone has been picked. Press Reset to start again.</div>
-                    )}
-                    {prefs.removePicked && (
-                      <div className="flex flex-wrap justify-center gap-1">
-                        {present.map((n) => {
-                          const gone = picked.includes(n);
-                          return (
-                            <span
-                              key={n}
-                              className={`px-2 py-0.5 rounded-full text-[11.5px] ${gone ? 'bg-slate-100 text-slate-500 line-through' : 'bg-indigo-50 text-indigo-900'}`}
-                            >
-                              {n}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+            <SelectTab
+              key={`${binder.id}-${courseId}`}
+              classSelect={classSelect}
+              absentList={absentList}
+              emptyList={emptyList}
+              names={names}
+              present={present}
+              picked={picked}
+              removePicked={prefs.removePicked}
+              onRemovePicked={(v) => update({ removePicked: v })}
+              mode={prefs.selectMode}
+              onMode={(m) => update({ selectMode: m })}
+              sound={prefs.sound}
+              onSound={(v) => update({ sound: v })}
+              full={selectFull}
+              onFull={setSelectFull}
+              onPicked={onPicked}
+              onReset={resetPicked}
+              title={`${course?.code ?? ''} · Select`}
+            />
           )}
         </div>
       </div>

@@ -1357,3 +1357,12 @@ body {
 [role='dialog'][tabindex='-1']:focus {
   outline: none;
 }
+
+/* Tools → Select: a board tile flips to show the picked name. */
+@keyframes select-tile-flip {
+  0% { transform: rotateY(90deg) scale(0.9); }
+  60% { transform: rotateY(-8deg) scale(1.08); }
+  100% { transform: rotateY(0) scale(1); }
+}
+.select-tile-reveal { animation: select-tile-flip 0.55s ease-out; }
+@media (prefers-reduced-motion: reduce) { .select-tile-reveal { animation: none; } }

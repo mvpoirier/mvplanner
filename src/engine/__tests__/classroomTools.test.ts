@@ -4,6 +4,11 @@ import { demoClassLists, demoSavedPlans } from '../../presets/demoBinder';
 import { labelColWidths } from '../columnWidths';
 import {
   addToPlan,
+  boardHops,
+  easeOutCubic,
+  sliceAtPointer,
+  spinStop,
+  wheelLabels,
   describeGroups,
   groupCount,
   madeDate,
@@ -153,5 +158,50 @@ describe('saved groups and seating plans', () => {
     expect(seating.PHY10.activePlanId).toBe('demo-seats');
     // Same every time
     expect(demoSavedPlans(lists).savedPlans.PHY10[0].tables).toEqual(savedPlans.PHY10[0].tables);
+  });
+});
+
+describe('Select: wheel and board', () => {
+  it('labels the wheel with first names, adding an initial when two match', () => {
+    expect(wheelLabels(['Ava Lind', 'Ben Ok', 'Ava Chen', 'Cher'])).toEqual(['Ava L.', 'Ben', 'Ava C.', 'Cher']);
+  });
+
+  it('stops the wheel with the winner under the pointer, after full turns', () => {
+    for (const count of [2, 7, 22]) {
+      for (let w = 0; w < count; w++) {
+        const from = 1234.5;
+        const stop = spinStop(from, count, w, 5, 0.3);
+        expect(stop - from).toBeGreaterThanOrEqual(5 * 360);
+        expect(stop - from).toBeLessThan(6 * 360);
+        expect(sliceAtPointer(stop, count)).toBe(w);
+      }
+    }
+  });
+
+  it('eases out from 0 to 1', () => {
+    expect(easeOutCubic(0)).toBe(0);
+    expect(easeOutCubic(1)).toBe(1);
+    expect(easeOutCubic(0.5)).toBeGreaterThan(0.5);
+  });
+
+  it('hops over open tiles, never twice in a row, and settles on the target', () => {
+    const open = [0, 2, 3, 5, 8];
+    const { tiles, delays } = boardHops(open, 3, 15);
+    expect(tiles).toHaveLength(15);
+    expect(tiles[tiles.length - 1]).toBe(3);
+    for (let i = 1; i < tiles.length; i++) expect(tiles[i]).not.toBe(tiles[i - 1]);
+    for (const t of tiles) expect(open).toContain(t);
+    for (let i = 1; i < delays.length; i++) expect(delays[i]).toBeGreaterThanOrEqual(delays[i - 1]);
+  });
+
+  it('settles at once when only one tile is left', () => {
+    expect(boardHops([4], 4).tiles).toEqual([4]);
+  });
+});
+
+describe('Select: board with two tiles', () => {
+  it('alternates and still ends on the target', () => {
+    const { tiles } = boardHops([1, 7], 1, 6);
+    expect(tiles).toEqual([7, 1, 7, 1, 7, 1]);
   });
 });
