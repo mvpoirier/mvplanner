@@ -167,8 +167,26 @@ export async function loadRememberedHandle(): Promise<SyncFileHandle | null> {
   }
 }
 
+/** Website only: where the person told us they saved the file ("Google Drive"…), as browsers hide it. */
+const PLACE_IDB_KEY = 'mvplanner-sync-place';
+export const SYNC_PLACE_CHOICES = ['Google Drive', 'OneDrive', 'iCloud Drive', 'Dropbox', 'this computer only'] as const;
+
+export async function rememberSyncPlace(place: string | null): Promise<void> {
+  await (place ? idbSet(PLACE_IDB_KEY, place) : idbDel(PLACE_IDB_KEY)).catch(() => undefined);
+}
+
+export async function loadSyncPlace(): Promise<string | null> {
+  try {
+    const v = (await idbGet(PLACE_IDB_KEY)) as string | undefined;
+    return typeof v === 'string' && v ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function forgetHandle(): Promise<void> {
   await idbDel(HANDLE_IDB_KEY);
+  await idbDel(PLACE_IDB_KEY).catch(() => undefined);
   await idbDel(SYNC_BASE_IDB_KEY).catch(() => undefined);
 }
 
@@ -224,12 +242,61 @@ export function describeSaver(by: SyncSavedBy): string {
   return by.app === 'mac' ? 'the Mac app' : by.browser ? `the website (${by.browser})` : 'the website';
 }
 
-/** Reads the "saved by" stamp off a file's workspace (files written before v1.12 have none). */
-export function takeSavedBy(ws: PlannerWorkspace | null): { workspace: PlannerWorkspace | null; savedBy: SyncSavedBy | null } {
-  if (!ws) return { workspace: null, savedBy: null };
-  const { savedBy, ...rest } = ws as PlannerWorkspace & { savedBy?: SyncSavedBy };
+/**
+ * Every app that has saved this file, kept in the file itself (v1.15.2+), so each app can show
+ * whether the Mac app and the website share it. The Mac app's entry carries its full path, which
+ * the website can't learn any other way (browsers hide where a picked file lives).
+ */
+export interface SyncLinkedApps {
+  mac?: { at: string; path?: string };
+  web?: { at: string; browser?: string };
+}
+
+/** Reads the "saved by" stamp and app signatures off a file's workspace (older files have none). */
+export function takeSavedBy(ws: PlannerWorkspace | null): {
+  workspace: PlannerWorkspace | null;
+  savedBy: SyncSavedBy | null;
+  linkedApps: SyncLinkedApps;
+} {
+  if (!ws) return { workspace: null, savedBy: null, linkedApps: {} };
+  const { savedBy, linkedApps, ...rest } = ws as PlannerWorkspace & { savedBy?: SyncSavedBy; linkedApps?: SyncLinkedApps };
   const ok = !!savedBy && (savedBy.app === 'mac' || savedBy.app === 'web') && typeof savedBy.at === 'string';
-  return { workspace: rest as PlannerWorkspace, savedBy: ok ? savedBy : null };
+  const links: SyncLinkedApps = {};
+  if (linkedApps?.mac && typeof linkedApps.mac.at === 'string') {
+    links.mac = { at: linkedApps.mac.at, ...(typeof linkedApps.mac.path === 'string' ? { path: linkedApps.mac.path } : {}) };
+  }
+  if (linkedApps?.web && typeof linkedApps.web.at === 'string') {
+    links.web = { at: linkedApps.web.at, ...(typeof linkedApps.web.browser === 'string' ? { browser: linkedApps.web.browser } : {}) };
+  }
+  // Files saved before v1.15.2 still say who saved last: count that app as linked.
+  if (ok && !links[savedBy.app]) {
+    links[savedBy.app] = savedBy.app === 'mac' ? { at: savedBy.at } : { at: savedBy.at, ...(savedBy.browser ? { browser: savedBy.browser } : {}) };
+  }
+  return { workspace: rest as PlannerWorkspace, savedBy: ok ? savedBy : null, linkedApps: links };
+}
+
+/** Adds (or refreshes) this app's signature. */
+export function signLinkedApps(prior: SyncLinkedApps, by: SyncSavedBy, path?: string): SyncLinkedApps {
+  return by.app === 'mac'
+    ? { ...prior, mac: { at: by.at, ...(path ? { path } : {}) } }
+    : { ...prior, web: { at: by.at, ...(by.browser ? { browser: by.browser } : {}) } };
+}
+
+/** Everyday name of the cloud service a path on a Mac is in, or null. */
+export function cloudPlaceName(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (path.includes('com~apple~CloudDocs')) return 'iCloud Drive';
+  const cs = path.match(/CloudStorage\/([^/]+)/)?.[1];
+  if (cs) {
+    if (cs.startsWith('GoogleDrive')) return 'Google Drive';
+    if (cs.startsWith('OneDrive')) return cs.replace(/^OneDrive-?/, 'OneDrive ').replace(/-/g, ' ').trim();
+    if (cs.startsWith('Dropbox')) return 'Dropbox';
+    if (cs.startsWith('Box')) return 'Box';
+    return cs.replace(/-/g, ' ');
+  }
+  if (/\/Dropbox\//.test(path)) return 'Dropbox';
+  if (/\/OneDrive\//.test(path)) return 'OneDrive';
+  return 'this Mac';
 }
 
 export interface SyncFileSnapshot {
@@ -238,6 +305,7 @@ export interface SyncFileSnapshot {
   lastModified: number;
   /** Which app wrote it last (null for files written before v1.12). */
   savedBy: SyncSavedBy | null;
+  linkedApps: SyncLinkedApps;
 }
 
 export class SyncFileLockedError extends Error {
@@ -275,24 +343,29 @@ export async function readSyncFile(
   passphrase: string | null,
 ): Promise<SyncFileSnapshot> {
   const lastModified = await handle.lastModified();
-  const { workspace, savedBy } = takeSavedBy(await parseSyncFileText(await handle.readText(), passphrase));
-  return { workspace, lastModified, savedBy };
+  const { workspace, savedBy, linkedApps } = takeSavedBy(await parseSyncFileText(await handle.readText(), passphrase));
+  return { workspace, lastModified, savedBy, linkedApps };
 }
 
 export async function getSyncFileLastModified(handle: SyncFileHandle): Promise<number> {
   return handle.lastModified();
 }
 
-/** Serialise the workspace (encrypted when a passphrase lock is on) and write it. Returns new lastModified. */
+/** Serialise the workspace (encrypted when a passphrase lock is on), sign it and write it. */
 export async function writeSyncFile(
   handle: SyncFileHandle,
   workspace: PlannerWorkspace,
   passphrase: string | null,
-): Promise<number> {
-  const stamped = { ...workspace, savedBy: savedByThis(handle) };
+  priorLinks: SyncLinkedApps = {},
+): Promise<{ lastModified: number; savedBy: SyncSavedBy; linkedApps: SyncLinkedApps }> {
+  const savedBy = savedByThis(handle);
+  const linkedApps = signLinkedApps(priorLinks, savedBy, handle.path);
+  // Never store last time's stamps inside the workspace itself.
+  const { workspace: clean } = takeSavedBy(workspace);
+  const stamped = { ...clean, savedBy, linkedApps };
   const payload = passphrase ? await encryptJSON(stamped, passphrase) : stamped;
   await handle.writeText(JSON.stringify(payload, null, 2));
-  return handle.lastModified();
+  return { lastModified: await handle.lastModified(), savedBy, linkedApps };
 }
 
 /**

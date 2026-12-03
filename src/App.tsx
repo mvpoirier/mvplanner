@@ -24,6 +24,7 @@ import {
   sequenceAlreadyFilled,
 } from './engine/unitsAndSequences';
 import { SyncStatusChip } from './components/SyncStatusChip';
+import { syncLinkView } from './services/syncLinkInfo';
 import type { SearchHit } from './engine/search';
 import { useLocalFileSync } from './hooks/useLocalFileSync';
 import { useDesktopApp } from './hooks/useDesktopApp';
@@ -622,10 +623,8 @@ export default function App() {
               </button>
               <SyncStatusChip
                 status={fileSync.status}
-                fileName={fileSync.fileName}
-                filePath={fileSync.filePath}
+                view={syncLinkView(fileSync)}
                 lastSavedAt={fileSync.lastSavedAt}
-                lastSavedBy={fileSync.lastSavedBy}
                 localSaving={localSaveStatus === 'saving'}
                 onClick={() => {
                   if (fileSync.status === 'needs-permission') void fileSync.reconnect();

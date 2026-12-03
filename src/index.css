@@ -601,8 +601,15 @@ body {
   cursor: pointer;
 }
 .sync-chip-saver { width: 11px; height: 11px; flex-shrink: 0; opacity: 0.8; }
-.sync-tip-saver { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; background: rgba(255, 255, 255, 0.1); border-radius: 5px; padding: 1px 6px; margin: 2px 0; color: #fff; }
-.sync-tip-saver svg { width: 11px; height: 11px; flex-shrink: 0; }
+.sync-tip-badge { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; border-radius: 5px; padding: 1px 6px; margin: 3px 0 2px; font-weight: 600; }
+.sync-tip-badge svg { width: 10px; height: 10px; }
+.sync-tip-badge-ok { background: #064e3b; color: #a7f3d0; }
+.sync-tip-badge-warn { background: #78350f; color: #fde68a; }
+.sync-tip-row { display: inline-flex; align-items: center; gap: 5px; }
+.sync-tip-row svg { width: 11px; height: 11px; flex-shrink: 0; }
+.sync-tip-row b { color: #fff; font-weight: 700; }
+.sync-tip-row-dim { color: #64748b; }
+.sync-tip-hint { color: #94a3b8; margin-top: 2px; }
 .sync-chip-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: currentColor; }
 .sync-chip-ok    { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
 .sync-chip-ok .sync-chip-dot { background: #10b981; }
