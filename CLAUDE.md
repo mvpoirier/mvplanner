@@ -2,15 +2,6 @@
 
 If your prompt says you are the reviewer, follow REVIEWER.md instead and ignore the builder rules below.
 
-## Request From Workflow HQ (3 Dec 2026)
-
-Mike asked, from Workflow HQ, for new reviewer work in this repo. **Builder only** (reviewers skip this section). On resume, before other work:
-
-1. Find what was built, released or changed since the newest brief in `docs/review/QUEUE.md` that no brief covers yet (releases, merged PRs, new features or content), plus any fixes or ideas worth a reviewer's time.
-2. Suggest reviewer briefs for them in **one multi-select pop-up** (recommended first), each with its effort level and Run with setup.
-3. Write the briefs Mike picks to `docs/review/` and add their rows to `QUEUE.md` (briefs need no "go").
-4. **Delete this whole section** in the same commit, so the Workflow HQ page stops showing "Reviewer work asked for". If Mike picks none, still delete it.
-
 @AGENTS.md
 
 **Read `AGENTS.md` first** (the project, Mike's hard rules, branches); Claude Code loads it through the line above. This file is for the **builder**: the one session Mike is building with, normally Claude in his claude.ai Project or Claude Code.
