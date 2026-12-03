@@ -179,12 +179,17 @@ export const ClassViewModal: React.FC<{
   const dropUnplaced = (id: string) =>
     updateActiveBinder((b) => ({ ...b, unplaced: (b.unplaced ?? []).filter((u) => u.id !== id) }));
 
-  const panelRef = useModal<HTMLDivElement>(open, onClose);
+  // Closing in any way (✕, Esc, a click outside) saves the lesson being typed first.
+  const closeWindow = () => {
+    commit();
+    onClose();
+  };
+  const panelRef = useModal<HTMLDivElement>(open, closeWindow);
   if (!open) return null;
   const course = binder.courses[courseId];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={closeWindow}>
       <div
         ref={panelRef}
         role="dialog"
@@ -219,10 +224,7 @@ export const ClassViewModal: React.FC<{
             Show empty lessons
           </label>
           <span className="ml-auto font-semibold text-slate-500">{total} lessons · {planned} planned</span>
-          <button type="button" onClick={() => {
-              commit();
-              onClose();
-            }} aria-label="Close" className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 cursor-pointer">
+          <button type="button" onClick={closeWindow} aria-label="Close" className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>

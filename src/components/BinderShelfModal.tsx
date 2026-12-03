@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { DEMO_BINDER_ID } from '../presets/demoBinder';
 import { usePlannerStore } from '../store/usePlannerStore';
+import { backupToRestore } from '../services/backup';
 import { resolveSchedule } from '../engine/cycleEngine';
 import { decryptJSON, isEncryptedEnvelope } from '../store/cryptoLock';
 import type { PlannerWorkspace } from '../types/planner';
@@ -76,12 +77,13 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
         showToast('Encrypted JSON detected — enter passphrase below to restore.');
         return;
       }
-      if (parsed?.schemaVersion === 1 && parsed?.binders) {
-        replaceWorkspace(parsed as PlannerWorkspace);
+      const ws = backupToRestore(parsed);
+      if (ws) {
+        replaceWorkspace(ws);
         showToast('Workspace restored from JSON backup.');
         onClose();
       } else {
-        showToast('Unrecognized MVPlanner JSON format.');
+        showToast('That file is not an MVPlanner backup.');
       }
     } catch {
       showToast('Failed to read JSON file.');
@@ -91,7 +93,11 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
   const handleDecryptImport = async () => {
     if (!isEncryptedEnvelope(pendingEncrypted)) return;
     try {
-      const ws = await decryptJSON<PlannerWorkspace>(pendingEncrypted, importPass);
+      const ws = backupToRestore(await decryptJSON<PlannerWorkspace>(pendingEncrypted, importPass));
+      if (!ws) {
+        showToast('That file is not an MVPlanner backup.');
+        return;
+      }
       replaceWorkspace(ws);
       setPendingEncrypted(null);
       setImportPass('');

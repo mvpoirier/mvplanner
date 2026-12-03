@@ -39,10 +39,16 @@ export function defaultIdCard(binder: AcademicYearBinder): IdCardOptions {
 }
 
 /** Saved options merged over the defaults (older saves may miss newer fields). */
+/** Card sizes allowed, in mm: 3–20 cm wide and 2–15 cm high. */
+export const ID_CARD_LIMITS = { minW: 30, maxW: 200, minH: 20, maxH: 150 };
+export const clampWidthMm = (w: number) => Math.max(ID_CARD_LIMITS.minW, Math.min(ID_CARD_LIMITS.maxW, Math.round(w)));
+export const clampHeightMm = (h: number) => Math.max(ID_CARD_LIMITS.minH, Math.min(ID_CARD_LIMITS.maxH, Math.round(h)));
+
 export function idCardOptions(binder: AcademicYearBinder): IdCardOptions {
   const d = defaultIdCard(binder);
   const s = binder.idCard;
-  return s ? { ...d, ...s, label: { ...d.label, ...(s.label ?? {}) } } : d;
+  const o = s ? { ...d, ...s, label: { ...d.label, ...(s.label ?? {}) } } : d;
+  return { ...o, widthMm: clampWidthMm(o.widthMm || d.widthMm), heightMm: clampHeightMm(o.heightMm || d.heightMm) };
 }
 
 const esc = escHtml;
@@ -61,6 +67,21 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 const textOn = (bg: string) => (luminance(bg) > 0.4 ? '#111111' : '#ffffff');
+
+/** The same colour mixed with black (amount 0–1), for lines that must show on white paper. */
+function darken(hex: string, amount: number): string {
+  return `#${hexToRgb(hex)
+    .map((v) => Math.round(v * (1 - amount)).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+/** Ink saver: white cell, coloured border. Pale colours (pastels, yellow) get dark text and a darker border. */
+export function inkStyle(bg: string): string {
+  const lum = luminance(bg);
+  const text = lum > 0.35 ? '#111111' : bg;
+  const border = lum > 0.6 ? darken(bg, 0.45) : bg;
+  return `background:#fff;color:${text};box-shadow:inset 0 0 0 0.35mm ${border}`;
+}
 
 const BOLD = ['#7c3aed', '#2563eb', '#0ea5e9', '#dc2626', '#f59e0b', '#16a34a', '#db2777', '#0d9488', '#ea580c', '#4f46e5', '#65a30d', '#9333ea'];
 
@@ -96,8 +117,8 @@ export function buildIdCardHTML(binder: AcademicYearBinder, opts: IdCardOptions,
     return hasCourse; // AM / ECA strips only when something is in them
   });
 
-  const W = Math.max(30, Math.min(200, opts.widthMm));
-  const H = Math.max(20, Math.min(150, opts.heightMm));
+  const W = clampWidthMm(opts.widthMm);
+  const H = clampHeightMm(opts.heightMm);
   const fr = rows.map((p) => (p.kind === 'period' ? 2 : 1.1));
   const headFr = 1.5;
   const unit = H / (headFr + fr.reduce((a, b) => a + b, 0)); // mm per fr
@@ -148,7 +169,7 @@ export function buildIdCardHTML(binder: AcademicYearBinder, opts: IdCardOptions,
           if (!showIt) return `<div class="c ${isPeriod ? 'em' : 'bk'}"></div>`;
           const f = fillFor(course, courseIdx.get(course.id) ?? 0, opts);
           const style = ink
-            ? `background:#fff;color:${f.bg === '#ffffff' ? '#111' : f.bg};box-shadow:inset 0 0 0 0.35mm ${f.bg}`
+            ? inkStyle(f.bg)
             : `background:${f.bg};color:${f.fg}`;
           const fit = isPeriod ? '' : `;font-size:${Math.min(smallFont, (colW - 0.4) / (course.code.length * 0.68)).toFixed(2)}mm`;
           return `<div class="c cl${isPeriod ? '' : ' sm'}" style="${style}${fit}">${isPeriod ? twoLines(course.code) : esc(course.code)}</div>`;

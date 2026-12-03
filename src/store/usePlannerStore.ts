@@ -330,13 +330,23 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     },
 
     enableLocalLock: async (passphrase: string) => {
-      set({ lockPassphrase: passphrase });
+      // Counts as a change, so a linked sync file is rewritten straight away (locked or unlocked to match).
+      set((st) => ({
+        lockPassphrase: passphrase,
+        workspace: { ...st.workspace, updatedAt: new Date().toISOString() },
+        dirtyRevision: st.dirtyRevision + 1,
+      }));
       await get().flushPersist();
       get().showToast('Passphrase lock turned on for this browser.');
     },
 
     disableLocalLock: async () => {
-      set({ lockPassphrase: null });
+      // Counts as a change, so a linked sync file is rewritten straight away (locked or unlocked to match).
+      set((st) => ({
+        lockPassphrase: null,
+        workspace: { ...st.workspace, updatedAt: new Date().toISOString() },
+        dirtyRevision: st.dirtyRevision + 1,
+      }));
       await get().flushPersist();
       get().showToast('Passphrase lock removed.');
     },

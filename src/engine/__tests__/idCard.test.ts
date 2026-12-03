@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDemoBinder } from '../../presets/demoBinder';
-import { buildIdCardHTML, buildIdCardSheetHTML, defaultIdCard, idCardOptions } from '../../services/exporters/idCard';
+import { buildIdCardHTML, buildIdCardSheetHTML, defaultIdCard, idCardOptions, inkStyle } from '../../services/exporters/idCard';
 
 const binder = createDemoBinder('2026-09-14');
 
@@ -42,5 +42,21 @@ describe('ID card', () => {
     expect(count(3)).toBe(3);
     expect(count(40)).toBe(10);
     expect(count(0)).toBe(1);
+  });
+});
+
+describe('ID card ink saver and sizes', () => {
+  it('uses dark text and a darker border for pale colours and yellow', () => {
+    for (const pale of ['#ffff00', '#d3eaf1', '#f3cccc', '#ebebeb']) {
+      const st = inkStyle(pale);
+      expect(st).toContain('color:#111111');
+      expect(st).not.toContain(`0.35mm ${pale}`);
+    }
+    expect(inkStyle('#1d4ed8')).toContain('color:#1d4ed8');
+  });
+
+  it('keeps saved sizes inside 3–20 × 2–15 cm', () => {
+    const o = idCardOptions({ ...binder, idCard: { ...defaultIdCard(binder), widthMm: 500, heightMm: -5 } });
+    expect([o.widthMm, o.heightMm]).toEqual([200, 20]);
   });
 });

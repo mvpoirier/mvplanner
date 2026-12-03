@@ -119,3 +119,27 @@ describe('Edit schedule from a date', () => {
     expect(replaced.scheduleChanges!.map((c) => c.from)).toEqual([weeks[5].mondayIso, weeks[10].mondayIso]);
   });
 });
+
+describe('Edit schedule: new cycle from the start of the year', () => {
+  it('starts the year on the cycle day picked', () => {
+    const b = setup();
+    const letters = ['1', '2', '3', '4', '5', '6'];
+    const grid = Object.fromEntries(letters.map((l) => [l, {}]));
+    const e = edit(b, b.firstCycleDate, { cycleLetters: letters, cycleGrid: grid, startLetter: '3' });
+    const { next } = planScheduleChange(b, e);
+    expect(next.cycleLetters).toEqual(letters);
+    const sched = resolveSchedule(next);
+    const first = sched.weeks.flatMap((w) => w.days).find((d) => d.cycleLetter)!;
+    expect(first.cycleLetter).toBe('3');
+  });
+
+  it('still starts on the first day when that is the one picked', () => {
+    const b = setup();
+    const letters = ['1', '2', '3', '4', '5', '6'];
+    const grid = Object.fromEntries(letters.map((l) => [l, {}]));
+    const { next } = planScheduleChange(b, edit(b, b.firstCycleDate, { cycleLetters: letters, cycleGrid: grid, startLetter: '1' }));
+    expect(next.scheduleChanges).toEqual([]);
+    const first = resolveSchedule(next).weeks.flatMap((w) => w.days).find((d) => d.cycleLetter)!;
+    expect(first.cycleLetter).toBe('1');
+  });
+});

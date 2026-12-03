@@ -10,6 +10,18 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.15.5] — 2026-12-03
+### Fixed
+- **Restoring a .json backup sticks** when you use a sync file: the restored copy counts as your newest edit, so an older copy in the sync file can no longer replace it. A file that isn't an MVPlanner backup gets a clear message.
+- **Turning the passphrase lock on or off updates the sync file straight away**, so it is locked (or unlocked) to match. Before, it waited for your next edit.
+- **Class View keeps what you were typing** when you click outside the window or press Esc to close it.
+- **Print / Export** starts fresh when you switch timetables: the week range, pacing class and ID card options belong to the timetable you're in.
+- **Tools:** you can change the class while a lesson is selected. Tools opens on that lesson's class, unless it's a duty or meeting.
+- **ID card, Ink saver:** pale class colours and yellow duties print as dark text with a darker coloured border, so they're easy to read.
+- **ID card, Custom size:** the size boxes stay open while you type, clicking Custom again no longer changes the width, and sizes stay between 3–20 × 2–15 cm.
+- **Full-screen timer:** the binder's shortcuts pause behind it, and Esc closes only the full-screen clock, not Tools.
+- **Edit schedule:** a new cycle set from the first day of the year starts on the cycle day you pick.
+
 ## [1.15.4] — 2026-12-03
 ### Added
 - **⏱ Short / Medium / Long** in Tools → Select: how long the Wheel or Board takes to land on a name, about 1, 3 or 5 seconds. Longer settings spin more turns or hop more tiles, and still slow down at the end. Shown for Wheel and Board, and remembered on this device (Medium to start).

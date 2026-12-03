@@ -87,6 +87,20 @@ export function planScheduleChange(binder: AcademicYearBinder, edit: ScheduleEdi
     next.cycleGrid = structuredClone(edit.cycleGrid);
     if (cycleChanged) next.cycleLetters = [...edit.cycleLetters];
     next.scheduleChanges = [];
+    // A new cycle that starts part-way through (for example on Day C) keeps that start day.
+    const start = edit.cycleLetters.includes(edit.startLetter) ? edit.startLetter : edit.cycleLetters[0];
+    if (cycleChanged && start !== edit.cycleLetters[0]) {
+      next.scheduleChanges = [
+        {
+          id: `sc-${now.getTime()}`,
+          from: binder.firstCycleDate,
+          cycleGrid: structuredClone(edit.cycleGrid),
+          cycleLetters: [...edit.cycleLetters],
+          startLetter: start,
+          createdAt: now.toISOString(),
+        },
+      ];
+    }
   } else {
     const change: ScheduleChange = {
       id: `sc-${now.getTime()}`,

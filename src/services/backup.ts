@@ -2,9 +2,9 @@
 // (every timetable, note and setting) as one .json file. Locked workspaces stay encrypted.
 
 import { get as idbGet } from 'idb-keyval';
-import { RECOVERY_IDB_KEY, usePlannerStore } from '../store/usePlannerStore';
+import { normaliseWorkspace, RECOVERY_IDB_KEY, usePlannerStore } from '../store/usePlannerStore';
 import { encryptJSON, type EncryptedEnvelope } from '../store/cryptoLock';
-import { localDay } from './savedVersions';
+import { asRestored, localDay } from './savedVersions';
 import type { PlannerWorkspace } from '../types/planner';
 
 export const backupFileName = (day = localDay()) => `MVPlanner-backup-${day}.json`;
@@ -39,4 +39,13 @@ export async function downloadRecoveredData(): Promise<boolean> {
   if (!kept) return false;
   downloadJson(kept.data, `MVPlanner-unreadable-${kept.at.slice(0, 10)}.json`);
   return true;
+}
+
+/**
+ * A .json backup ready to restore: checked (and repaired) like stored data, then stamped as the
+ * newest edit so an older sync file copy can't undo the restore. Null when it isn't an MVPlanner backup.
+ */
+export function backupToRestore(data: unknown, now = new Date()): PlannerWorkspace | null {
+  const ws = normaliseWorkspace(data);
+  return ws ? asRestored(ws, now) : null;
 }

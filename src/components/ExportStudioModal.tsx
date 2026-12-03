@@ -60,14 +60,20 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
   const [xlsxSubFmt, setXlsxSubFmt] = useState<'xlsx' | 'csv'>('xlsx');
   const [idCard, setIdCard] = useState<IdCardOptions>(() => idCardOptions(binder));
 
-  const safeFrom = Math.min(fromIdx, toIdx);
-  const safeTo = Math.max(fromIdx, toIdx);
+  // Kept inside this timetable's weeks, in case its length changed while the window stayed open.
+  const lastIdx = Math.max(0, schedule.weeks.length - 1);
+  const fromSel = Math.min(fromIdx, lastIdx);
+  const toSel = Math.min(toIdx, lastIdx);
+  const safeFrom = Math.min(fromSel, toSel);
+  const safeTo = Math.max(fromSel, toSel);
   const selectedWeeks = safeTo - safeFrom + 1;
 
   const classCourses = useMemo(
     () => Object.values(binder.courses).filter((c) => c.category !== 'duty'),
     [binder.courses],
   );
+  // The chosen class, or the first one if it was taken off the timetable.
+  const pacingId = binder.courses[pacingCourse] ? pacingCourse : classCourses[0]?.id ?? '';
 
   const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
@@ -107,31 +113,31 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
     }
 
     if (format === 'pacing') {
-      const rows = buildCoursePacingRows(binder, pacingCourse, safeFrom, safeTo);
+      const rows = buildCoursePacingRows(binder, pacingId, safeFrom, safeTo);
       if (pacingSubFmt === 'print') {
-        const outcome = await openPacingPrintView(binder, pacingCourse, rows);
+        const outcome = await openPacingPrintView(binder, pacingId, rows);
         if (outcome === 'failed') {
           showToast('The print dialog could not open. Click the window and try again.');
           return;
         }
         if (outcome === 'browser') {
-          showToast(`Opened the ${pacingCourse} pacing sheet in your browser to print (saved in Downloads).`);
+          showToast(`Opened the ${pacingId} pacing sheet in your browser to print (saved in Downloads).`);
           return;
         }
       } else if (pacingSubFmt === 'md') {
         triggerFileDownload(
-          pacingToMarkdown(binder, pacingCourse, rows),
-          `${safeName}-${pacingCourse.replace(/\s+/g, '_')}-pacing.md`,
+          pacingToMarkdown(binder, pacingId, rows),
+          `${safeName}-${pacingId.replace(/\s+/g, '_')}-pacing.md`,
           'text/markdown;charset=utf-8',
         );
       } else {
         triggerFileDownload(
           pacingToCsv(rows),
-          `${safeName}-${pacingCourse.replace(/\s+/g, '_')}-pacing.csv`,
+          `${safeName}-${pacingId.replace(/\s+/g, '_')}-pacing.csv`,
           'text/csv;charset=utf-8',
         );
       }
-      showToast(`Exported ${pacingCourse} pacing sheet (${rows.length} slots).`);
+      showToast(`Exported ${pacingId} pacing sheet (${rows.length} slots).`);
       return;
     }
 
@@ -252,7 +258,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
             <label className="flex flex-col gap-1">
               <span className="font-semibold text-slate-600">From Week</span>
               <select
-                value={fromIdx}
+                value={fromSel}
                 onChange={(e) => setFromIdx(Number(e.target.value))}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
               >
@@ -267,7 +273,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
             <label className="flex flex-col gap-1">
               <span className="font-semibold text-slate-600">To Week</span>
               <select
-                value={toIdx}
+                value={toSel}
                 onChange={(e) => setToIdx(Number(e.target.value))}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
               >
@@ -334,7 +340,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
               <label className="flex items-center gap-1.5">
                 <span className="font-semibold text-slate-700">Course:</span>
                 <select
-                  value={pacingCourse}
+                  value={pacingId}
                   onChange={(e) => setPacingCourse(e.target.value)}
                   className="rounded border border-slate-300 bg-white px-2 py-1"
                 >

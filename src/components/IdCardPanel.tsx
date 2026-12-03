@@ -1,8 +1,8 @@
 // Print / Export → ID card options, with a live preview of the card.
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { AcademicYearBinder, IdCardOptions } from '../types/planner';
-import { buildIdCardHTML, ID_CARD_SIZES } from '../services/exporters/idCard';
+import { buildIdCardHTML, clampHeightMm, clampWidthMm, ID_CARD_LIMITS, ID_CARD_SIZES } from '../services/exporters/idCard';
 
 const seg = (on: boolean) =>
   `px-2.5 py-1 font-semibold cursor-pointer ${on ? 'bg-blue-700 text-white' : 'bg-white text-slate-600 hover:text-slate-900'}`;
@@ -33,7 +33,21 @@ export const IdCardPanel: React.FC<{
 }> = ({ binder, opts, onChange }) => {
   const set = (patch: Partial<IdCardOptions>) => onChange({ ...opts, ...patch });
   const setLabel = (patch: Partial<IdCardOptions['label']>) => onChange({ ...opts, label: { ...opts.label, ...patch } });
-  const sizeId = ID_CARD_SIZES.find((s) => s.w === opts.widthMm && s.h === opts.heightMm)?.label ?? 'custom';
+  const presetId = ID_CARD_SIZES.find((s) => s.w === opts.widthMm && s.h === opts.heightMm)?.label;
+  // Custom stays chosen while typing, even when the numbers pass through a preset size.
+  const [custom, setCustom] = useState(!presetId);
+  const sizeId = custom || !presetId ? 'custom' : presetId;
+  // What is typed in the size boxes (cm). Sizes are saved only when they are in range; leaving a box tidies it.
+  const [wDraft, setWDraft] = useState<string | null>(null);
+  const [hDraft, setHDraft] = useState<string | null>(null);
+  const typeSize = (which: 'w' | 'h', text: string) => {
+    (which === 'w' ? setWDraft : setHDraft)(text);
+    const mm = Number(text) * 10;
+    if (!text.trim() || !Number.isFinite(mm)) return;
+    const L = ID_CARD_LIMITS;
+    if (which === 'w' && mm >= L.minW && mm <= L.maxW) set({ widthMm: clampWidthMm(mm) });
+    if (which === 'h' && mm >= L.minH && mm <= L.maxH) set({ heightMm: clampHeightMm(mm) });
+  };
   const preview = useMemo(() => {
     const zoom = Math.min(520 / (opts.widthMm * 3.78), 205 / (opts.heightMm * 3.78));
     return `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#e2e8f0"><div style="zoom:${zoom.toFixed(3)};box-shadow:0 1px 4px rgba(0,0,0,.25)">${buildIdCardHTML(binder, opts)}</div></body></html>`;
@@ -51,15 +65,17 @@ export const IdCardPanel: React.FC<{
             options={[...ID_CARD_SIZES.map((s) => [s.label, s.label] as [string, string]), ['custom', 'Custom']]}
             onChange={(v) => {
               const s = ID_CARD_SIZES.find((x) => x.label === v);
-              if (s) set({ widthMm: s.w, heightMm: s.h });
-              else set({ widthMm: opts.widthMm + 1 });
+              if (s) {
+                setCustom(false);
+                set({ widthMm: s.w, heightMm: s.h });
+              } else setCustom(true);
             }}
           />
           {sizeId === 'custom' && (
             <span className="flex items-center gap-1">
-              <input type="number" min={3} max={20} step={0.1} value={opts.widthMm / 10} onChange={(e) => set({ widthMm: Math.round((Number(e.target.value) || 7.5) * 10) })} className={num} aria-label="Width in cm" />
+              <input type="number" min={3} max={20} step={0.1} value={wDraft ?? opts.widthMm / 10} onChange={(e) => typeSize('w', e.target.value)} onBlur={() => setWDraft(null)} className={num} aria-label="Width in cm (3 to 20)" />
               ×
-              <input type="number" min={2} max={15} step={0.1} value={opts.heightMm / 10} onChange={(e) => set({ heightMm: Math.round((Number(e.target.value) || 4.5) * 10) })} className={num} aria-label="Height in cm" />
+              <input type="number" min={2} max={15} step={0.1} value={hDraft ?? opts.heightMm / 10} onChange={(e) => typeSize('h', e.target.value)} onBlur={() => setHDraft(null)} className={num} aria-label="Height in cm (2 to 15)" />
               cm
             </span>
           )}
