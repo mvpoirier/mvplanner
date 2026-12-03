@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.15.1] — 2026-12-03
+### Changed
+- **Synced pill shows who saved last**: a laptop icon when the Mac app saved the sync file last, a globe when the website did. Hovering the pill says "Last saved 7:29 PM by the Mac app" (or "by the website (Chrome)") with the same icon.
+
 ## [1.15.0] — 2026-12-03
 ### Added
 - **Mac app finds your existing sync file**: when you pick a cloud folder in Sync File, the Mac app now looks for MVPlanner sync files there (including one the website made) and lists them with who saved each last, so the Mac app and the website can share one file. With none there it creates `MVPlanner/mvplanner-workspace.json` as before. The "type a folder" box also takes a full `.json` file path.

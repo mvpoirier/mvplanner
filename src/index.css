@@ -600,6 +600,9 @@ body {
   font-weight: 600;
   cursor: pointer;
 }
+.sync-chip-saver { width: 11px; height: 11px; flex-shrink: 0; opacity: 0.8; }
+.sync-tip-saver { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; background: rgba(255, 255, 255, 0.1); border-radius: 5px; padding: 1px 6px; margin: 2px 0; color: #fff; }
+.sync-tip-saver svg { width: 11px; height: 11px; flex-shrink: 0; }
 .sync-chip-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: currentColor; }
 .sync-chip-ok    { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
 .sync-chip-ok .sync-chip-dot { background: #10b981; }
