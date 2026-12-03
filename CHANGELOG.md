@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.15.4] — 2026-12-03
+### Added
+- **⏱ Short / Medium / Long** in Tools → Select: how long the Wheel or Board takes to land on a name, about 1, 3 or 5 seconds. Longer settings spin more turns or hop more tiles, and still slow down at the end. Shown for Wheel and Board, and remembered on this device (Medium to start).
+
 ## [1.15.3] — 2026-12-03
 ### Fixed
 - "Linked: Mac app + website" now shows as soon as both apps have opened the sync file, without editing anything first: an app that finds the file without its signature signs it straight away (the planner is written back unchanged).
