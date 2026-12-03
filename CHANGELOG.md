@@ -9,7 +9,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 - **Google Drive sync** (optional) using the narrow `drive.file` / `drive.appdata` scopes, alongside the sync file.
 
 ## [Unreleased]
+
+## [1.11.0] — 2026-12-03
 ### Fixed
+- **Phone view** shows lesson formatting (bold, italic, highlight, links, lists) instead of raw `**` marks.
 - **Safer saving.** If the browser can't save (storage full or blocked), a banner says so and offers a backup download; before, it failed silently. Saved data the app can't read at start is kept aside (download it from the banner) instead of being replaced by the demo.
 - **Sync file on open:** when this computer and the sync file both changed since they last matched, MVPlanner now asks which copy to keep, as it already did when you came back to the tab. Before, the newest copy silently won.
 - **Undo:** typing in one lesson is one undo step, so a long note no longer pushes older edits (like Clear lessons) out of Undo. Pinning a lesson and its note is one step. **Ctrl+Y** redoes on Windows, as the tooltip said.
