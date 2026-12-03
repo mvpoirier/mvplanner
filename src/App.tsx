@@ -38,6 +38,7 @@ import { modKey, redoKeys } from './platform/keys';
 import { BinderToolbar } from './components/BinderToolbar';
 import { TimerBig, TimerPill, useTimerTicker } from './components/TimerTool';
 import { YourDataModal } from './components/YourDataModal';
+import { StartupCheckModal, startupCheckEnabled } from './components/StartupCheckModal';
 import { downloadBackup, downloadRecoveredData } from './services/backup';
 
 // Big windows load the first time they open, so the planner itself starts faster.
@@ -374,6 +375,14 @@ export default function App() {
 
   // A changed selection or week closes the clear prompt
   useEffect(() => setConfirmClear(null), [selectedCell, safeWeekIdx]);
+
+  // Mac app: the startup check opens once when the app starts (unless turned off in it)
+  const startupShownRef = useRef(false);
+  useEffect(() => {
+    if (!hydrated || locked || !desktopApp.isApp || startupShownRef.current) return;
+    startupShownRef.current = true;
+    if (startupCheckEnabled()) setTool((t) => t ?? 'startup');
+  }, [hydrated, locked, desktopApp.isApp]);
 
   // Saved versions: today's copy is made the first time MVPlanner runs each day
   useEffect(() => {
@@ -810,6 +819,17 @@ export default function App() {
           />
         </Suspense>
       )}
+      <StartupCheckModal
+        open={tool === 'startup'}
+        onClose={() => setTool(null)}
+        binder={activeBinder}
+        schedule={schedule}
+        desktopApp={desktopApp}
+        sync={fileSync}
+        onOpenSync={() => setFileSyncOpen(true)}
+        onOpenReminders={() => setRemindersOpen(true)}
+        onOpenShelf={() => setShelfOpen(true)}
+      />
       <YourDataModal key={tool === 'demo' || tool === 'delete' ? `data-${tool}` : 'data-closed'} action={tool === 'demo' || tool === 'delete' ? tool : null} onClose={() => setTool(null)} sync={fileSync} />
 
       {confirmClear && (

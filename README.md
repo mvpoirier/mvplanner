@@ -62,12 +62,13 @@ The same app is also published as a Claude artifact that can be installed as a M
 - **Sync without prompts**: pick your iCloud Drive / OneDrive / Dropbox / Google Drive folder once; MVPlanner reads and writes `MVPlanner/mvplanner-workspace.json` there directly. Choose that same file on the website to share it.
 - **Menu bar**: next lesson ("P3 9.7 SCI · 12:30"); click for today's list.
 - **Reminders** arrive even when the window is in the background.
+- **Startup check**: when the app opens, a window checks notifications, full file access, the menu bar, the sync file (and whether the website or the Mac app saved it last), saving on this Mac, today's timetable, reminders and the demo binder. Anything missing gets an **Allow** button (or **Allow all**); when everything passes it closes itself after 3 seconds. Run it again from ☰ → App → **Startup check**, or turn it off with "Check at every launch".
 
 Build it with `npm run build:app` (relative asset paths, output in `dist-app/`). The permissions it asks for are listed in the `claude-artifacts-manifest` tag in `index.html`.
 
 ### Versions and roadmap
 
-Current version: **1.7.2** (shown at the bottom of the ☰ menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current version: **1.12.0** (shown at the bottom of the ☰ menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 **Next milestone, v2.0:** native, unsigned **macOS (.dmg)** and **Android (.apk)** apps from this codebase, downloadable from GitHub Releases (no app stores), plus optional **Google Drive sync** using the narrow `drive.file` / `drive.appdata` scopes.
 
