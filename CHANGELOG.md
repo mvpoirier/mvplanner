@@ -10,6 +10,13 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.15.0] — 2026-12-03
+### Added
+- **Mac app finds your existing sync file**: when you pick a cloud folder in Sync File, the Mac app now looks for MVPlanner sync files there (including one the website made) and lists them with who saved each last, so the Mac app and the website can share one file. With none there it creates `MVPlanner/mvplanner-workspace.json` as before. The "type a folder" box also takes a full `.json` file path.
+### Changed
+- If this Mac has newer changes than the file you link, the Mac app asks which copy to keep instead of replacing your changes.
+- Clearer Sync File help: the website says where to save the file so the Mac app finds it (an `MVPlanner` folder in your cloud folder), and each app explains how to link the same file in the other.
+
 ## [1.14.0] — 2026-12-03
 ### Added
 - **Wheel** (Tools → Select): a coloured wheel with one slice for each student who is here. Spin speeds it up, then it slows to a stop under the red pointer and shows the name big.

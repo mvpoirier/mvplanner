@@ -126,12 +126,53 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2 text-slate-700">
                 <p className="font-bold text-slate-900">Choose where to keep your sync file</p>
                 <p>
-                  Pick a folder your cloud app syncs. MVPlanner keeps{' '}
-                  <span className="font-mono">MVPlanner/mvplanner-workspace.json</span> there and saves every change
-                  automatically. Pick the same folder on the website or another Mac to share it.
+                  Pick a folder your cloud app syncs. MVPlanner looks there for a sync file you already use (for
+                  example one the website made) so both share it. If there isn&apos;t one, it creates{' '}
+                  <span className="font-mono">MVPlanner/mvplanner-workspace.json</span> and saves every change
+                  there automatically.
                 </p>
               </div>
-              {sync.cloudFolders === null ? (
+              {sync.folderChoice ? (
+                <div className="space-y-1.5">
+                  <p className="font-bold text-slate-900">Sync files found in {sync.folderChoice.folder}</p>
+                  <p className="text-slate-500">
+                    Choose the one the website or your other computers use. Its contents replace what&apos;s on
+                    this Mac (if this Mac has newer changes, you&apos;ll be asked first).
+                  </p>
+                  {sync.folderChoice.files.map((f) => (
+                    <button
+                      key={f.path}
+                      type="button"
+                      onClick={() => void sync.linkFile(f.path)}
+                      className="w-full text-left rounded-lg border border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50 px-3 py-2 cursor-pointer"
+                    >
+                      <div className="font-semibold text-slate-900 break-all">
+                        {f.where ? `${f.where}/` : ''}
+                        {f.name}
+                      </div>
+                      <div className="text-[10.5px] text-slate-500">
+                        {f.savedBy
+                          ? `Last saved ${fmtTime(f.savedBy.at)} by ${describeSaver(f.savedBy)}`
+                          : `Last changed ${fmtTime(new Date(f.lastModified).toISOString())}${f.locked ? ' · passphrase-locked' : ''}`}
+                      </div>
+                    </button>
+                  ))}
+                  <div className="flex gap-2 pt-1">
+                    {!sync.folderChoice.files.some((f) => f.path === sync.folderChoice?.newPath) && (
+                      <button
+                        type="button"
+                        className={secondary}
+                        onClick={() => sync.folderChoice && void sync.linkFile(sync.folderChoice.newPath)}
+                      >
+                        <FilePlus2 className="w-3.5 h-3.5" /> Start a new one instead
+                      </button>
+                    )}
+                    <button type="button" className={secondary} onClick={sync.cancelFolderChoice}>
+                      Back
+                    </button>
+                  </div>
+                </div>
+              ) : sync.cloudFolders === null ? (
                 <button type="button" className={`${primary} w-full`} onClick={() => void sync.findCloudFolders()}>
                   <FolderOpen className="w-3.5 h-3.5" /> Find my cloud folders
                 </button>
@@ -160,8 +201,8 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                 <input
                   value={customFolder}
                   onChange={(e) => setCustomFolder(e.target.value)}
-                  placeholder="Or type a folder, e.g. ~/School"
-                  aria-label="Folder for the sync file"
+                  placeholder="Or type a folder or a .json file, e.g. ~/School"
+                  aria-label="Folder or file for the sync file"
                   className="flex-1 min-w-0 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-[11px]"
                 />
                 <button type="submit" className={secondary}>
@@ -178,7 +219,10 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                 <ol className="list-decimal pl-4 space-y-1">
                   <li>
                     Save your sync file inside a folder your cloud app already syncs (e.g.{' '}
-                    <span className="font-mono">OneDrive</span> or <span className="font-mono">Dropbox</span>).
+                    <span className="font-mono">OneDrive</span>, <span className="font-mono">Dropbox</span> or{' '}
+                    <span className="font-mono">iCloud Drive</span>). Using the Mac app too? Make a folder called{' '}
+                    <span className="font-mono">MVPlanner</span> there and keep the name{' '}
+                    <span className="font-mono">{SYNC_FILE_SUGGESTED_NAME}</span>, so the Mac app finds it.
                   </li>
                   <li>MVPlanner saves every change to that file automatically.</li>
                   <li>On another computer, choose &ldquo;Open existing sync file&rdquo; and pick the same file.</li>
@@ -247,6 +291,11 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                 Changes save automatically. When you come back to this tab, newer changes from your other
                 computers are loaded.
               </p>
+              <p className="text-slate-500">
+                {sync.desktopMode
+                  ? 'To share it with the website (Chrome or Edge): open Sync File there, choose “Open existing sync file” and pick this file.'
+                  : 'To share it with the Mac app: open Sync File there and pick the cloud folder this file is in. The Mac app lists it so you can choose it.'}
+              </p>
               <div className="flex gap-2">
                 <button type="button" className={secondary} onClick={() => void sync.saveNow()}>
                   Save now
@@ -266,18 +315,18 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
           {status === 'conflict' && (
             <div className="rounded-xl border border-amber-400 bg-amber-50 p-3.5 space-y-2.5 text-amber-900">
               <div className="flex items-center gap-1.5 font-bold">
-                <AlertTriangle className="w-4 h-4" /> The file changed on another computer
+                <AlertTriangle className="w-4 h-4" /> This {sync.desktopMode ? 'Mac' : 'browser'} and the sync file differ
               </div>
               <p>
-                Both this browser and the sync file have changes the other doesn&apos;t. Choose which copy to
-                keep — the other will be replaced.
+                Both this {sync.desktopMode ? 'Mac' : 'browser'} and the sync file have changes the other doesn&apos;t.
+                Choose which copy to keep — the other will be replaced.
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" className={secondary} onClick={() => void sync.resolveConflict('file')}>
                   Use the file&apos;s copy
                 </button>
                 <button type="button" className={primary} onClick={() => void sync.resolveConflict('mine')}>
-                  Keep this browser&apos;s
+                  Keep this {sync.desktopMode ? 'Mac' : 'browser'}&apos;s
                 </button>
               </div>
             </div>

@@ -27,6 +27,8 @@ import {
   writeSyncFile,
   pathTarget,
   savedByThis,
+  findSyncFiles,
+  type SyncFileCandidate,
   type SyncFileHandle,
   type SyncSavedBy,
 } from '../services/localFileSync';
@@ -52,6 +54,8 @@ export interface FileSyncState {
   /** Path of the linked file (Mac app only). */
   filePath: string | null;
   cloudFolders: CloudFolder[] | null;
+  /** Mac app: sync files found in the folder just picked, waiting for the person to choose one. */
+  folderChoice: { folder: string; files: SyncFileCandidate[]; newPath: string } | null;
   /** Which app wrote the sync file last, as far as this device has seen. */
   lastSavedBy: SyncSavedBy | null;
   /** The remembered file (if any) has been looked for at startup. */
@@ -61,8 +65,14 @@ export interface FileSyncState {
 export interface FileSyncControls extends FileSyncState {
   /** Mac app: list iCloud / OneDrive / Dropbox / Google Drive folders (asks for file access once). */
   findCloudFolders: () => Promise<void>;
-  /** Mac app: use (or create) MVPlanner/mvplanner-workspace.json inside this folder. */
+  /**
+   * Mac app: look for sync files in this folder (e.g. one the website made) and offer them; with
+   * none there, create MVPlanner/mvplanner-workspace.json. A path ending in .json links that file.
+   */
   linkFolder: (folder: string) => Promise<void>;
+  /** Mac app: link this exact sync file (created if missing). */
+  linkFile: (path: string) => Promise<void>;
+  cancelFolderChoice: () => void;
   revealFile: () => Promise<void>;
   createFile: () => Promise<void>;
   openExistingFile: () => Promise<void>;
@@ -98,6 +108,7 @@ export function useLocalFileSync(): FileSyncControls {
     desktopMode: false,
     filePath: null,
     cloudFolders: null,
+    folderChoice: null,
     lastSavedBy: null,
     startupDone: false,
   }));
@@ -387,12 +398,12 @@ export function useLocalFileSync(): FileSyncControls {
     }
   }, [fail, patch]);
 
-  const linkFolder = useCallback(
-    async (folder: string) => {
+  const linkFile = useCallback(
+    async (path: string) => {
       const d = desktopRef.current;
       if (!d) return;
       try {
-        const target = pathTarget(d, syncPathIn(folder));
+        const target = pathTarget(d, path);
         if (!(await askPermission(target))) {
           patch({ status: 'needs-permission', error: 'File access was not allowed.' });
           return;
@@ -400,14 +411,24 @@ export function useLocalFileSync(): FileSyncControls {
         const snap = await readSyncFile(target, passphrase());
         if (snap.savedBy) patch({ lastSavedBy: snap.savedBy });
         await adoptHandle(target);
+        patch({ folderChoice: null });
         knownModifiedRef.current = snap.lastModified;
-        activeRef.current = true;
         if (snap.workspace) {
-          // A file is already there (e.g. saved from another computer): use what's in it.
+          if (pickNewerCopy(usePlannerStore.getState().workspace, snap.workspace) === 'local') {
+            // This Mac has newer edits than the file: don't drop them without asking.
+            enterConflict(snap.workspace, snap.lastModified);
+            usePlannerStore
+              .getState()
+              .showToast('This Mac has newer changes than that file. Choose which copy to keep.');
+            return;
+          }
+          // A file is already there (e.g. saved by the website): use what's in it.
+          activeRef.current = true;
           applyFileWorkspace(snap.workspace);
           patch({ status: 'idle', error: null, conflictFileWorkspace: null });
-          usePlannerStore.getState().showToast('Found your sync file there and loaded it.');
+          usePlannerStore.getState().showToast(`Linked ${target.name} and loaded it.`);
         } else {
+          activeRef.current = true;
           await writeNow();
           usePlannerStore.getState().showToast('Sync file created — changes now save there automatically.');
         }
@@ -415,8 +436,32 @@ export function useLocalFileSync(): FileSyncControls {
         fail(err);
       }
     },
-    [adoptHandle, applyFileWorkspace, fail, patch, writeNow],
+    [adoptHandle, applyFileWorkspace, enterConflict, fail, patch, writeNow],
   );
+
+  const linkFolder = useCallback(
+    async (input: string) => {
+      const d = desktopRef.current;
+      if (!d) return;
+      const folder = input.trim().replace(/\/+$/, '');
+      if (/\.json$/i.test(folder)) return linkFile(folder);
+      try {
+        if ((await d.permissions?.request(['full-access']))?.['full-access'] !== 'granted') {
+          patch({ status: 'needs-permission', error: 'File access was not allowed.' });
+          return;
+        }
+        const newPath = syncPathIn(folder);
+        const files = await findSyncFiles(d, folder);
+        if (files.length === 0) return linkFile(newPath);
+        patch({ folderChoice: { folder, files, newPath }, error: null });
+      } catch (err) {
+        fail(err);
+      }
+    },
+    [fail, linkFile, patch],
+  );
+
+  const cancelFolderChoice = useCallback(() => patch({ folderChoice: null }), [patch]);
 
   // Opens the sync file's folder in Finder. Opening the folder (the way Print opens its pages)
   // works in the Mac app; "reveal this file" was ignored there, so it is only a fallback.
@@ -453,6 +498,7 @@ export function useLocalFileSync(): FileSyncControls {
       conflictFileWorkspace: null,
       lastSavedAt: null,
       lastSavedBy: null,
+      folderChoice: null,
     });
   }, [patch]);
 
@@ -483,6 +529,8 @@ export function useLocalFileSync(): FileSyncControls {
     resolveConflict,
     findCloudFolders: findFolders,
     linkFolder,
+    linkFile,
+    cancelFolderChoice,
     revealFile,
   };
 }
