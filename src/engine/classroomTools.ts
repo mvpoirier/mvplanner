@@ -283,3 +283,19 @@ export function boardHops(
   const delays = tiles.map((_, i) => Math.round(70 + 380 * (i / Math.max(1, tiles.length - 1)) ** 2.2));
   return { tiles, delays };
 }
+
+export type SelectSpeed = 'short' | 'medium' | 'long';
+
+/** How long the wheel or board takes to land on a name, and how lively it is. */
+export const SELECT_SPEEDS: Record<SelectSpeed, { label: string; ms: number; turns: number; hops: number }> = {
+  short: { label: 'Short', ms: 1000, turns: 2, hops: 7 },
+  medium: { label: 'Medium', ms: 3000, turns: 4, hops: 14 },
+  long: { label: 'Long', ms: 5000, turns: 6, hops: 20 },
+};
+
+/** Stretches or squeezes waits (keeping their shape) so they add up to `totalMs`. */
+export function scaleDelays(delays: number[], totalMs: number): number[] {
+  const sum = delays.reduce((a, b) => a + b, 0);
+  if (sum <= 0) return delays.map(() => 0);
+  return delays.map((d) => Math.round((d * totalMs) / sum));
+}

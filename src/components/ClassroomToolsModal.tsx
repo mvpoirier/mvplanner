@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { AcademicYearBinder } from '../types/planner';
 import { usePlannerStore } from '../store/usePlannerStore';
-import { parseNames, type GroupMode } from '../engine/classroomTools';
+import { parseNames, type GroupMode, type SelectSpeed } from '../engine/classroomTools';
 import { SelectTab, type SelectMode } from './SelectTab';
 import { GroupsSeatingTab, type BigPlan } from './GroupsSeatingTab';
 import { todayISO } from '../engine/dateUtils';
@@ -53,6 +53,7 @@ interface Prefs {
   removePicked: boolean;
   selectMode: SelectMode;
   sound: boolean;
+  selectSpeed: SelectSpeed;
 }
 
 export const ClassroomToolsModal: React.FC<{
@@ -76,6 +77,7 @@ export const ClassroomToolsModal: React.FC<{
     removePicked: true,
     selectMode: 'wheel',
     sound: true,
+    selectSpeed: 'medium',
     ...readJson<Partial<Prefs>>(PREFS_KEY, {}),
   }));
   const update = (patch: Partial<Prefs>) =>
@@ -320,6 +322,8 @@ export const ClassroomToolsModal: React.FC<{
               onMode={(m) => update({ selectMode: m })}
               sound={prefs.sound}
               onSound={(v) => update({ sound: v })}
+              speed={prefs.selectSpeed}
+              onSpeed={(s) => update({ selectSpeed: s })}
               full={selectFull}
               onFull={setSelectFull}
               onPicked={onPicked}

@@ -5,6 +5,8 @@ import { labelColWidths } from '../columnWidths';
 import {
   addToPlan,
   boardHops,
+  scaleDelays,
+  SELECT_SPEEDS,
   easeOutCubic,
   sliceAtPointer,
   spinStop,
@@ -203,5 +205,21 @@ describe('Select: board with two tiles', () => {
   it('alternates and still ends on the target', () => {
     const { tiles } = boardHops([1, 7], 1, 6);
     expect(tiles).toEqual([7, 1, 7, 1, 7, 1]);
+  });
+});
+
+describe('Select: Short / Medium / Long', () => {
+  it('takes 1, 3 and 5 seconds, livelier the longer it is', () => {
+    expect([SELECT_SPEEDS.short.ms, SELECT_SPEEDS.medium.ms, SELECT_SPEEDS.long.ms]).toEqual([1000, 3000, 5000]);
+    expect(SELECT_SPEEDS.short.hops).toBeLessThan(SELECT_SPEEDS.long.hops);
+    expect(SELECT_SPEEDS.short.turns).toBeLessThan(SELECT_SPEEDS.long.turns);
+  });
+
+  it('stretches the board hops to the chosen time, still slowing down at the end', () => {
+    const { delays } = boardHops([0, 1, 2, 3, 4], 2, 14);
+    const scaled = scaleDelays(delays.slice(1), 4250);
+    expect(Math.abs(scaled.reduce((a, b) => a + b, 0) - 4250)).toBeLessThanOrEqual(scaled.length);
+    for (let i = 1; i < scaled.length; i++) expect(scaled[i]).toBeGreaterThanOrEqual(scaled[i - 1]);
+    expect(scaleDelays([], 1000)).toEqual([]);
   });
 });

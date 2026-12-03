@@ -3,8 +3,19 @@
 // show the name). Sounds are made by the app and can be switched off.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from 'lucide-react';
-import { boardHops, easeOutCubic, pickName, shuffle, sliceAtPointer, spinStop, wheelLabels } from '../engine/classroomTools';
+import { Maximize2, Minimize2, RotateCcw, Timer, Volume2, VolumeX } from 'lucide-react';
+import {
+  boardHops,
+  easeOutCubic,
+  pickName,
+  scaleDelays,
+  SELECT_SPEEDS,
+  shuffle,
+  sliceAtPointer,
+  spinStop,
+  wheelLabels,
+  type SelectSpeed,
+} from '../engine/classroomTools';
 import { playTada, playTick, unlockAudio } from '../services/sounds';
 
 export type SelectMode = 'quick' | 'wheel' | 'board';
@@ -21,10 +32,11 @@ const goBtn = 'px-7 py-2 rounded-lg bg-blue-900 text-white text-[15px] font-bold
 const Wheel: React.FC<{
   pool: string[];
   sound: boolean;
+  speed: SelectSpeed;
   big: boolean;
   onPicked: (name: string) => void;
   onSpinning: (on: boolean) => void;
-}> = ({ pool, sound, big, onPicked, onSpinning }) => {
+}> = ({ pool, sound, speed, big, onPicked, onSpinning }) => {
   const gRef = useRef<SVGGElement>(null);
   const rot = useRef(0);
   const raf = useRef(0);
@@ -55,8 +67,9 @@ const Wheel: React.FC<{
     const n = names.length;
     const w = Math.floor(Math.random() * n);
     const from = rot.current % 360;
-    const to = spinStop(from, n, w, 4 + Math.floor(Math.random() * 3), Math.random() * 0.8 - 0.4);
-    const ms = 4200 + Math.random() * 1200;
+    const pace = SELECT_SPEEDS[speed];
+    const to = spinStop(from, n, w, pace.turns + Math.floor(Math.random() * 2), Math.random() * 0.8 - 0.4);
+    const ms = pace.ms * (0.95 + Math.random() * 0.1);
     const t0 = performance.now();
     let last = sliceAtPointer(from, n);
     setFrozen(names);
@@ -147,10 +160,11 @@ const Board: React.FC<{
   picked: string[];
   removePicked: boolean;
   sound: boolean;
+  speed: SelectSpeed;
   big: boolean;
   onPicked: (name: string) => void;
   onSpinning: (on: boolean) => void;
-}> = ({ present, picked, removePicked, sound, big, onPicked, onSpinning }) => {
+}> = ({ present, picked, removePicked, sound, speed, big, onPicked, onSpinning }) => {
   const soundRef = useRef(sound);
   soundRef.current = sound;
   const presentKey = present.join('|');
@@ -188,7 +202,13 @@ const Board: React.FC<{
     if (running || open.length === 0) return;
     if (sound) unlockAudio();
     const target = open[Math.floor(Math.random() * open.length)];
-    const { tiles, delays } = boardHops(open, target, 16 + Math.floor(Math.random() * 6));
+    // The hops plus a short pause before the flip take about the chosen time.
+    const pace = SELECT_SPEEDS[speed];
+    const pause = Math.round(pace.ms * 0.15);
+    const hops = boardHops(open, target, pace.hops + Math.floor(Math.random() * 3));
+    const tiles = hops.tiles;
+    const delays = scaleDelays(hops.delays.slice(1), pace.ms - pause);
+    delays.unshift(0);
     setRevealed(null);
     setRunning(true);
     onSpinning(true);
@@ -204,7 +224,7 @@ const Board: React.FC<{
           onSpinning(false);
           if (soundRef.current) playTada();
           onPicked(order[target]);
-        }, 650);
+        }, pause);
         return;
       }
       i++;
@@ -280,6 +300,8 @@ export const SelectTab: React.FC<{
   onMode: (m: SelectMode) => void;
   sound: boolean;
   onSound: (v: boolean) => void;
+  speed: SelectSpeed;
+  onSpeed: (s: SelectSpeed) => void;
   full: boolean;
   onFull: (v: boolean) => void;
   onPicked: (name: string) => void;
@@ -304,9 +326,9 @@ export const SelectTab: React.FC<{
 
   const stage =
     p.mode === 'wheel' ? (
-      <Wheel pool={pool} sound={p.sound} big={p.full} onPicked={p.onPicked} onSpinning={setBusy} />
+      <Wheel pool={pool} sound={p.sound} speed={p.speed} big={p.full} onPicked={p.onPicked} onSpinning={setBusy} />
     ) : p.mode === 'board' ? (
-      <Board present={present} picked={picked} removePicked={removePicked} sound={p.sound} big={p.full} onPicked={p.onPicked} onSpinning={setBusy} />
+      <Board present={present} picked={picked} removePicked={removePicked} sound={p.sound} speed={p.speed} big={p.full} onPicked={p.onPicked} onSpinning={setBusy} />
     ) : (
       <div className="text-center">
         <div className={`min-h-[96px] flex items-center justify-center px-2 py-4 leading-tight font-extrabold text-blue-900 break-words ${p.full ? 'text-8xl' : 'text-[44px]'}`} aria-live="polite">
@@ -364,6 +386,27 @@ export const SelectTab: React.FC<{
             </button>
           ))}
         </div>
+        {p.mode !== 'quick' && (
+          <div className="inline-flex items-center gap-1.5" title="How long the wheel or board takes to pick">
+            <Timer className="w-4 h-4 text-slate-500" aria-hidden="true" />
+            <div className="inline-flex rounded-lg border border-slate-300 overflow-hidden text-[12.5px]" role="radiogroup" aria-label="How long it takes">
+              {(Object.keys(SELECT_SPEEDS) as SelectSpeed[]).map((sp) => (
+                <button
+                  key={sp}
+                  type="button"
+                  role="radio"
+                  aria-checked={p.speed === sp}
+                  title={`About ${SELECT_SPEEDS[sp].ms / 1000} s`}
+                  disabled={busy}
+                  onClick={() => p.onSpeed(sp)}
+                  className={seg(p.speed === sp)}
+                >
+                  {SELECT_SPEEDS[sp].label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="inline-flex rounded-lg border border-slate-300 overflow-hidden text-[12.5px]" role="radiogroup" aria-label="After a pick">
           {(
             [
