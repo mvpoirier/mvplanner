@@ -10,6 +10,12 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.12.2] — 2026-12-03
+### Security
+- **Excel library updated** (SheetJS 0.18.5 → 0.20.3), which fixes two known security issues in reading spreadsheet files (CVE-2023-30533 and CVE-2024-22363). Excel export and import work as before. The library file is now stored in `vendor/`, because the fixed versions aren't published on npm.
+### Changed
+- New test: an exported Excel workbook reads back with the same cells and imports again.
+
 ## [1.12.1] — 2026-12-03
 ### Fixed
 - **Show in Finder** (Sync drawer, Mac app) now opens your sync file's folder in Finder. Before, the button did nothing.
