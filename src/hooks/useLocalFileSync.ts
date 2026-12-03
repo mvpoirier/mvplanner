@@ -418,9 +418,26 @@ export function useLocalFileSync(): FileSyncControls {
     [adoptHandle, applyFileWorkspace, fail, patch, writeNow],
   );
 
+  // Opens the sync file's folder in Finder. Opening the folder (the way Print opens its pages)
+  // works in the Mac app; "reveal this file" was ignored there, so it is only a fallback.
   const revealFile = useCallback(async () => {
     const path = handleRef.current?.path;
-    if (path) await desktopRef.current?.shell?.showItemInFolder(path).catch(() => undefined);
+    const shell = desktopRef.current?.shell;
+    if (!path) return;
+    const folder = path.replace(/\/[^/]+$/, '');
+    try {
+      if (!shell?.openPath) throw new Error('no openPath');
+      await shell.openPath(folder);
+      return;
+    } catch {
+      /* try the next way */
+    }
+    try {
+      if (!shell?.showItemInFolder) throw new Error('no showItemInFolder');
+      await shell.showItemInFolder(path);
+    } catch {
+      usePlannerStore.getState().showToast(`Couldn’t open Finder. Your sync file is in ${folder}`);
+    }
   }, []);
 
   const unlink = useCallback(async () => {

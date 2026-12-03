@@ -10,6 +10,13 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.12.1] — 2026-12-03
+### Fixed
+- **Show in Finder** (Sync drawer, Mac app) now opens your sync file's folder in Finder. Before, the button did nothing.
+- **Month tabs** stay attached to the binder: the current month and the one under the pointer stretch outwards instead of sliding away from the cover, and clicking a tab no longer draws a dark box around it (a thin ring shows only when you use the keyboard).
+### Changed
+- The **startup check** shows the MVPlanner binder icon (the same one as the Dock) instead of a plain "MV" square.
+
 ## [1.12.0] — 2026-12-03
 ### Added
 - **Mac app startup check.** When the Mac app opens, a "Getting MVPlanner ready" window checks 8 things: notifications, full file access (sync file and printing), the menu bar, the sync file, saving on this Mac (with today's backup), that today falls in the open timetable, reminders, and that the Demo Timetable is on the shelf. Anything missing gets its own button, and **Allow all** asks for every missing permission at once (the app asks again after each app update). When everything passes it closes itself after 3 seconds. Run it again from ☰ → App → **Startup check**; untick "Check at every launch" to stop it opening by itself.
