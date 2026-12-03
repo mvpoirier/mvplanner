@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { demoClassLists } from '../../presets/demoBinder';
+import type { AcademicYearBinder } from '../../types/planner';
+import { demoClassLists, demoSavedPlans } from '../../presets/demoBinder';
 import { labelColWidths } from '../columnWidths';
-import { describeGroups, groupCount, makeGroups, makeTables, parseNames, pickName } from '../classroomTools';
+import {
+  addToPlan,
+  describeGroups,
+  groupCount,
+  madeDate,
+  makeGroups,
+  makeTables,
+  parseNames,
+  pickName,
+  planOnToday,
+  sortPlans,
+  suggestPlanName,
+  withClassTools,
+} from '../classroomTools';
 
 const names = (n: number) => Array.from({ length: n }, (_, i) => `Student ${i + 1}`);
 
@@ -84,5 +98,60 @@ describe('seating plan', () => {
     const { tables } = makeTables(names(6), { mode: 'count', n: 2, locks: { 'Student 1': 5 } });
     expect(tables).toHaveLength(2);
     expect(tables.flat()).toContain('Student 1');
+  });
+});
+
+describe('saved groups and seating plans', () => {
+  it('shows a saved plan on today\'s class list: leavers dropped, joiners not placed', () => {
+    const saved = [['Ava', 'Ben'], ['Chloe', 'Dan']];
+    const r = planOnToday(saved, ['Ava', 'Chloe', 'Dan', 'Eli']);
+    expect(r.tables).toEqual([['Ava'], ['Chloe', 'Dan']]);
+    expect(r.notPlaced).toEqual(['Eli']);
+  });
+
+  it('adds new students to the emptiest table without moving anyone', () => {
+    const r = addToPlan([['Ava'], ['Chloe', 'Dan']], ['Eli', 'Finn']);
+    expect(r.tables).toEqual([['Ava', 'Eli', 'Finn'], ['Chloe', 'Dan']]);
+    expect(r.unseated).toEqual([]);
+  });
+
+  it('respects own table sizes when adding, and reports who does not fit', () => {
+    const r = addToPlan([['Ava', 'Ben'], ['Chloe']], ['Eli', 'Finn'], [2, 2]);
+    expect(r.tables).toEqual([['Ava', 'Ben'], ['Chloe', 'Eli']]);
+    expect(r.unseated).toEqual(['Finn']);
+  });
+
+  it('suggests a dated name and numbers repeats', () => {
+    const now = new Date(2026, 11, 3, 9, 0).toISOString();
+    expect(suggestPlanName('seating', now, [])).toBe('Seats · 3 Dec 2026');
+    expect(suggestPlanName('groups', now, ['groups · 3 Dec 2026'])).toBe('Groups · 3 Dec 2026 (2)');
+    expect(madeDate('nonsense')).toBe('');
+  });
+
+  it('lists plans newest first', () => {
+    const p = (id: string, createdAt: string) => ({ id, createdAt });
+    expect(sortPlans([p('a', '2026-10-01T00:00:00Z'), p('b', '2026-12-01T00:00:00Z')]).map((x) => x.id)).toEqual(['b', 'a']);
+  });
+
+  it('writes one class\'s plans and settings back, removing empty entries', () => {
+    const plan = { id: 'p1', kind: 'seating' as const, name: 'X', createdAt: '2026-12-03T00:00:00Z', tables: [['Ava']] };
+    let b: Pick<AcademicYearBinder, 'seating' | 'savedPlans'> = {};
+    b = withClassTools(b, 'PHY10', { plans: [plan], seating: { activePlanId: 'p1' } });
+    expect(b.savedPlans?.PHY10).toHaveLength(1);
+    expect(b.seating?.PHY10).toEqual({ activePlanId: 'p1' });
+    b = withClassTools(b, 'PHY10', { plans: [], seating: { groupLocks: {} } });
+    expect(b.savedPlans).toEqual({});
+    expect(b.seating).toEqual({});
+  });
+
+  it('gives the demo binder made-up examples of both, with the seating plan reopening on its saved plan', () => {
+    const lists = demoClassLists();
+    const { savedPlans, seating } = demoSavedPlans(lists);
+    const kinds = savedPlans.PHY10.map((p) => p.kind).sort();
+    expect(kinds).toEqual(['groups', 'seating']);
+    for (const p of savedPlans.PHY10) expect(p.tables.flat().sort()).toEqual([...lists.PHY10].sort());
+    expect(seating.PHY10.activePlanId).toBe('demo-seats');
+    // Same every time
+    expect(demoSavedPlans(lists).savedPlans.PHY10[0].tables).toEqual(savedPlans.PHY10[0].tables);
   });
 });
