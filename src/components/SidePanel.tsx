@@ -719,15 +719,25 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             <strong>Quick Tips:</strong> Double-click any cell or note to edit inline. Click the bottom page corners (or press <kbd className="px-1 rounded bg-white border border-slate-300">←</kbd>/<kbd className="px-1 rounded bg-white border border-slate-300">→</kbd>) to turn pages.
           </div>
 
-          <a
-            href="https://github.com/mvpoirier/mvplanner/releases"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block text-center text-[10.5px] text-slate-500 hover:text-slate-600"
-            title="What's new"
-          >
-            MVPlanner v{__APP_VERSION__}
-          </a>
+          <div>
+            <a
+              href="https://github.com/mvpoirier/mvplanner/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block text-center text-[10.5px] text-slate-500 hover:text-slate-600"
+              title="What's new"
+            >
+              MVPlanner v{__APP_VERSION__}
+            </a>
+            <a
+              href="https://mvpoirier.github.io/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block mt-0.5 text-center text-[10.5px] text-slate-500 hover:text-slate-600"
+            >
+              by Mike Poirier
+            </a>
+          </div>
         </div>
       </aside>
     </>
