@@ -198,10 +198,33 @@ export interface IdCardOptions {
 }
 
 export interface ClassSeating {
-  /** Student name -> table index (0-based). */
+  /** Seating plan: student name -> table index (0-based). */
   locks?: Record<string, number>;
   /** Own size per table (seats at each table); missing = equal tables. */
   sizes?: number[];
+  /** Groups tab: student name -> group index (0-based), kept apart from the seating locks. */
+  groupLocks?: Record<string, number>;
+  /** The saved seating plan last saved or loaded; the Seating plan tab reopens on it. */
+  activePlanId?: string;
+}
+
+export type SavedPlanKind = 'groups' | 'seating';
+
+/** Tools → a named, saved set of groups or seating plan for one class. */
+export interface SavedPlan {
+  id: string;
+  kind: SavedPlanKind;
+  name: string;
+  /** When it was first saved (ISO date-time). */
+  createdAt: string;
+  /** When it was last updated with "Update" (ISO date-time). */
+  updatedAt?: string;
+  /** Names per group or table, in order. */
+  tables: string[][];
+  /** Seating plan: own seats per table, if used. */
+  sizes?: number[];
+  /** Locks at the time it was saved (name -> group or table index). */
+  locks?: Record<string, number>;
 }
 
 export interface AcademicYearBinder {
@@ -231,6 +254,8 @@ export interface AcademicYearBinder {
   classLists?: Record<string, string[]>;
   /** Tools → Groups & seating, per class: who is locked to which table, and own table sizes. */
   seating?: Record<string, ClassSeating>;
+  /** Tools → saved groups and seating plans, per class (courseId -> plans, newest first). */
+  savedPlans?: Record<string, SavedPlan[]>;
   /** Print / Export → ID card settings. */
   idCard?: IdCardOptions;
   /** Demo binder only: Monday of the one week that is filled in. */

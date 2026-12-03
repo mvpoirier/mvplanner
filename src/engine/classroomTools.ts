@@ -1,4 +1,5 @@
 // Tools panel: class lists, random groups and the random picker. Pure functions, so they can be tested.
+import type { ClassSeating, SavedPlan } from '../types/planner';
 
 /** One name per line (also commas or tabs from a spreadsheet); blanks and repeats are dropped. */
 export function parseNames(text: string): string[] {
@@ -124,4 +125,99 @@ export function makeTables(
     tables[best].push(name);
   }
   return { tables, unseated };
+}
+
+// ---- Saved groups and seating plans ----
+
+/** A saved plan checked against today's class list. */
+export interface PlanOnToday {
+  /** The saved tables, without anyone who has left the class. */
+  tables: string[][];
+  /** Students in the class now who aren't in the saved plan (joined since). */
+  notPlaced: string[];
+}
+
+/** Drops students who have left the class; lists students who joined since as not placed. */
+export function planOnToday(saved: string[][], names: string[]): PlanOnToday {
+  const inClass = new Set(names);
+  const tables = saved.map((t) => t.filter((n) => inClass.has(n)));
+  const placed = new Set(tables.flat());
+  return { tables, notPlaced: names.filter((n) => !placed.has(n)) };
+}
+
+/**
+ * Adds students to an existing plan without moving anyone: each goes to the emptiest table that
+ * still has room (own sizes), or the smallest table. Anyone who doesn't fit is returned as unseated.
+ */
+export function addToPlan(
+  tables: string[][],
+  extra: string[],
+  sizes?: number[],
+): { tables: string[][]; unseated: string[] } {
+  const out = tables.map((t) => [...t]);
+  const unseated: string[] = [];
+  if (out.length === 0) return { tables: out, unseated: [...extra] };
+  for (const name of extra) {
+    let best = -1;
+    for (let t = 0; t < out.length; t++) {
+      const room = sizes ? (sizes[t] ?? 0) - out[t].length : Infinity;
+      if (room <= 0) continue;
+      if (best < 0 || out[t].length < out[best].length) best = t;
+    }
+    if (best < 0) unseated.push(name);
+    else out[best].push(name);
+  }
+  return { tables: out, unseated };
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "3 Dec 2026" (local date). */
+export function madeDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** The suggested name: "Groups · 3 Dec 2026" or "Seats · 3 Dec 2026", numbered if already used. */
+export function suggestPlanName(kind: 'groups' | 'seating', nowIso: string, taken: string[]): string {
+  const base = `${kind === 'groups' ? 'Groups' : 'Seats'} · ${madeDate(nowIso)}`;
+  const used = new Set(taken.map((t) => t.toLowerCase()));
+  if (!used.has(base.toLowerCase())) return base;
+  for (let i = 2; ; i++) if (!used.has(`${base} (${i})`.toLowerCase())) return `${base} (${i})`;
+}
+
+/** Newest first. */
+export function sortPlans<T extends { createdAt: string }>(plans: T[]): T[] {
+  return [...plans].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+interface ClassToolsData {
+  seating?: Record<string, ClassSeating>;
+  savedPlans?: Record<string, SavedPlan[]>;
+}
+
+/** One class's seating settings and saved plans, written back in one change (empty entries removed). */
+export function withClassTools<B extends ClassToolsData>(
+  b: B,
+  courseId: string,
+  change: { seating?: ClassSeating; plans?: SavedPlan[] },
+): B {
+  const out = { ...b };
+  if (change.seating) {
+    const s = change.seating;
+    const all = { ...(b.seating ?? {}) };
+    const empty =
+      !s.sizes?.length && !Object.keys(s.locks ?? {}).length && !Object.keys(s.groupLocks ?? {}).length && !s.activePlanId;
+    if (empty) delete all[courseId];
+    else all[courseId] = s;
+    out.seating = all;
+  }
+  if (change.plans) {
+    const all = { ...(b.savedPlans ?? {}) };
+    if (change.plans.length > 0) all[courseId] = change.plans;
+    else delete all[courseId];
+    out.savedPlans = all;
+  }
+  return out;
 }

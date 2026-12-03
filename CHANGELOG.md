@@ -10,6 +10,15 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.13.0] — 2026-12-03
+### Added
+- **Save groups and seating plans** (Tools): **Save…** keeps the current groups or seating plan for a class under a name you choose (suggested: "Seats · 3 Dec 2026"), with the date it was made. **Saved (n)** lists them, newest first, to **Load**, **Rename** or **Delete**. A loaded plan shows its name and date, crosses out anyone absent today, and lists students who joined the class since, with a button to add them. Change a loaded plan and Save offers **Update** or **Save as new**. Saved plans are kept with the timetable, so they sync and are in backups.
+- The Demo Timetable has one saved example of each for Y10 PHY (made-up names).
+### Changed
+- **Groups** and **Seating plan** are now separate Tools tabs. Groups has its own 📌 locks, kept apart from the seating locks; own seats per table stay in Seating plan.
+- **Seating plan reopens on the last plan you saved or loaded**, instead of reshuffling each time. Shuffle still makes a new one.
+- The **Sync file** panel always shows the full path of your sync file (it wraps onto more lines instead of being cut off with "…"), and so does the list of cloud folders.
+
 ## [1.12.2] — 2026-12-03
 ### Security
 - **Excel library updated** (SheetJS 0.18.5 → 0.20.3), which fixes two known security issues in reading spreadsheet files (CVE-2023-30533 and CVE-2024-22363). Excel export and import work as before. The library file is now stored in `vendor/`, because the fixed versions aren't published on npm.

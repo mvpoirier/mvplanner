@@ -145,7 +145,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                       className="w-full text-left rounded-lg border border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50 px-3 py-2 cursor-pointer"
                     >
                       <div className="font-semibold text-slate-900">{f.label}</div>
-                      <div className="text-[10.5px] text-slate-500 font-mono truncate">{f.path}</div>
+                      <div className="text-[10.5px] text-slate-500 font-mono break-all">{f.path}</div>
                     </button>
                   ))}
                 </div>
@@ -224,14 +224,14 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
 
           {linked && (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-start gap-2">
                 {status === 'error' ? (
-                  <AlertTriangle className="w-4 h-4 text-red-600" />
+                  <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-red-600" />
                 ) : (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-emerald-600" />
                 )}
                 <div className="min-w-0">
-                  <div className="font-bold text-slate-900 truncate" title={sync.filePath ?? undefined}>
+                  <div className="font-bold text-slate-900 break-all select-text" title={sync.filePath ?? undefined}>
                     {sync.filePath ?? sync.fileName}
                   </div>
                   <div className="text-[11px] text-slate-500">

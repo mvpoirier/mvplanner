@@ -2,11 +2,12 @@
 // only the week it opens on is filled in, with lesson notes that explain how MVPlanner works.
 // Every other week is blank on purpose, so nobody starts planning for real in the demo.
 
-import { cellKey, type AcademicYearBinder, type CourseDefinition, type PlannerWorkspace } from '../types/planner';
+import { cellKey, type AcademicYearBinder, type ClassSeating, type CourseDefinition, type PlannerWorkspace, type SavedPlan } from '../types/planner';
 import { NIST_PERIODS } from './nist2026_2027';
 import { currentSchoolYearStart, defaultYearDates } from './schoolYears';
 import { locateToday, resolveSchedule } from '../engine/cycleEngine';
 import { todayISO } from '../engine/dateUtils';
+import { makeTables } from '../engine/classroomTools';
 
 const course = (
   id: string,
@@ -70,11 +71,63 @@ export function demoClassLists(): Record<string, string[]> {
   return out;
 }
 
-/** Older saved copies of the demo binder get the made-up class lists too. */
+/** A repeatable "random" order, so the demo examples are the same every time. */
+function seeded(seed: number): () => number {
+  let x = seed;
+  return () => {
+    x = (x * 1103515245 + 12345) % 2147483648;
+    return x / 2147483648;
+  };
+}
+
+/** One saved groups example and one saved seating plan for the demo's 10 Physics (made-up names). */
+export function demoSavedPlans(lists: Record<string, string[]>, now: Date = new Date()): {
+  savedPlans: Record<string, SavedPlan[]>;
+  seating: Record<string, ClassSeating>;
+} {
+  const names = lists.PHY10 ?? [];
+  if (names.length === 0) return { savedPlans: {}, seating: {} };
+  const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString();
+  const seatLocks = { [names[0]]: 0 };
+  const seats: SavedPlan = {
+    id: 'demo-seats',
+    kind: 'seating',
+    name: 'Term seats (example)',
+    createdAt: daysAgo(14),
+    tables: makeTables(names, { mode: 'size', n: 4, locks: seatLocks }, seeded(7)).tables,
+    locks: seatLocks,
+  };
+  const groups: SavedPlan = {
+    id: 'demo-groups',
+    kind: 'groups',
+    name: 'Lab teams (example)',
+    createdAt: daysAgo(3),
+    tables: makeTables(names, { mode: 'count', n: 5 }, seeded(11)).tables,
+  };
+  return {
+    savedPlans: { PHY10: [groups, seats] },
+    seating: { PHY10: { locks: seatLocks, activePlanId: seats.id } },
+  };
+}
+
+/** Older saved copies of the demo binder get the made-up class lists and saved examples too. */
 export function withDemoClassLists(ws: PlannerWorkspace): PlannerWorkspace {
   const demo = ws.binders[DEMO_BINDER_ID];
-  if (!demo || demo.classLists) return ws;
-  return { ...ws, binders: { ...ws.binders, [DEMO_BINDER_ID]: { ...demo, classLists: demoClassLists() } } };
+  if (!demo || (demo.classLists && demo.savedPlans)) return ws;
+  const classLists = demo.classLists ?? demoClassLists();
+  const examples = demoSavedPlans(classLists);
+  return {
+    ...ws,
+    binders: {
+      ...ws.binders,
+      [DEMO_BINDER_ID]: {
+        ...demo,
+        classLists,
+        savedPlans: examples.savedPlans,
+        seating: { ...examples.seating, ...(demo.seating ?? {}) },
+      },
+    },
+  };
 }
 
 export function createDemoBinder(today: string = todayISO()): AcademicYearBinder {
@@ -97,6 +150,7 @@ export function createDemoBinder(today: string = todayISO()): AcademicYearBinder
     classLists: demoClassLists(),
     createdAt: new Date().toISOString(),
   };
+  Object.assign(binder, demoSavedPlans(binder.classLists ?? {}));
 
   // Fill in the week the planner will open on
   const schedule = resolveSchedule(binder);

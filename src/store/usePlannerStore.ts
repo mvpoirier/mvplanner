@@ -27,6 +27,7 @@ import { locateToday, resolveSchedule } from '../engine/cycleEngine';
 import { scheduleOn } from '../engine/scheduleChanges';
 import { todayISO } from '../engine/dateUtils';
 import { nextCellPlan } from '../engine/clearLessons';
+import { withClassTools } from '../engine/classroomTools';
 import {
   decryptJSON,
   encryptJSON,
@@ -476,13 +477,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     },
 
     setSeating: (courseId, seating) => {
-      get().updateActiveBinder((b) => {
-        const all = { ...(b.seating ?? {}) };
-        const empty = !seating.sizes?.length && !Object.keys(seating.locks ?? {}).length;
-        if (empty) delete all[courseId];
-        else all[courseId] = seating;
-        return { ...b, seating: all };
-      });
+      get().updateActiveBinder((b) => withClassTools(b, courseId, { seating }));
     },
 
     updateActiveBinder: (updater) => {
