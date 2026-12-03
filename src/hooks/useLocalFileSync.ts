@@ -26,9 +26,12 @@ import {
   SyncFileLockedError,
   writeSyncFile,
   pathTarget,
-  savedByThis,
   findSyncFiles,
+  loadSyncPlace,
+  rememberSyncPlace,
   type SyncFileCandidate,
+  type SyncFileSnapshot,
+  type SyncLinkedApps,
   type SyncFileHandle,
   type SyncSavedBy,
 } from '../services/localFileSync';
@@ -58,6 +61,10 @@ export interface FileSyncState {
   folderChoice: { folder: string; files: SyncFileCandidate[]; newPath: string } | null;
   /** Which app wrote the sync file last, as far as this device has seen. */
   lastSavedBy: SyncSavedBy | null;
+  /** Every app that has saved the linked file (Mac app and/or website). */
+  linkedApps: SyncLinkedApps;
+  /** Website: where the person said the file is saved (browsers hide the real folder). */
+  webPlace: string | null;
   /** The remembered file (if any) has been looked for at startup. */
   startupDone: boolean;
 }
@@ -73,6 +80,8 @@ export interface FileSyncControls extends FileSyncState {
   /** Mac app: link this exact sync file (created if missing). */
   linkFile: (path: string) => Promise<void>;
   cancelFolderChoice: () => void;
+  /** Website: remember where the file is saved ("Google Drive"…), or null to ask again. */
+  setWebPlace: (place: string | null) => void;
   revealFile: () => Promise<void>;
   createFile: () => Promise<void>;
   openExistingFile: () => Promise<void>;
@@ -110,12 +119,15 @@ export function useLocalFileSync(): FileSyncControls {
     cloudFolders: null,
     folderChoice: null,
     lastSavedBy: null,
+    linkedApps: {},
+    webPlace: null,
     startupDone: false,
   }));
   const desktopRef = useRef<DesktopApi | null>(null);
   const patch = useCallback((p: Partial<FileSyncState>) => setState((s) => ({ ...s, ...p })), []);
 
   const handleRef = useRef<SyncFileHandle | null>(null);
+  const linksRef = useRef<SyncLinkedApps>({}); // app signatures last seen in the file
   const knownModifiedRef = useRef<number | null>(null); // file lastModified after our last read/write
   const syncedRevRef = useRef<number>(-1); // store dirtyRevision that the file matches
   const busyRef = useRef(false);
@@ -126,6 +138,15 @@ export function useLocalFileSync(): FileSyncControls {
 
   const passphrase = () => usePlannerStore.getState().lockPassphrase;
   const hasUnsavedChanges = () => usePlannerStore.getState().dirtyRevision !== syncedRevRef.current;
+
+  /** Note who saved the file and which apps use it, from a fresh read. */
+  const noteSnap = useCallback(
+    (snap: SyncFileSnapshot) => {
+      linksRef.current = snap.linkedApps;
+      patch({ linkedApps: snap.linkedApps, ...(snap.savedBy ? { lastSavedBy: snap.savedBy } : {}) });
+    },
+    [patch],
+  );
 
   const applyFileWorkspace = useCallback((ws: PlannerWorkspace) => {
     usePlannerStore.getState().replaceWorkspace(ws);
@@ -157,12 +178,20 @@ export function useLocalFileSync(): FileSyncControls {
     if (!handle) return;
     const { workspace, dirtyRevision: rev } = usePlannerStore.getState();
     patch({ status: 'saving' });
-    knownModifiedRef.current = await writeSyncFile(handle, workspace, passphrase());
+    const res = await writeSyncFile(handle, workspace, passphrase(), linksRef.current);
+    knownModifiedRef.current = res.lastModified;
+    linksRef.current = res.linkedApps;
     syncedRevRef.current = rev;
     void rememberSyncBase(workspace.updatedAt);
     activeRef.current = true;
-    const at = new Date().toISOString();
-    patch({ status: 'idle', lastSavedAt: at, lastSavedBy: savedByThis(handle, at), error: null, conflictFileWorkspace: null });
+    patch({
+      status: 'idle',
+      lastSavedAt: res.savedBy.at,
+      lastSavedBy: res.savedBy,
+      linkedApps: res.linkedApps,
+      error: null,
+      conflictFileWorkspace: null,
+    });
   }, [patch]);
 
   /** Auto-save path: refuses to overwrite changes another device synced into the file. */
@@ -178,7 +207,7 @@ export function useLocalFileSync(): FileSyncControls {
       const current = await getSyncFileLastModified(handle);
       if (knownModifiedRef.current !== null && current !== knownModifiedRef.current) {
         const snap = await readSyncFile(handle, passphrase());
-        if (snap.savedBy) patch({ lastSavedBy: snap.savedBy });
+        noteSnap(snap);
         enterConflict(snap.workspace, snap.lastModified);
         return;
       }
@@ -192,7 +221,7 @@ export function useLocalFileSync(): FileSyncControls {
         void saveNow();
       }
     }
-  }, [enterConflict, fail, writeNow]);
+  }, [enterConflict, fail, noteSnap, writeNow]);
 
   /** Bring file and browser in step, newest copy wins. Used on app open and after reconnecting. */
   const reconcile = useCallback(async () => {
@@ -201,7 +230,7 @@ export function useLocalFileSync(): FileSyncControls {
     busyRef.current = true;
     try {
       const snap = await readSyncFile(handle, passphrase());
-      if (snap.savedBy) patch({ lastSavedBy: snap.savedBy });
+      noteSnap(snap);
       knownModifiedRef.current = snap.lastModified;
       const local = usePlannerStore.getState().workspace;
       const winner = reconcileDecision(local, snap.workspace, await loadSyncBase());
@@ -230,7 +259,7 @@ export function useLocalFileSync(): FileSyncControls {
     } finally {
       busyRef.current = false;
     }
-  }, [applyFileWorkspace, enterConflict, fail, patch, writeNow]);
+  }, [applyFileWorkspace, enterConflict, fail, noteSnap, patch, writeNow]);
 
   const adoptHandle = useCallback(
     async (handle: SyncFileHandle) => {
@@ -253,8 +282,9 @@ export function useLocalFileSync(): FileSyncControls {
         patch({ desktopMode: true });
         setState((st) => (st.status === 'unsupported' ? { ...st, status: 'unlinked' } : st));
       }
-      const handle = await loadRememberedHandle();
+      const [handle, place] = await Promise.all([loadRememberedHandle(), loadSyncPlace()]);
       if (cancelled) return;
+      if (place) patch({ webPlace: place });
       if (!handle) {
         patch({ startupDone: true });
         return;
@@ -294,7 +324,7 @@ export function useLocalFileSync(): FileSyncControls {
         const current = await getSyncFileLastModified(handle);
         if (current === knownModifiedRef.current) return;
         const snap = await readSyncFile(handle, passphrase());
-        if (snap.savedBy) patch({ lastSavedBy: snap.savedBy });
+        noteSnap(snap);
         if (hasUnsavedChanges()) {
           enterConflict(snap.workspace, snap.lastModified);
         } else {
@@ -317,7 +347,7 @@ export function useLocalFileSync(): FileSyncControls {
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('focus', onVis);
     };
-  }, [applyFileWorkspace, enterConflict, fail]);
+  }, [applyFileWorkspace, enterConflict, fail, noteSnap]);
 
   // Best-effort save when the tab is hidden or closed.
   useEffect(() => {
@@ -339,6 +369,7 @@ export function useLocalFileSync(): FileSyncControls {
     try {
       const handle = await pickNewSyncFile();
       await adoptHandle(handle);
+      linksRef.current = {}; // a fresh file: no app has signed it yet
       knownModifiedRef.current = null;
       await writeNow();
       usePlannerStore.getState().showToast(`Linked ${handle.name} — changes now save there automatically.`);
@@ -355,7 +386,7 @@ export function useLocalFileSync(): FileSyncControls {
         return;
       }
       const snap = await readSyncFile(handle, passphrase());
-      if (snap.savedBy) patch({ lastSavedBy: snap.savedBy });
+      noteSnap(snap);
       await adoptHandle(handle);
       knownModifiedRef.current = snap.lastModified;
       activeRef.current = true;
@@ -370,7 +401,7 @@ export function useLocalFileSync(): FileSyncControls {
     } catch (err) {
       if (!isPickerCancel(err)) fail(err);
     }
-  }, [adoptHandle, applyFileWorkspace, fail, patch, writeNow]);
+  }, [adoptHandle, applyFileWorkspace, fail, noteSnap, patch, writeNow]);
 
   const reconnect = useCallback(async () => {
     const handle = handleRef.current;
@@ -409,7 +440,7 @@ export function useLocalFileSync(): FileSyncControls {
           return;
         }
         const snap = await readSyncFile(target, passphrase());
-        if (snap.savedBy) patch({ lastSavedBy: snap.savedBy });
+        noteSnap(snap);
         await adoptHandle(target);
         patch({ folderChoice: null });
         knownModifiedRef.current = snap.lastModified;
@@ -436,7 +467,7 @@ export function useLocalFileSync(): FileSyncControls {
         fail(err);
       }
     },
-    [adoptHandle, applyFileWorkspace, enterConflict, fail, patch, writeNow],
+    [adoptHandle, applyFileWorkspace, enterConflict, fail, noteSnap, patch, writeNow],
   );
 
   const linkFolder = useCallback(
@@ -462,6 +493,14 @@ export function useLocalFileSync(): FileSyncControls {
   );
 
   const cancelFolderChoice = useCallback(() => patch({ folderChoice: null }), [patch]);
+
+  const setWebPlace = useCallback(
+    (place: string | null) => {
+      patch({ webPlace: place });
+      void rememberSyncPlace(place);
+    },
+    [patch],
+  );
 
   // Opens the sync file's folder in Finder. Opening the folder (the way Print opens its pages)
   // works in the Mac app; "reveal this file" was ignored there, so it is only a fallback.
@@ -489,6 +528,7 @@ export function useLocalFileSync(): FileSyncControls {
     activeRef.current = false;
     handleRef.current = null;
     knownModifiedRef.current = null;
+    linksRef.current = {};
     await forgetHandle();
     patch({
       status: desktopRef.current || isFileSyncSupported() ? 'unlinked' : 'unsupported',
@@ -498,6 +538,8 @@ export function useLocalFileSync(): FileSyncControls {
       conflictFileWorkspace: null,
       lastSavedAt: null,
       lastSavedBy: null,
+      linkedApps: {},
+      webPlace: null,
       folderChoice: null,
     });
   }, [patch]);
@@ -531,6 +573,7 @@ export function useLocalFileSync(): FileSyncControls {
     linkFolder,
     linkFile,
     cancelFolderChoice,
+    setWebPlace,
     revealFile,
   };
 }

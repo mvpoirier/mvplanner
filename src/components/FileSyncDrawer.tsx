@@ -10,7 +10,10 @@ import {
   FilePlus2,
   FolderOpen,
   FolderSync,
+  Globe,
   KeyRound,
+  Laptop,
+  Link2,
   Link2Off,
   Upload,
   X,
@@ -19,6 +22,8 @@ import type { FileSyncControls } from '../hooks/useLocalFileSync';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { describeSaver, parseSyncFileText, SYNC_FILE_SUGGESTED_NAME } from '../services/localFileSync';
 import { downloadBackup } from '../services/backup';
+import { SKIPPED_PLACE, syncLinkView, whenSaved } from '../services/syncLinkInfo';
+import { SYNC_PLACE_CHOICES } from '../services/localFileSync';
 import { useModal } from '../hooks/useModal';
 
 interface FileSyncDrawerProps {
@@ -59,6 +64,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
   };
 
   const { status } = sync;
+  const view = syncLinkView(sync);
   const linked = status === 'idle' || status === 'saving' || status === 'conflict' || status === 'error';
 
   return (
@@ -274,28 +280,91 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                 ) : (
                   <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-emerald-600" />
                 )}
-                <div className="min-w-0">
-                  <div className="font-bold text-slate-900 break-all select-text" title={sync.filePath ?? undefined}>
-                    {sync.filePath ?? sync.fileName}
+                <div className="min-w-0 space-y-1">
+                  <div className="font-bold text-slate-900">{view.title}</div>
+                  <div className="font-mono text-[10.5px] text-slate-600 break-all select-text" title={view.macPath ?? undefined}>
+                    {view.macPath ?? sync.fileName}
                   </div>
-                  <div className="text-[11px] text-slate-500">
-                    {status === 'saving'
-                      ? 'Saving…'
-                      : sync.lastSavedBy
-                        ? `Last saved ${fmtTime(sync.lastSavedBy.at)} by ${describeSaver(sync.lastSavedBy)}`
-                        : `Last saved ${fmtTime(sync.lastSavedAt)}`}
-                  </div>
+                  {!sync.desktopMode && view.macPath && (
+                    <div className="text-[10.5px] text-slate-500">Where it is on your Mac (from the Mac app).</div>
+                  )}
+                  {view.placeFromPerson && (
+                    <div className="text-[10.5px] text-slate-500">
+                      Where you said you saved it.{' '}
+                      <button type="button" className="underline cursor-pointer" onClick={() => sync.setWebPlace(null)}>
+                        Change
+                      </button>
+                    </div>
+                  )}
+                  {status === 'saving' && <div className="text-[11px] text-slate-500">Saving…</div>}
+                  {view.rows.length === 0 && status !== 'saving' && (
+                    <div className="text-[11px] text-slate-500">Last saved {fmtTime(sync.lastSavedAt)}</div>
+                  )}
                 </div>
               </div>
+              {(view.linked || view.onlyApp) && (
+                <div className="space-y-1">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold ${
+                      view.linked ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
+                    }`}
+                  >
+                    {view.linked && <Link2 className="w-3 h-3" />}
+                    {view.linked
+                      ? 'Linked: Mac app + website'
+                      : `Only the ${view.onlyApp === 'mac' ? 'Mac app' : 'website'} uses this file`}
+                  </span>
+                  {view.rows.map((r) => (
+                    <div key={r.app} className="flex items-center gap-1.5 text-slate-700">
+                      {r.app === 'mac' ? <Laptop className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5" />}
+                      <span>
+                        <b>{r.label}</b> · saved {whenSaved(r.at)}
+                        {r.last ? ' (last)' : ''}
+                      </span>
+                    </div>
+                  ))}
+                  {view.onlyApp && (
+                    <div className="flex items-center gap-1.5 text-slate-400">
+                      {view.onlyApp === 'mac' ? <Globe className="w-3.5 h-3.5" /> : <Laptop className="w-3.5 h-3.5" />}
+                      <span>{view.onlyApp === 'mac' ? 'Website' : 'Mac app'} · not linked yet</span>
+                    </div>
+                  )}
+                </div>
+              )}
+              {view.askPlace && status !== 'conflict' && (
+                <div className="rounded-lg border border-blue-200 bg-white p-3 space-y-2">
+                  <p className="font-bold text-slate-900">Where did you save {sync.fileName}?</p>
+                  <p className="text-slate-500">
+                    Browsers don&apos;t tell websites where a file is, so MVPlanner shows your answer. Once the Mac app
+                    saves this file, its exact place shows here instead.
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SYNC_PLACE_CHOICES.map((p) => (
+                      <button key={p} type="button" className={secondary} onClick={() => sync.setWebPlace(p)}>
+                        {p === 'this computer only' ? 'This computer only' : p}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="text-slate-500 underline cursor-pointer"
+                    onClick={() => sync.setWebPlace(SKIPPED_PLACE)}
+                  >
+                    Skip
+                  </button>
+                </div>
+              )}
               <p className="text-slate-600">
                 Changes save automatically. When you come back to this tab, newer changes from your other
                 computers are loaded.
               </p>
+              {!view.linked && (
               <p className="text-slate-500">
                 {sync.desktopMode
                   ? 'To share it with the website (Chrome or Edge): open Sync File there, choose “Open existing sync file” and pick this file.'
                   : 'To share it with the Mac app: open Sync File there and pick the cloud folder this file is in. The Mac app lists it so you can choose it.'}
               </p>
+              )}
               <div className="flex gap-2">
                 <button type="button" className={secondary} onClick={() => void sync.saveNow()}>
                   Save now

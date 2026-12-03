@@ -1,65 +1,31 @@
-// "● Synced 💻" at the bottom right of the planner. Hover says where it's saved, when, and whether
-// the Mac app (laptop) or the website (globe) saved it last.
+// "● Synced 🔗💻" at the bottom right of the planner. Hover says where the file is saved, whether
+// the Mac app (laptop) and the website (globe) both use it, and when each last saved.
 
 import React from 'react';
-import { Globe, Laptop } from 'lucide-react';
+import { Globe, Laptop, Link2 } from 'lucide-react';
 import type { FileSyncStatus } from '../hooks/useLocalFileSync';
-import { describeSaver, type SyncSavedBy } from '../services/localFileSync';
+import { whenSaved, type SyncLinkView } from '../services/syncLinkInfo';
 
 interface SyncStatusChipProps {
   status: FileSyncStatus;
-  fileName: string | null;
-  filePath: string | null;
+  view: SyncLinkView;
   lastSavedAt: string | null;
-  /** Which app wrote the sync file last (null for files written before v1.12). */
-  lastSavedBy?: SyncSavedBy | null;
   localSaving: boolean;
   onClick: () => void;
 }
 
-/** "~/Library/Mobile Documents/com~apple~CloudDocs/MVPlanner/x.json" → "iCloud Drive" */
-function placeName(path: string | null): string | null {
-  if (!path) return null;
-  if (path.includes('com~apple~CloudDocs')) return 'iCloud Drive';
-  const cs = path.match(/CloudStorage\/([^/]+)/)?.[1];
-  if (cs) return cs.replace(/^OneDrive-?/, 'OneDrive ').replace(/^GoogleDrive-.*/, 'Google Drive').replace(/-/g, ' ').trim();
-  if (/\/Dropbox\//.test(path)) return 'Dropbox';
-  if (/\/OneDrive\//.test(path)) return 'OneDrive';
-  return null;
-}
-const shortPath = (path: string) => {
-  const parts = path.split('/');
-  return parts.slice(-2).join('/');
-};
-const time = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : null;
+const AppIcon: React.FC<{ app: 'mac' | 'web'; className?: string }> = ({ app, className }) =>
+  app === 'mac' ? <Laptop className={className} aria-hidden="true" /> : <Globe className={className} aria-hidden="true" />;
 
-export const SyncStatusChip: React.FC<SyncStatusChipProps> = ({
-  status,
-  fileName,
-  filePath,
-  lastSavedAt,
-  lastSavedBy = null,
-  localSaving,
-  onClick,
-}) => {
-  const place = placeName(filePath);
-  const saved = time(lastSavedBy?.at ?? lastSavedAt);
-  const SaverIcon = lastSavedBy ? (lastSavedBy.app === 'mac' ? Laptop : Globe) : null;
-  const savedLine =
-    saved || lastSavedBy ? `Last saved${saved ? ` ${saved}` : ''}${lastSavedBy ? ` by ${describeSaver(lastSavedBy)}` : ''}` : '';
+export const SyncStatusChip: React.FC<SyncStatusChipProps> = ({ status, view, lastSavedAt, localSaving, onClick }) => {
+  const lastApp = view.rows.find((r) => r.last)?.app ?? view.rows[0]?.app ?? null;
 
   const { text, tone, tipTitle, tipLines } = (() => {
     switch (status) {
       case 'idle':
-        return {
-          text: 'Synced',
-          tone: 'ok',
-          tipTitle: place ? `Saved to ${place}` : 'Saved to your sync file',
-          tipLines: [filePath ? shortPath(filePath) : (fileName ?? ''), 'Click for sync settings'],
-        };
+        return { text: 'Synced', tone: 'ok', tipTitle: view.title, tipLines: [] as string[] };
       case 'saving':
-        return { text: 'Saving…', tone: 'busy', tipTitle: 'Saving to your sync file', tipLines: [filePath ?? fileName ?? ''] };
+        return { text: 'Saving…', tone: 'busy', tipTitle: 'Saving to your sync file', tipLines: [view.shortPath ?? ''] };
       case 'needs-permission':
         return {
           text: 'Reconnect',
@@ -88,32 +54,55 @@ export const SyncStatusChip: React.FC<SyncStatusChipProps> = ({
     }
   })();
 
-  const showSaver = status === 'idle' && !!savedLine;
-  const lines = tipLines.filter(Boolean);
+  const idle = status === 'idle';
+  const linkText = view.linked
+    ? 'Linked: Mac app + website'
+    : view.onlyApp
+      ? `Only the ${view.onlyApp === 'mac' ? 'Mac app' : 'website'} uses this file`
+      : null;
+  const lastRow = view.rows.find((r) => r.last) ?? view.rows[0];
+  const aria = idle
+    ? `${text}. ${tipTitle}.${linkText ? ` ${linkText}.` : ''}${lastRow ? ` Last saved ${whenSaved(lastRow.at)} by the ${lastRow.label}.` : ''}`
+    : `${text}. ${tipTitle}`;
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`sync-chip sync-chip-${tone}`}
-      aria-label={`${text}. ${tipTitle}${showSaver ? `. ${savedLine}` : ''}`}
-    >
+    <button type="button" onClick={onClick} className={`sync-chip sync-chip-${tone}`} aria-label={aria}>
       <span className="sync-chip-dot" aria-hidden="true" />
       <span>{text}</span>
-      {status === 'idle' && SaverIcon && <SaverIcon className="sync-chip-saver" aria-hidden="true" />}
+      {idle && view.linked && <Link2 className="sync-chip-saver" aria-hidden="true" />}
+      {idle && lastApp && <AppIcon app={lastApp} className="sync-chip-saver" />}
       <span className="binder-tip binder-tip-up" role="tooltip">
         <strong>{tipTitle}</strong>
-        {lines.map((l, i) => (
-          <React.Fragment key={i}>
-            {showSaver && i === lines.length - 1 && (
-              <span className="sync-tip-saver">
-                {SaverIcon && <SaverIcon aria-hidden="true" />}
-                {savedLine}
+        {idle ? (
+          <>
+            {view.shortPath && <span className="binder-tip-mono">{view.shortPath}</span>}
+            {linkText && (
+              <span className={`sync-tip-badge ${view.linked ? 'sync-tip-badge-ok' : 'sync-tip-badge-warn'}`}>
+                {view.linked && <Link2 aria-hidden="true" />}
+                {linkText}
               </span>
             )}
-            <span className={i === 0 && filePath && status === 'idle' ? 'binder-tip-mono' : undefined}>{l}</span>
-          </React.Fragment>
-        ))}
+            {view.rows.map((r) => (
+              <span key={r.app} className="sync-tip-row">
+                <AppIcon app={r.app} />
+                <span>
+                  <b>{r.label}</b> · saved {whenSaved(r.at)}
+                  {r.last ? ' (last)' : ''}
+                </span>
+              </span>
+            ))}
+            {view.onlyApp && (
+              <span className="sync-tip-row sync-tip-row-dim">
+                <AppIcon app={view.onlyApp === 'mac' ? 'web' : 'mac'} />
+                <span>{view.onlyApp === 'mac' ? 'Website' : 'Mac app'} · not linked yet</span>
+              </span>
+            )}
+            {view.rows.length === 0 && lastSavedAt && <span>Last saved {whenSaved(lastSavedAt)}</span>}
+            <span className="sync-tip-hint">Click for sync settings</span>
+          </>
+        ) : (
+          tipLines.filter(Boolean).map((l, i) => <span key={i}>{l}</span>)
+        )}
       </span>
     </button>
   );
