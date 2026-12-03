@@ -9,7 +9,9 @@ import {
   pickNewerCopy,
   reconcileDecision,
   SyncFileLockedError,
+  findSyncFiles,
 } from '../../services/localFileSync';
+import type { DesktopApi } from '../../platform/desktop';
 import { encryptJSON } from '../../store/cryptoLock';
 import type { PlannerWorkspace } from '../../types/planner';
 
@@ -78,5 +80,64 @@ describe('linked sync file', () => {
     expect(browserName('Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/131.0 Safari/537.36')).toBe('Chrome');
     expect(browserName('Mozilla/5.0 (Windows) AppleWebKit/537.36 Chrome/131.0 Safari/537.36 Edg/131.0')).toBe('Edge');
     expect(browserName('Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.1 Safari/605.1.15')).toBe('Safari');
+  });
+});
+
+describe('finding sync files on the Mac', () => {
+  const fakeMac = (files: Record<string, string>, mtimes: Record<string, number> = {}) => {
+    const dirs = new Set<string>();
+    for (const p of Object.keys(files)) {
+      const parts = p.split('/');
+      for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join('/'));
+    }
+    return {
+      fs: {
+        readdir: async (dir: string) => {
+          const names = new Map<string, boolean>();
+          for (const p of [...Object.keys(files), ...dirs]) {
+            if (p.startsWith(`${dir}/`) && !p.slice(dir.length + 1).includes('/')) {
+              names.set(p.slice(dir.length + 1), dirs.has(p));
+            }
+          }
+          if (names.size === 0 && !dirs.has(dir)) throw new Error('ENOENT: no such folder');
+          return [...names].map(([name, isDirectory]) => ({ name, isDirectory }));
+        },
+        readFile: async (p: string) => files[p],
+        stat: async (p: string) => ({ mtimeMs: mtimes[p] ?? 1, isFile: true, isDirectory: false }),
+      },
+    } as unknown as DesktopApi;
+  };
+  const ws = (savedBy?: unknown) => JSON.stringify({ ...createInitialWorkspace(), ...(savedBy ? { savedBy } : {}) });
+
+  it("finds the website's file and the Mac app's own file, newest first, and skips other JSON", async () => {
+    const mac = fakeMac(
+      {
+        '~/OneDrive/mvplanner-workspace.json': ws({ app: 'web', browser: 'Chrome', at: '2026-12-02T10:00:00Z' }),
+        '~/OneDrive/MVPlanner/mvplanner-workspace.json': ws({ app: 'mac', at: '2026-12-01T10:00:00Z' }),
+        '~/OneDrive/Marks/grades.json': '{"not":"a planner"}',
+        '~/OneDrive/Marks/broken.json': '{oops',
+        '~/OneDrive/notes.txt': 'hello',
+        '~/OneDrive/Deep/Deeper/mvplanner-workspace.json': ws(),
+      },
+      { '~/OneDrive/mvplanner-workspace.json': 20, '~/OneDrive/MVPlanner/mvplanner-workspace.json': 10 },
+    );
+    const found = await findSyncFiles(mac, '~/OneDrive/');
+    expect(found.map((f) => f.path)).toEqual([
+      '~/OneDrive/mvplanner-workspace.json',
+      '~/OneDrive/MVPlanner/mvplanner-workspace.json',
+    ]);
+    expect(found[0].savedBy?.app).toBe('web');
+    expect(found[1].where).toBe('MVPlanner');
+  });
+
+  it('lists passphrase-locked files too', async () => {
+    const locked = JSON.stringify(await encryptJSON(createInitialWorkspace(), 'pass'));
+    const found = await findSyncFiles(fakeMac({ '~/Dropbox/MVPlanner/mvplanner-workspace.json': locked }), '~/Dropbox');
+    expect(found).toHaveLength(1);
+    expect(found[0].locked).toBe(true);
+  });
+
+  it('finds nothing in an empty or missing folder', async () => {
+    expect(await findSyncFiles(fakeMac({}), '~/Nowhere')).toEqual([]);
   });
 });

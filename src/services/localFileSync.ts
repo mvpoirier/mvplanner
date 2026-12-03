@@ -331,3 +331,62 @@ export function pickNewerCopy(
   if (a === b) return 'same';
   return b > a ? 'file' : 'local';
 }
+
+/** A sync file found on this Mac that the Mac app can link (e.g. one the website made). */
+export interface SyncFileCandidate {
+  path: string;
+  name: string;
+  /** Folder it is in, relative to the folder that was searched ('' = that folder itself). */
+  where: string;
+  lastModified: number;
+  savedBy: SyncSavedBy | null;
+  /** Passphrase-locked: contents can't be read without the passphrase. */
+  locked: boolean;
+}
+
+/** Most folders and files looked at in one search, so a huge cloud folder can't stall the app. */
+const MAX_SCAN_DIRS = 60;
+const MAX_SCAN_FILES = 40;
+
+/**
+ * Mac app: MVPlanner sync files in `folder` and in the folders directly inside it (which covers
+ * the Mac app's own MVPlanner/ folder and a file the website saved anywhere near the top).
+ * Newest first. Files that aren't MVPlanner workspaces are left out.
+ */
+export async function findSyncFiles(d: DesktopApi, folder: string): Promise<SyncFileCandidate[]> {
+  const fs = d.fs!;
+  const root = folder.replace(/\/+$/, '');
+  const dirs: { path: string; where: string }[] = [{ path: root, where: '' }];
+  const jsonFiles: { path: string; name: string; where: string }[] = [];
+  for (let i = 0; i < dirs.length && i < MAX_SCAN_DIRS; i++) {
+    const dir = dirs[i];
+    let entries: { name: string; isDirectory: boolean }[];
+    try {
+      entries = await fs.readdir(dir.path);
+    } catch {
+      continue;
+    }
+    for (const e of entries) {
+      if (e.name.startsWith('.')) continue;
+      if (e.isDirectory) {
+        if (dir.where === '') dirs.push({ path: `${dir.path}/${e.name}`, where: e.name });
+      } else if (/\.json$/i.test(e.name)) {
+        jsonFiles.push({ path: `${dir.path}/${e.name}`, name: e.name, where: dir.where });
+      }
+    }
+  }
+  const out: SyncFileCandidate[] = [];
+  for (const f of jsonFiles.slice(0, MAX_SCAN_FILES)) {
+    try {
+      const data: unknown = JSON.parse(await fs.readFile(f.path, 'utf8'));
+      const locked = isEncryptedEnvelope(data);
+      if (!locked && !isValidWorkspace(data)) continue;
+      const savedBy = locked ? null : takeSavedBy(data as PlannerWorkspace).savedBy;
+      const lastModified = (await fs.stat(f.path)).mtimeMs;
+      out.push({ ...f, lastModified, savedBy, locked });
+    } catch {
+      /* unreadable or not JSON: not a sync file */
+    }
+  }
+  return out.sort((a, b) => b.lastModified - a.lastModified);
+}
