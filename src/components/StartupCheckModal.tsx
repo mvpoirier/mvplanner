@@ -27,6 +27,7 @@ import { updateReminderPrefs, useReminderPrefs } from '../store/reminderPrefs';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { createDemoBinder, DEMO_BINDER_ID } from '../presets/demoBinder';
 import { useModal } from '../hooks/useModal';
+import { drawAppIcon } from '../platform/appIcon';
 
 const PREF_KEY = 'mvplanner-startup-check';
 const AUTO_CLOSE_S = 3;
@@ -101,6 +102,7 @@ export const StartupCheckModal: React.FC<Props> = ({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const touched = useRef(false);
+  const appIcon = useMemo(() => drawAppIcon(96), []);
 
   const loadPerms = useCallback(async () => {
     const d = await getDesktopApp();
@@ -311,9 +313,7 @@ export const StartupCheckModal: React.FC<Props> = ({
         }}
       >
         <div className="flex items-center gap-3.5 px-6 pt-5 pb-3.5 border-b border-slate-200">
-          <div className="w-11 h-11 rounded-[10px] bg-blue-700 text-white grid place-items-center font-extrabold text-lg shrink-0">
-            MV
-          </div>
+          <img src={appIcon} alt="" width={48} height={48} className="w-12 h-12 shrink-0" />
           <div className="min-w-0">
             <h2 id="startup-title" className="text-[19px] font-bold text-slate-900 leading-tight">
               {title}

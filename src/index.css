@@ -903,7 +903,8 @@ body {
 
 .binder-tabs {
   position: absolute;
-  right: -27px;
+  left: calc(100% - 4px); /* each tab's root stays tucked under the cover's edge */
+  align-items: flex-start;
   top: 44px;
   display: flex;
   flex-direction: column;
@@ -922,11 +923,14 @@ body {
   border: 1px solid rgba(0, 0, 0, 0.18);
   border-left: none;
   box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.22);
-  transition: transform 0.15s ease;
+  transition: padding-left 0.15s ease;
 }
 
-.binder-tab:hover { transform: translateX(3px); }
-.binder-tab.active { transform: translateX(7px); box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.32); }
+/* Hover and the current month stick out further by growing, not sliding, so they stay attached */
+.binder-tab:hover { padding-left: 12px; }
+.binder-tab.active { padding-left: 16px; box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.32); }
+.binder-tab:focus { outline: none; }
+.binder-tab:focus-visible { box-shadow: inset 0 0 0 2px #1d4ed8, 2px 2px 5px rgba(0, 0, 0, 0.22); }
 /* Every tab the same size, so the Today marker matches the month dividers exactly */
 .binder-tab { height: 50px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
 .binder-tab-today { background: #fde2dc; color: #b91c1c; border-color: rgba(185, 28, 28, 0.28); }
