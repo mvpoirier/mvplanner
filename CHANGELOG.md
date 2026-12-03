@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.11.1] — 2026-12-03
+### Added
+- **Credit link:** the bottom of the ☰ menu now says "by Mike Poirier" and links to [mvpoirier.github.io](https://mvpoirier.github.io/). The README has the same credit.
+
 ## [1.11.0] — 2026-12-03
 ### Fixed
 - **Phone view** shows lesson formatting (bold, italic, highlight, links, lists) instead of raw `**` marks.

@@ -81,3 +81,7 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 ## For AI Agents
 
 AI agents read [AGENTS.md](AGENTS.md) first. Reviewers follow [REVIEWER.md](REVIEWER.md) and take work from [docs/review/QUEUE.md](docs/review/QUEUE.md); the builder follows [CLAUDE.md](CLAUDE.md).
+
+---
+
+MVPlanner is made by [Mike Poirier](https://mvpoirier.github.io/).
