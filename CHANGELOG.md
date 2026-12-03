@@ -10,6 +10,11 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.12.0] — 2026-12-03
+### Added
+- **Mac app startup check.** When the Mac app opens, a "Getting MVPlanner ready" window checks 8 things: notifications, full file access (sync file and printing), the menu bar, the sync file, saving on this Mac (with today's backup), that today falls in the open timetable, reminders, and that the Demo Timetable is on the shelf. Anything missing gets its own button, and **Allow all** asks for every missing permission at once (the app asks again after each app update). When everything passes it closes itself after 3 seconds. Run it again from ☰ → App → **Startup check**; untick "Check at every launch" to stop it opening by itself.
+- **"Last saved by" for the sync file.** The file now records whether the Mac app or the website (and which browser) saved it last. The startup check and the Sync drawer show it, so you can see the Mac app picked up what you did on the website.
+
 ## [1.11.1] — 2026-12-03
 ### Added
 - **Credit link:** the bottom of the ☰ menu now says "by Mike Poirier" and links to [mvpoirier.github.io](https://mvpoirier.github.io/). The README has the same credit.

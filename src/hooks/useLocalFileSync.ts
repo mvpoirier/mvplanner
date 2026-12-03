@@ -26,7 +26,9 @@ import {
   SyncFileLockedError,
   writeSyncFile,
   pathTarget,
+  savedByThis,
   type SyncFileHandle,
+  type SyncSavedBy,
 } from '../services/localFileSync';
 import { findCloudFolders, getDesktopApp, syncPathIn, type CloudFolder, type DesktopApi } from '../platform/desktop';
 
@@ -50,6 +52,10 @@ export interface FileSyncState {
   /** Path of the linked file (Mac app only). */
   filePath: string | null;
   cloudFolders: CloudFolder[] | null;
+  /** Which app wrote the sync file last, as far as this device has seen. */
+  lastSavedBy: SyncSavedBy | null;
+  /** The remembered file (if any) has been looked for at startup. */
+  startupDone: boolean;
 }
 
 export interface FileSyncControls extends FileSyncState {
@@ -92,6 +98,8 @@ export function useLocalFileSync(): FileSyncControls {
     desktopMode: false,
     filePath: null,
     cloudFolders: null,
+    lastSavedBy: null,
+    startupDone: false,
   }));
   const desktopRef = useRef<DesktopApi | null>(null);
   const patch = useCallback((p: Partial<FileSyncState>) => setState((s) => ({ ...s, ...p })), []);
@@ -142,7 +150,8 @@ export function useLocalFileSync(): FileSyncControls {
     syncedRevRef.current = rev;
     void rememberSyncBase(workspace.updatedAt);
     activeRef.current = true;
-    patch({ status: 'idle', lastSavedAt: new Date().toISOString(), error: null, conflictFileWorkspace: null });
+    const at = new Date().toISOString();
+    patch({ status: 'idle', lastSavedAt: at, lastSavedBy: savedByThis(handle, at), error: null, conflictFileWorkspace: null });
   }, [patch]);
 
   /** Auto-save path: refuses to overwrite changes another device synced into the file. */
@@ -158,6 +167,7 @@ export function useLocalFileSync(): FileSyncControls {
       const current = await getSyncFileLastModified(handle);
       if (knownModifiedRef.current !== null && current !== knownModifiedRef.current) {
         const snap = await readSyncFile(handle, passphrase());
+        if (snap.savedBy) patch({ lastSavedBy: snap.savedBy });
         enterConflict(snap.workspace, snap.lastModified);
         return;
       }
@@ -180,6 +190,7 @@ export function useLocalFileSync(): FileSyncControls {
     busyRef.current = true;
     try {
       const snap = await readSyncFile(handle, passphrase());
+      if (snap.savedBy) patch({ lastSavedBy: snap.savedBy });
       knownModifiedRef.current = snap.lastModified;
       const local = usePlannerStore.getState().workspace;
       const winner = reconcileDecision(local, snap.workspace, await loadSyncBase());
@@ -232,7 +243,11 @@ export function useLocalFileSync(): FileSyncControls {
         setState((st) => (st.status === 'unsupported' ? { ...st, status: 'unlinked' } : st));
       }
       const handle = await loadRememberedHandle();
-      if (!handle || cancelled) return;
+      if (cancelled) return;
+      if (!handle) {
+        patch({ startupDone: true });
+        return;
+      }
       handleRef.current = handle;
       patch({ fileName: handle.name, filePath: handle.path ?? null });
       try {
@@ -243,6 +258,7 @@ export function useLocalFileSync(): FileSyncControls {
       } catch (err) {
         fail(err);
       }
+      if (!cancelled) patch({ startupDone: true });
     })();
     return () => {
       cancelled = true;
@@ -267,6 +283,7 @@ export function useLocalFileSync(): FileSyncControls {
         const current = await getSyncFileLastModified(handle);
         if (current === knownModifiedRef.current) return;
         const snap = await readSyncFile(handle, passphrase());
+        if (snap.savedBy) patch({ lastSavedBy: snap.savedBy });
         if (hasUnsavedChanges()) {
           enterConflict(snap.workspace, snap.lastModified);
         } else {
@@ -327,6 +344,7 @@ export function useLocalFileSync(): FileSyncControls {
         return;
       }
       const snap = await readSyncFile(handle, passphrase());
+      if (snap.savedBy) patch({ lastSavedBy: snap.savedBy });
       await adoptHandle(handle);
       knownModifiedRef.current = snap.lastModified;
       activeRef.current = true;
@@ -380,6 +398,7 @@ export function useLocalFileSync(): FileSyncControls {
           return;
         }
         const snap = await readSyncFile(target, passphrase());
+        if (snap.savedBy) patch({ lastSavedBy: snap.savedBy });
         await adoptHandle(target);
         knownModifiedRef.current = snap.lastModified;
         activeRef.current = true;
@@ -416,6 +435,7 @@ export function useLocalFileSync(): FileSyncControls {
       error: null,
       conflictFileWorkspace: null,
       lastSavedAt: null,
+      lastSavedBy: null,
     });
   }, [patch]);
 

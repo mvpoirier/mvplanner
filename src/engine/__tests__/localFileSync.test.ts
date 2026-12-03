@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialWorkspace } from '../../presets/demoBinder';
 import {
+  browserName,
+  describeSaver,
   parseSyncFileText,
+  savedByThis,
+  takeSavedBy,
   pickNewerCopy,
   reconcileDecision,
   SyncFileLockedError,
@@ -56,5 +60,23 @@ describe('linked sync file', () => {
 
   it('rejects JSON that is not an MVPlanner workspace', async () => {
     await expect(parseSyncFileText('{"hello":"world"}', null)).rejects.toThrow(/MVPlanner workspace/);
+  });
+
+  it('stamps which app saved the file, and reads the stamp back off', () => {
+    expect(savedByThis({ path: '~/x.json' }, 'T')).toEqual({ app: 'mac', at: 'T' });
+    expect(savedByThis({}, 'T').app).toBe('web');
+    const ws = createInitialWorkspace();
+    const { workspace, savedBy } = takeSavedBy({ ...ws, savedBy: { app: 'web', browser: 'Chrome', at: 'T' } } as PlannerWorkspace);
+    expect(savedBy).toEqual({ app: 'web', browser: 'Chrome', at: 'T' });
+    expect(workspace).not.toHaveProperty('savedBy');
+    expect(takeSavedBy(ws).savedBy).toBeNull(); // files written before v1.12
+    expect(describeSaver({ app: 'mac', at: 'T' })).toBe('the Mac app');
+    expect(describeSaver({ app: 'web', browser: 'Edge', at: 'T' })).toBe('the website (Edge)');
+  });
+
+  it('names the browser from its user agent', () => {
+    expect(browserName('Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/131.0 Safari/537.36')).toBe('Chrome');
+    expect(browserName('Mozilla/5.0 (Windows) AppleWebKit/537.36 Chrome/131.0 Safari/537.36 Edg/131.0')).toBe('Edge');
+    expect(browserName('Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.1 Safari/605.1.15')).toBe('Safari');
   });
 });

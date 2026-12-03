@@ -196,10 +196,48 @@ export async function askPermission(handle: SyncFileHandle): Promise<boolean> {
   return (await handle.requestPermission()) === 'granted';
 }
 
+/** Who wrote the sync file last: the Mac app or the website (and which browser). */
+export interface SyncSavedBy {
+  app: 'mac' | 'web';
+  /** 'Chrome', 'Edge'… (website only) */
+  browser?: string;
+  at: string; // ISO time
+}
+
+/** The browser's everyday name, from its user agent. */
+export function browserName(ua: string = globalThis.navigator?.userAgent ?? ''): string | undefined {
+  if (/Edg\//.test(ua)) return 'Edge';
+  if (/OPR\//.test(ua)) return 'Opera';
+  if (/Firefox\//.test(ua)) return 'Firefox';
+  if (/Chrome\//.test(ua)) return 'Chrome';
+  if (/Safari\//.test(ua)) return 'Safari';
+  return undefined;
+}
+
+/** The stamp this copy of MVPlanner puts in the file it writes (a path handle = the Mac app). */
+export function savedByThis(handle: Pick<SyncFileHandle, 'path'>, at: string = new Date().toISOString()): SyncSavedBy {
+  return handle.path ? { app: 'mac', at } : { app: 'web', browser: browserName(), at };
+}
+
+/** "the Mac app" / "the website (Chrome)" */
+export function describeSaver(by: SyncSavedBy): string {
+  return by.app === 'mac' ? 'the Mac app' : by.browser ? `the website (${by.browser})` : 'the website';
+}
+
+/** Reads the "saved by" stamp off a file's workspace (files written before v1.12 have none). */
+export function takeSavedBy(ws: PlannerWorkspace | null): { workspace: PlannerWorkspace | null; savedBy: SyncSavedBy | null } {
+  if (!ws) return { workspace: null, savedBy: null };
+  const { savedBy, ...rest } = ws as PlannerWorkspace & { savedBy?: SyncSavedBy };
+  const ok = !!savedBy && (savedBy.app === 'mac' || savedBy.app === 'web') && typeof savedBy.at === 'string';
+  return { workspace: rest as PlannerWorkspace, savedBy: ok ? savedBy : null };
+}
+
 export interface SyncFileSnapshot {
   /** null when the file is empty (freshly created) */
   workspace: PlannerWorkspace | null;
   lastModified: number;
+  /** Which app wrote it last (null for files written before v1.12). */
+  savedBy: SyncSavedBy | null;
 }
 
 export class SyncFileLockedError extends Error {
@@ -237,8 +275,8 @@ export async function readSyncFile(
   passphrase: string | null,
 ): Promise<SyncFileSnapshot> {
   const lastModified = await handle.lastModified();
-  const workspace = await parseSyncFileText(await handle.readText(), passphrase);
-  return { workspace, lastModified };
+  const { workspace, savedBy } = takeSavedBy(await parseSyncFileText(await handle.readText(), passphrase));
+  return { workspace, lastModified, savedBy };
 }
 
 export async function getSyncFileLastModified(handle: SyncFileHandle): Promise<number> {
@@ -251,7 +289,8 @@ export async function writeSyncFile(
   workspace: PlannerWorkspace,
   passphrase: string | null,
 ): Promise<number> {
-  const payload = passphrase ? await encryptJSON(workspace, passphrase) : workspace;
+  const stamped = { ...workspace, savedBy: savedByThis(handle) };
+  const payload = passphrase ? await encryptJSON(stamped, passphrase) : stamped;
   await handle.writeText(JSON.stringify(payload, null, 2));
   return handle.lastModified();
 }

@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import type { FileSyncControls } from '../hooks/useLocalFileSync';
 import { usePlannerStore } from '../store/usePlannerStore';
-import { parseSyncFileText, SYNC_FILE_SUGGESTED_NAME } from '../services/localFileSync';
+import { describeSaver, parseSyncFileText, SYNC_FILE_SUGGESTED_NAME } from '../services/localFileSync';
 import { downloadBackup } from '../services/backup';
 import { useModal } from '../hooks/useModal';
 
@@ -235,7 +235,11 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                     {sync.filePath ?? sync.fileName}
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    {status === 'saving' ? 'Saving…' : `Last saved ${fmtTime(sync.lastSavedAt)}`}
+                    {status === 'saving'
+                      ? 'Saving…'
+                      : sync.lastSavedBy
+                        ? `Last saved ${fmtTime(sync.lastSavedBy.at)} by ${describeSaver(sync.lastSavedBy)}`
+                        : `Last saved ${fmtTime(sync.lastSavedAt)}`}
                   </div>
                 </div>
               </div>

@@ -62,6 +62,8 @@ export interface DesktopAppControls {
   allowNotifications: () => Promise<void>;
   menuBarAccess: NotifyAccess;
   sendTestReminder: () => Promise<void>;
+  /** Read the notification and menu bar permissions again (e.g. after the startup check asked). */
+  refreshAccess: () => Promise<void>;
   problem: string | null;
 }
 
@@ -214,6 +216,7 @@ export function useDesktopApp(binder: AcademicYearBinder, schedule: ResolvedSche
     allowNotifications,
     menuBarAccess,
     sendTestReminder,
+    refreshAccess: () => refreshAccess(desktop),
     problem,
   };
 }

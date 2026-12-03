@@ -19,6 +19,7 @@ import {
   Wrench,
   X,
   ChevronRight,
+  ShieldCheck,
 } from 'lucide-react';
 import type {
   AcademicYearBinder,
@@ -31,7 +32,7 @@ import { drawAppIcon } from '../platform/appIcon';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { downloadBackup } from '../services/backup';
 
-export type PanelTool = 'class' | 'schedule' | 'versions' | 'clear' | 'demo' | 'delete' | 'tools';
+export type PanelTool = 'class' | 'schedule' | 'versions' | 'clear' | 'demo' | 'delete' | 'tools' | 'startup';
 
 const BINDINGS: { id: BindingStyle; label: string; title: string }[] = [
   { id: 'notebook', label: 'Notebook', title: 'Stitched notebook, no rings' },
@@ -700,6 +701,21 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                       : `On · ${reminders.leadMin} min before`}
               </span>
             </button>
+
+            {desktopApp.isApp && (
+              <button
+                type="button"
+                title="Check notifications, file access, the sync file and today's timetable"
+                onClick={() => {
+                  onClose();
+                  onOpenTool('startup');
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-slate-600" />
+                Startup check…
+              </button>
+            )}
 
             {desktopApp.installState === 'available' && (
               <button
