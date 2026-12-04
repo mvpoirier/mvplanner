@@ -10,6 +10,12 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.16.0] — 2026-12-04
+### Added
+- **Edit a unit from its tag:** click a lesson's `U1 L5` tag to change this lesson's number (the unit's later lessons follow), move the lesson to another unit of the class, rename the unit or change how many lessons it has, remove the unit from this lesson only (the others renumber), or remove it from all its lessons. Notes always stay.
+- **Trash can on lessons:** hover a lesson with a note (or select it on a touch screen) for a small trash can in the bottom-right corner. It asks first, clears the text and keeps the unit tag, the same as ⌫. Hidden when printing.
+- **Undo button** in the "… to undo" messages at the bottom of the screen.
+
 ## [1.15.5] — 2026-12-03
 ### Fixed
 - **Restoring a .json backup sticks** when you use a sync file: the restored copy counts as your newest edit, so an older copy in the sync file can no longer replace it. A file that isn't an MVPlanner backup gets a clear message.

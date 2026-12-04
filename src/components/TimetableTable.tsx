@@ -3,6 +3,7 @@
 // Supports double-click inline cell editing & double-click inline weekly note editing.
 
 import React, { useEffect, useRef, useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import {
   cellKey,
   type AcademicYearBinder,
@@ -312,7 +313,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                                 </button>
                               )}
                               {plan?.unit && binder.units?.[plan.unit.id] && (
-                                <UnitTag binder={binder} unit={plan.unit} />
+                                <UnitTag binder={binder} unit={plan.unit} cellKey={cellKey(day.iso, period.id)} />
                               )}
                             </span>
                           </div>
@@ -395,6 +396,23 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                           </div>
                         )}
                       </div>
+                    )}
+                    {canEdit && !isEditing && !!plan?.text.trim() && (
+                      <button
+                        type="button"
+                        className="cell-trash"
+                        title="Clear this lesson (Undo brings it back)"
+                        aria-label="Clear this lesson"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          window.dispatchEvent(
+                            new CustomEvent('mvp-ask-clear', { detail: { date: day.iso, periodId: period.id } }),
+                          );
+                        }}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                      >
+                        <Trash2 className="w-3 h-3" strokeWidth={2.2} />
+                      </button>
                     )}
                   </td>
                 );

@@ -173,3 +173,116 @@ export function removeUnit(binder: AcademicYearBinder, unitId: string): Academic
 }
 
 export const unitKeyFor = (date: string, periodId: string) => cellKey(date, periodId);
+
+// ---------- Editing one unit (the pill on a lesson) ----------
+
+/** A unit's tagged lessons, in date order. */
+export function unitLessonKeys(binder: AcademicYearBinder, unitId: string): string[] {
+  return Object.keys(binder.cellPlans)
+    .filter((k) => binder.cellPlans[k].unit?.id === unitId)
+    .sort();
+}
+
+/** Number the unit's lessons from `fromKey` on as start, start+1, …; the unit's length follows the last one. */
+function renumber(
+  plans: Record<string, CellPlan>,
+  units: Record<string, UnitPlan>,
+  unitId: string,
+  fromKey: string,
+  start: number,
+) {
+  const keys = Object.keys(plans).filter((k) => plans[k].unit?.id === unitId).sort();
+  let n = start;
+  for (const k of keys) {
+    if (k < fromKey) continue;
+    plans[k] = { ...plans[k], unit: { id: unitId, lesson: n++ } };
+  }
+  const last = keys.length ? plans[keys[keys.length - 1]].unit!.lesson : 0;
+  if (!keys.length) delete units[unitId];
+  else if (units[unitId]) units[unitId] = { ...units[unitId], total: Math.max(1, last) };
+}
+
+/** Untag one lesson; its note stays (an empty lesson with no style goes away). */
+function untag(plans: Record<string, CellPlan>, key: string) {
+  const { unit: _u, ...rest } = plans[key];
+  void _u;
+  if (rest.text.trim() || rest.circled || rest.star || rest.strike) plans[key] = rest;
+  else delete plans[key];
+}
+
+/** Make this lesson "L{lesson}"; the unit's later lessons follow on from it. */
+export function setUnitLesson(binder: AcademicYearBinder, key: string, lesson: number): AcademicYearBinder {
+  const unit = binder.cellPlans[key]?.unit;
+  if (!unit || !binder.units?.[unit.id]) return binder;
+  const plans = { ...binder.cellPlans };
+  const units = { ...binder.units };
+  renumber(plans, units, unit.id, key, Math.max(1, Math.round(lesson)));
+  return { ...binder, cellPlans: plans, units };
+}
+
+/** Take the unit off this one lesson; the unit's later lessons move up one number. */
+export function removeUnitFromLesson(binder: AcademicYearBinder, key: string): AcademicYearBinder {
+  const unit = binder.cellPlans[key]?.unit;
+  if (!unit) return binder;
+  const plans = { ...binder.cellPlans };
+  const units = { ...(binder.units ?? {}) };
+  untag(plans, key);
+  renumber(plans, units, unit.id, key, unit.lesson);
+  return { ...binder, cellPlans: plans, units };
+}
+
+/** Move this lesson into another unit of the same class, in date order; both units renumber. */
+export function moveLessonToUnit(binder: AcademicYearBinder, key: string, targetId: string): AcademicYearBinder {
+  const from = binder.cellPlans[key]?.unit;
+  if (!from || from.id === targetId || !binder.units?.[targetId]) return binder;
+  const step = removeUnitFromLesson(binder, key);
+  const plans = { ...step.cellPlans };
+  const units = { ...(step.units ?? {}) };
+  const before = Object.keys(plans)
+    .filter((k) => plans[k].unit?.id === targetId && k < key)
+    .sort();
+  const start = before.length ? plans[before[before.length - 1]].unit!.lesson + 1 : 1;
+  plans[key] = { ...(plans[key] ?? { text: '', ink: 'pencil' }), unit: { id: targetId, lesson: start } };
+  renumber(plans, units, targetId, key, start);
+  return { ...step, cellPlans: plans, units };
+}
+
+/** Rename a unit (number and name). */
+export function renameUnit(binder: AcademicYearBinder, unitId: string, number: string, name: string): AcademicYearBinder {
+  const u = binder.units?.[unitId];
+  if (!u) return binder;
+  return { ...binder, units: { ...binder.units, [unitId]: { ...u, number: number.trim() || u.number, name: name.trim() } } };
+}
+
+/**
+ * Make a unit `length` lessons long. Shorter: the tags come off its last lessons (their notes stay).
+ * Longer: the class's next lessons after the unit's last one are tagged, skipping any in another unit.
+ */
+export function setUnitLength(
+  binder: AcademicYearBinder,
+  unitId: string,
+  length: number,
+  schedule?: ResolvedSchedule,
+): AcademicYearBinder {
+  const u = binder.units?.[unitId];
+  const keys = unitLessonKeys(binder, unitId);
+  if (!u || !keys.length) return binder;
+  const want = Math.max(1, Math.round(length));
+  const plans = { ...binder.cellPlans };
+  const units = { ...binder.units };
+  const lastKey = keys[keys.length - 1];
+  const last = plans[lastKey].unit!.lesson;
+  if (want < last) {
+    for (const k of keys) if (plans[k].unit!.lesson > want) untag(plans, k);
+  } else if (want > last) {
+    let n = last + 1;
+    for (const s of nextLessons(binder, u.courseId, lastKey, 400, schedule)) {
+      if (n > want) break;
+      if (plans[s.key]?.unit) continue;
+      plans[s.key] = { ...(plans[s.key] ?? { text: '', ink: 'pencil' }), unit: { id: unitId, lesson: n++ } };
+    }
+  }
+  const now = unitLessonKeys({ ...binder, cellPlans: plans }, unitId);
+  units[unitId] = { ...u, total: now.length ? plans[now[now.length - 1]].unit!.lesson : want };
+  return { ...binder, cellPlans: plans, units };
+}

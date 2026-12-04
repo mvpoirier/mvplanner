@@ -296,6 +296,48 @@ export default function App() {
     };
   }, [flushPersist]);
 
+  // Quick "Clear this lesson?" under a lesson (Backspace on a selected lesson, or its hover trash can)
+  const askClear = useCallback(
+    (date: string, periodId: string, el: HTMLElement) => {
+      const binder = usePlannerStore.getState().workspace.binders[usePlannerStore.getState().workspace.activeBinderId];
+      if (!binder || binder.archived) return;
+      const r = el.getBoundingClientRect();
+      const day = schedule.daysByIso[date];
+      const period = binder.periods.find((p) => p.id === periodId);
+      const course = day && period ? resolveSlot(binder, day, period).course : null;
+      setConfirmClear({
+        date,
+        periodId,
+        top: Math.min(r.bottom + 6, window.innerHeight - 120),
+        left: Math.max(8, Math.min(r.right - 256, window.innerWidth - 264)),
+        label: [course?.code, day ? `${day.dow} ${day.shortDate.replace('-', ' ')}` : '', period?.label].filter(Boolean).join(' · '),
+      });
+    },
+    [schedule],
+  );
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const { date, periodId } = (e as CustomEvent<{ date: string; periodId: string }>).detail;
+      const el = document.querySelector<HTMLElement>(`[data-cell="${date}__${periodId}"]`);
+      if (el) askClear(date, periodId, el);
+    };
+    window.addEventListener('mvp-ask-clear', onAsk);
+    return () => window.removeEventListener('mvp-ask-clear', onAsk);
+  }, [askClear]);
+
+  // A click anywhere outside "Clear this lesson?" closes it
+  useEffect(() => {
+    if (!confirmClear) return;
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest?.('[data-clear-confirm]')) setConfirmClear(null);
+    };
+    const t = setTimeout(() => document.addEventListener('pointerdown', onDown), 0);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('pointerdown', onDown);
+    };
+  }, [confirmClear]);
+
   // Show subtle bottom-left save badge briefly after each save
   useEffect(() => {
     if (localSaveStatus === 'idle') return;
@@ -339,17 +381,7 @@ export default function App() {
           const el = document.querySelector<HTMLElement>(`[data-cell="${sel.date}__${sel.periodId}"]`);
           if (binder && !binder.archived && plan?.text.trim() && el) {
             e.preventDefault();
-            const r = el.getBoundingClientRect();
-            const day = schedule.daysByIso[sel.date];
-            const period = binder.periods.find((p) => p.id === sel.periodId);
-            const course = day && period ? resolveSlot(binder, day, period).course : null;
-            setConfirmClear({
-              date: sel.date,
-              periodId: sel.periodId,
-              top: Math.min(r.bottom + 6, window.innerHeight - 120),
-              left: Math.max(8, Math.min(r.left, window.innerWidth - 264)),
-              label: [course?.code, day ? `${day.dow} ${day.shortDate.replace('-', ' ')}` : '', period?.label].filter(Boolean).join(' · '),
-            });
+            askClear(sel.date, sel.periodId, el);
           }
           return;
         }
@@ -372,7 +404,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, activeEdit, confirmClear, schedule, showToast, viewMode, activeBinder.archived]);
+  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, activeEdit, confirmClear, askClear, schedule, showToast, viewMode, activeBinder.archived]);
 
   // A changed selection or week closes the clear prompt
   useEffect(() => setConfirmClear(null), [selectedCell, safeWeekIdx]);
@@ -837,6 +869,7 @@ export default function App() {
         <div
           role="alertdialog"
           aria-label="Clear this lesson?"
+          data-clear-confirm
           className="fixed z-[70] w-64 p-3 rounded-xl bg-white border border-slate-200 shadow-xl text-xs flex flex-col gap-2"
           style={{ top: confirmClear.top, left: confirmClear.left }}
         >
@@ -938,8 +971,20 @@ export default function App() {
       )}
 
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-lg bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 shadow-xl max-w-md">
-          {toastMessage}
+        <div role="status" className="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-lg bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 shadow-xl max-w-md">
+          <span>{toastMessage}</span>
+          {/to undo\.?$/i.test(toastMessage) && (
+            <button
+              type="button"
+              className="shrink-0 font-bold text-sky-300 hover:text-sky-200 cursor-pointer"
+              onClick={() => {
+                undo();
+                usePlannerStore.setState({ toastMessage: null });
+              }}
+            >
+              Undo
+            </button>
+          )}
         </div>
       )}
     </div>
