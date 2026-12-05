@@ -1,6 +1,6 @@
 # Review Queue
 
-Statuses: Open → In progress (model) → Done (PR #n) → Checked (by builder)
+Statuses: Waiting (version) → Open → In progress (model) → Done (PR #n) → Checked (by builder). A **Waiting** brief is for a version that isn't live yet: reviewers skip it until the builder sets it to Open.
 
 The builder writes the briefs and adds rows here. Reviewers take the next Open brief from the top (see `REVIEWER.md`). Briefs are numbered in sequence and never renumbered. New briefs start from `TEMPLATE-brief.md`; reports follow `TEMPLATE-report.md`. **Suggested reviewer** says "any" or the capability needed (for example "needs a browser"), not a model.
 
@@ -16,6 +16,10 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 08 | [brief-08-mac-startup-sync-link.md](brief-08-mac-startup-sync-link.md) | Checked (PR #50) | needs the Mac app and a Chromium browser | High | Neon High · Opus 5.5 High | Code read: deleted file re-created, sign race, Save now in conflict, startup-check polish. Fix groups A and D. See [check](check-04-10-v1160.md) |
 | 09 | [brief-09-tools-groups-select.md](brief-09-tools-groups-select.md) | Checked (PR #52) | needs a browser | High | Neon High · Opus 5.5 High | Update renames saved plan, Reset in Select, Show big scrolling, phone layout; 1 rejected. Fix group B. See [check](check-04-10-v1160.md) |
 | 10 | [brief-10-proofread-v1150.md](brief-10-proofread-v1150.md) | Checked (PR #55) | any | Medium | Neon Medium · Sonnet 5.5 Medium | README 4 versions behind, AES jargon on screen, ⌘ on Windows, casing; released CHANGELOG left as is. Fix group D. See [check](check-04-10-v1160.md) |
+| 11 | [brief-11-v1161-sync-code-recheck.md](brief-11-v1161-sync-code-recheck.md) | Open | Non-Claude preferred | High | Neon High | Independent check of Claude's v1.16.1 sync and data-safety fixes (code read) |
+| 12 | [brief-12-v1161-sync-playtest.md](brief-12-v1161-sync-playtest.md) | Open | needs a browser (Chrome or Edge, two profiles) | High | Neon High · Opus 5.5 High | First hands-on playtest of sync, restores and bump; skip it without a browser |
+| 13 | [brief-13-v1170-themes-playtest.md](brief-13-v1170-themes-playtest.md) | Waiting (v1.17.0) | needs a browser with print preview | High | Neon High · Opus 5.5 High | Themes on screen and on paper; the builder sets it to Open when v1.17.0 is live |
+| 14 | [brief-14-v1180-tasks-playtest.md](brief-14-v1180-tasks-playtest.md) | Waiting (v1.18.0) | needs a browser | High | Neon High · Opus 5.5 High | Tasks, pinned notes, Board and reminders; the builder sets it to Open when v1.18.0 is live |
 
 Briefs 04 to 07 were written for v1.11.0 and reviewed at v1.16.0. All of 04–10 were code reads (the reviewer had no browser), so a hands-on playtest is still to do.
 
