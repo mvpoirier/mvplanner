@@ -11,13 +11,6 @@ Mike asked, from Workflow HQ, for new reviewer work in this repo. **Builder only
 3. Write the briefs Mike picks to `docs/review/` and add their rows to `QUEUE.md` (briefs need no "go").
 4. **Delete this whole section** in the same commit, so the Workflow HQ page stops showing "Reviewer work asked for". If Mike picks none, still delete it.
 
-## Check Reviews From Workflow HQ (5 Dec 2026)
-
-Mike asked, from Workflow HQ, for the finished reviewer work in this repo to be checked. **Builder only** (reviewers skip this section). On resume, before other work:
-
-1. Check each finished review waiting in `docs/review/QUEUE.md` and any open reviewer PRs (when asked: briefs 04 (PR #53), 05 (PR #49), 06 (PR #51), 07 (PR #54), 08 (PR #50), 09 (PR #52), 10 (PR #55)): check each finding, merge what's good and plan fixes for what it found. Build after Mike's "go".
-2. **Delete this whole section** in the same commit as the queue update, so the Workflow HQ page stops showing "Review check asked for". If nothing is waiting any more, still delete it.
-
 @AGENTS.md
 
 **Read `AGENTS.md` first** (the project, Mike's hard rules, branches); Claude Code loads it through the line above. This file is for the **builder**: the one session Mike is building with, normally Claude in his claude.ai Project or Claude Code.
