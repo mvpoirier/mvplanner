@@ -161,6 +161,35 @@ export interface WeeklyNoteItem {
   sourceCellKey?: string; // when pinned from a cell
 }
 
+/** A note pinned to every week from `since` (a Monday) until it is unpinned. */
+export interface PinnedNote extends WeeklyNoteItem {
+  since: string;
+}
+
+/** Notes panel → Tasks: one to-do. Not tied to a week; stays until ticked off. */
+export interface TaskItem {
+  id: string;
+  text: string;
+  /** A class (course id), one of your own categories (taskCategories id), or 'other'. */
+  cat: string;
+  /** Order within its class or category (lower = higher up). */
+  order: number;
+  /** Optional due date (ISO). */
+  due?: string;
+  /** The lesson it is due in (cell key): shows a badge there and adds it to that lesson's reminder. */
+  dueKey?: string;
+  /** Set when ticked off: it is then in the Done archive. */
+  doneAt?: string;
+  createdAt: string;
+}
+
+/** Your own task category (e.g. Admin, Marking). */
+export interface TaskCategory {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export interface TermRange {
   id: string;
   label: string;
@@ -245,6 +274,12 @@ export interface AcademicYearBinder {
   recurringRules: RecurringWeekdayRule[];
   cellPlans: Record<string, CellPlan>; // `${date}__${periodId}` -> CellPlan
   weeklyNotes: Record<string, WeeklyNoteItem[]>; // `${mondayIsoDate}` -> notes
+  /** Notes pinned to every week from their `since` Monday on. */
+  pinnedNotes?: PinnedNote[];
+  /** Notes panel → Tasks. */
+  tasks?: TaskItem[];
+  /** Your own task categories, in order. */
+  taskCategories?: TaskCategory[];
   terms?: TermRange[];
   /** Planned units, by id (see CellPlan.unit). */
   units?: Record<string, UnitPlan>;
@@ -275,6 +310,8 @@ export interface PlannerWorkspace {
     noteFont: NoteFontMode;
     paperSize: PaperSize;
     notesDisplay?: NotesDisplay;
+    /** Notes panel shows weekly Notes (default) or Tasks. */
+    notesTab?: 'notes' | 'tasks';
     /** Missing = 'ring2' (the original look). */
     binding?: BindingStyle;
     /** Missing = DEFAULT_TITLE_LOOK. */

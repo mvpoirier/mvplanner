@@ -19,7 +19,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 11 | [brief-11-v1161-sync-code-recheck.md](brief-11-v1161-sync-code-recheck.md) | Open | Non-Claude preferred | High | Neon High | Independent check of Claude's v1.16.1 sync and data-safety fixes (code read) |
 | 12 | [brief-12-v1161-sync-playtest.md](brief-12-v1161-sync-playtest.md) | Open | needs a browser (Chrome or Edge, two profiles) | High | Neon High · Opus 5.5 High | First hands-on playtest of sync, restores and bump; skip it without a browser |
 | 13 | [brief-13-v1170-themes-playtest.md](brief-13-v1170-themes-playtest.md) | Open | needs a browser with print preview | High | Neon High · Opus 5.5 High | Themes on screen and on paper (live in v1.17.0) |
-| 14 | [brief-14-v1180-tasks-playtest.md](brief-14-v1180-tasks-playtest.md) | Waiting (v1.18.0) | needs a browser | High | Neon High · Opus 5.5 High | Tasks, pinned notes, Board and reminders; the builder sets it to Open when v1.18.0 is live |
+| 14 | [brief-14-v1180-tasks-playtest.md](brief-14-v1180-tasks-playtest.md) | Open | needs a browser | High | Neon High · Opus 5.5 High | Tasks, pinned notes, Board and reminders; the builder sets it to Open when v1.18.0 is live |
 
 Briefs 04 to 07 were written for v1.11.0 and reviewed at v1.16.0. All of 04–10 were code reads (the reviewer had no browser), so a hands-on playtest is still to do.
 
