@@ -16,6 +16,8 @@ export interface AgendaItem {
   endMin: number | null;
   title: string; // course code, duty, event text or "Free"
   note: string | null; // first line of the lesson note
+  /** Open tasks due in this lesson (Notes panel → Tasks): always get a reminder. */
+  tasks?: string[];
 }
 
 const toMin = (hhmm: string) => {
@@ -78,6 +80,8 @@ export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule
       title,
       note: plainText(binder.cellPlans[cellKey]?.text ?? '').trim().split('\n')[0] || null,
     });
+    const due = (binder.tasks ?? []).filter((t) => !t.doneAt && t.dueKey === cellKey).map((t) => t.text);
+    if (due.length) items[items.length - 1].tasks = due;
   });
   return items.sort((a, b) => a.startMin - b.startMin);
 }
@@ -102,7 +106,9 @@ export function dueReminders(
   alreadySent: Set<string>,
 ): AgendaItem[] {
   return items.filter((i) => {
-    if (!opts.kinds[i.kind] || opts.skips.includes(i.cellKey) || alreadySent.has(i.cellKey)) return false;
+    if (alreadySent.has(i.cellKey)) return false;
+    // A lesson with a task due in it always gets its reminder.
+    if (!i.tasks?.length && (!opts.kinds[i.kind] || opts.skips.includes(i.cellKey))) return false;
     const due = i.startMin - opts.leadMin;
     // From the reminder time until the item starts ("at start": its first minute)
     return nowMin >= due && nowMin < Math.max(i.startMin, due + 1);
@@ -114,5 +120,6 @@ export function reminderText(i: AgendaItem, nowMin: number, includeNote: boolean
   const when = mins <= 0 ? 'Now' : `In ${mins} min`;
   const what = i.kind === 'free' ? `${i.periodLabel} free period` : `${i.periodLabel} ${i.title}`;
   const note = includeNote && i.note ? ` — ${i.note}` : '';
-  return `${when} · ${what} at ${i.start}${note}`.slice(0, 300);
+  const tasks = i.tasks?.length ? ` · Task${i.tasks.length > 1 ? 's' : ''}: ${i.tasks.join('; ')}` : '';
+  return `${when} · ${what} at ${i.start}${tasks}${note}`.slice(0, 300);
 }

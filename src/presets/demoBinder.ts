@@ -167,6 +167,29 @@ export function createDemoBinder(today: string = todayISO()): AcademicYearBinder
     { id: 'demo-n2', text: 'Start your own: ☰ → New Year Setup Wizard', ink: 'blue' },
     { id: 'demo-n3', text: 'Click “Not synced” (bottom right) to save to iCloud or OneDrive.', ink: 'pencil' },
   ];
+  // Notes panel → Tasks: a few made-up to-dos, two of them due in a lesson (badge + reminder)
+  const at = (dayIdx: number, periodId: string) => {
+    const day = week.days[dayIdx];
+    return day ? { due: day.iso, dueKey: cellKey(day.iso, periodId) } : {};
+  };
+  const made = binder.createdAt ?? new Date().toISOString();
+  binder.taskCategories = [{ id: 'demo-cat-admin', name: 'Admin', color: '#e2e8f0' }];
+  binder.tasks = [
+    { id: 'demo-t1', text: 'Mark circuits test', cat: 'PHY10', order: 0, ...at(3, 'P1'), createdAt: made },
+    { id: 'demo-t2', text: 'Print worksheet 3.2', cat: 'PHY10', order: 1, createdAt: made },
+    { id: 'demo-t3', text: 'Order titration kit', cat: 'CHEM11', order: 0, ...at(1, 'P1'), createdAt: made },
+    { id: 'demo-t4', text: 'Report comments', cat: 'SCI8', order: 0, createdAt: made },
+    { id: 'demo-t5', text: 'Dept meeting agenda', cat: 'demo-cat-admin', order: 0, createdAt: made },
+    { id: 'demo-t6', text: 'Drag ⋮⋮ to reorder; tick to finish (it goes to Done)', cat: 'other', order: 0, createdAt: made },
+  ];
+  binder.pinnedNotes = [
+    {
+      id: 'demo-pin1',
+      text: 'Pinned notes show every week. Hover a note: 📌 top right pins it.',
+      ink: 'red',
+      since: week.mondayIso,
+    },
+  ];
   return binder;
 }
 

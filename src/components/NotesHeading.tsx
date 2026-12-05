@@ -1,16 +1,23 @@
-// The "Notes" heading on the right page. Click it to choose how weekly notes look:
-// all one colour (light yellow by default), your own palette, or a plain bulleted list.
+// The top of the right-page panel: a Notes | Tasks switch, and (for Notes) a ⌄ menu to choose
+// how weekly notes look: all one colour (light yellow by default), your own palette, or a list.
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { DEFAULT_NOTES_DISPLAY, type NotesDisplayMode } from '../types/planner';
+import { openTaskCount } from '../engine/tasks';
 
 const SWATCHES = ['#fff59d', '#f8c9dc', '#cdeccd', '#d3e5fb', '#fed7aa', '#e9d5ff'];
 
 export const NotesHeading: React.FC = () => {
   const display = usePlannerStore((s) => s.workspace.uiPreferences.notesDisplay ?? DEFAULT_NOTES_DISPLAY);
   const setNotesDisplay = usePlannerStore((s) => s.setNotesDisplay);
+  const tab = usePlannerStore((s) => s.workspace.uiPreferences.notesTab ?? 'notes');
+  const setNotesTab = usePlannerStore((s) => s.setNotesTab);
+  const taskCount = usePlannerStore((s) => {
+    const b = s.workspace.binders[s.workspace.activeBinderId];
+    return b ? openTaskCount(b) : 0;
+  });
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -46,16 +53,43 @@ export const NotesHeading: React.FC = () => {
 
   return (
     <div className="relative" ref={ref}>
-      <button
-        type="button"
-        className="notes-panel-hdr notes-hdr-btn"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="dialog"
-        title="How notes look"
-      >
-        Notes <ChevronDown className="w-3 h-3 opacity-50" />
-      </button>
-      {open && (
+      <div className="notes-panel-hdr notes-switch-row">
+        <div className="notes-switch" role="tablist" aria-label="Notes or Tasks">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'notes'}
+            className={tab === 'notes' ? 'on' : ''}
+            onClick={() => setNotesTab('notes')}
+            title="Notes for this week"
+          >
+            Notes
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'tasks'}
+            className={tab === 'tasks' ? 'on' : ''}
+            onClick={() => setNotesTab('tasks')}
+            title="Tasks for your classes (not tied to one week)"
+          >
+            Tasks{taskCount > 0 && <span className="notes-switch-count">{taskCount}</span>}
+          </button>
+        </div>
+        {tab === 'notes' && (
+          <button
+            type="button"
+            className="notes-hdr-btn notes-look-btn"
+            onClick={() => setOpen((o) => !o)}
+            aria-haspopup="dialog"
+            aria-label="How notes look"
+            title="How notes look"
+          >
+            <ChevronDown className="w-3 h-3 opacity-60" />
+          </button>
+        )}
+      </div>
+      {open && tab === 'notes' && (
         <div className="notes-display-menu" role="dialog" aria-label="How notes look">
           {mode('single', 'All one colour', 'Every note the same colour')}
           {display.mode === 'single' && (

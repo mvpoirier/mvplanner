@@ -10,6 +10,19 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.18.0] — 2026-12-05
+### Added
+- **Tasks:** the right-hand panel has a **Notes | Tasks** switch (the small grey number is how many tasks are open). Tasks are not tied to a week: each one stays until you tick it off.
+- Tasks are **grouped by class** in your timetable colours, then **your own categories** (for example Admin or Marking, each with its own colour), then **Other**. A task added without a class or category goes into Other. The dropdown at the top shows all classes, *Due this week* or one class or category (with how many are open), and has **+ New / edit categories…** (rename, recolour, delete; a deleted category's tasks move to Other).
+- **Order is the priority:** drag ⋮⋮ to move a task up or down, or into another class. New tasks go to the top. Double-click a task to edit it; hover for the trash can.
+- **Add a task** (bottom of the panel): type it, pick a class or category and, if you like, a due date: the class's next lesson, the lesson after, or any date (Today and Tomorrow for categories).
+- **Lesson badges and reminders:** a class task due in a lesson shows a small 🔔 badge across the bottom of that lesson (red if late). Click it to see that class's tasks. That lesson's reminder names the task, and it always reminds you, even if reminders for that class or lesson are switched off. Badges don't print.
+- **Done archive:** a ticked task greys out for a few seconds (tick again, or ⌘Z, to undo) and then moves to **Done** at the bottom of the panel. Open it and press ↩ to put any task back in its class. *Clear archive…* empties it (it asks twice).
+- **Board** (bottom of the panel): the same tasks full-screen, one column per class and category, with *All* or *Due this week*, + Add in each column, Categories… and the Done archive.
+- **Pinned notes:** hover a note for a small 📌 (top right, "Pin to every week") and a trash can (bottom right, "Delete note"), kept apart so they're hard to mix up. A pinned note shows at the top of Notes every week from then on, until you unpin it (it then stays on the week you unpinned it from).
+- The **Demo Timetable** has a few made-up tasks, an Admin category and a pinned note to try.
+- Tasks, categories and pinned notes are saved with each timetable, so they go in the sync file and backups like everything else.
+
 ## [1.17.0] — 2026-12-05
 ### Added
 - **Themes** (☰ → Look → Themes…): change how your timetable looks. Lessons, notes, class colours and settings stay exactly the same. Default is the look you know.
