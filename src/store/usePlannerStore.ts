@@ -27,6 +27,8 @@ import { locateToday, resolveSchedule } from '../engine/cycleEngine';
 import { scheduleOn } from '../engine/scheduleChanges';
 import { todayISO } from '../engine/dateUtils';
 import { nextCellPlan } from '../engine/clearLessons';
+import { sanitizeThemeList, MAX_CUSTOM_THEMES } from '../themes/engine';
+import { DEFAULT_PRINT_LOOK, type PrintLook, type ThemeDef } from '../themes/types';
 import { withClassTools } from '../engine/classroomTools';
 import {
   decryptJSON,
@@ -92,6 +94,18 @@ interface PlannerState {
   setBinding: (binding: BindingStyle) => void;
   setNotesDisplay: (patch: Partial<NotesDisplay>) => void;
   setTitleLook: (patch: Partial<TitleLook>) => void;
+
+  // Themes (look only)
+  /** A theme shown for a moment (hovering in the picker, editing); not saved. */
+  themePreview: ThemeDef | null;
+  setThemePreview: (theme: ThemeDef | null) => void;
+  /** Uses a theme for the open timetable. */
+  setBinderTheme: (themeId: string) => void;
+  /** Saves (adds or updates) one of your own themes. */
+  saveCustomTheme: (theme: ThemeDef) => void;
+  /** Deletes one of your own themes; timetables that used it go back to Default. */
+  deleteCustomTheme: (themeId: string) => void;
+  setPrintLook: (themeId: string, patch: Partial<PrintLook>) => void;
   showToast: (msg: string) => void;
 
   // Cell & note editing
@@ -143,7 +157,23 @@ export function normaliseWorkspace(raw: unknown): PlannerWorkspace | null {
   const ids = Object.keys(ws.binders);
   if (ids.length === 0) return null;
   const activeBinderId = ws.binders[ws.activeBinderId] ? ws.activeBinderId : ids[0];
-  return withDemoClassLists({ ...ws, activeBinderId });
+  const out: PlannerWorkspace = { ...ws, activeBinderId };
+  if (ws.customThemes !== undefined) out.customThemes = sanitizeThemeList(ws.customThemes);
+  return withDemoClassLists(out);
+}
+
+/** Undo/redo bring lessons back, never an older theme: keep each timetable's current theme. */
+function keepThemes(restored: Binders, current: Binders): Binders {
+  let changed = false;
+  const out: Binders = { ...restored };
+  for (const [id, b] of Object.entries(restored)) {
+    const now = current[id]?.themeId;
+    if (current[id] && b.themeId !== now) {
+      out[id] = { ...b, themeId: now };
+      changed = true;
+    }
+  }
+  return changed ? out : restored;
 }
 
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -364,6 +394,52 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       setPrefs({ titleLook: { ...(get().workspace.uiPreferences.titleLook ?? DEFAULT_TITLE_LOOK), ...patch } }),
     setNotesDisplay: (patch) =>
       setPrefs({ notesDisplay: { ...(get().workspace.uiPreferences.notesDisplay ?? DEFAULT_NOTES_DISPLAY), ...patch } }),
+
+    themePreview: null,
+    setThemePreview: (theme) => set({ themePreview: theme }),
+
+    setBinderTheme: (themeId) => {
+      const ws = get().workspace;
+      const b = ws.binders[ws.activeBinderId];
+      if (!b) return;
+      const next = { ...b };
+      if (themeId === 'default') delete next.themeId;
+      else next.themeId = themeId;
+      // A look change, not an edit: no undo step (undo keeps the theme you chose).
+      commit({ ...ws, binders: { ...ws.binders, [b.id]: next } }, { history: false });
+    },
+
+    saveCustomTheme: (theme) => {
+      const ws = get().workspace;
+      const list = ws.customThemes ?? [];
+      const i = list.findIndex((t) => t.id === theme.id);
+      const clean = { ...theme, builtIn: undefined };
+      delete clean.builtIn;
+      const next = i >= 0 ? list.map((t, k) => (k === i ? clean : t)) : [...list, clean].slice(-MAX_CUSTOM_THEMES);
+      commit({ ...ws, customThemes: next }, { history: false });
+    },
+
+    deleteCustomTheme: (themeId) => {
+      const ws = get().workspace;
+      const binders = { ...ws.binders };
+      for (const [id, b] of Object.entries(binders)) {
+        if (b.themeId === themeId) {
+          const nb = { ...b };
+          delete nb.themeId;
+          binders[id] = nb;
+        }
+      }
+      commit(
+        { ...ws, binders, customThemes: (ws.customThemes ?? []).filter((t) => t.id !== themeId) },
+        { history: false },
+      );
+    },
+
+    setPrintLook: (themeId, patch) => {
+      const prefs = get().workspace.uiPreferences;
+      const cur = prefs.printLooks?.[themeId];
+      setPrefs({ printLooks: { ...(prefs.printLooks ?? {}), [themeId]: { ...DEFAULT_PRINT_LOOK, ...cur, ...patch } } });
+    },
 
     showToast: (msg) => {
       if (toastTimer) clearTimeout(toastTimer);
@@ -590,8 +666,11 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       // Same binder reloaded (e.g. newer copy from a sync) → stay on the page being viewed.
       const sameBinder = !!active && active.id === state.workspace.activeBinderId;
       // Keeps the incoming updatedAt: it says how new this copy is (the sync file compares it).
+      // Themes from a file are checked: colours and choices only, never anything else.
+      const checked = next.customThemes !== undefined ? { ...next, customThemes: sanitizeThemeList(next.customThemes) } : next;
       set({
-        workspace: next,
+        workspace: checked,
+        themePreview: null,
         ...(sameBinder ? {} : active ? todayNav(active) : NAV_ZERO),
         selectedCell: null,
         past: [],
@@ -605,7 +684,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     undo: () => {
       const state = get();
       if (state.past.length === 0) return;
-      const binders = state.past[state.past.length - 1];
+      const binders = keepThemes(state.past[state.past.length - 1], state.workspace.binders);
       const activeBinderId = binders[state.workspace.activeBinderId] ? state.workspace.activeBinderId : Object.keys(binders)[0];
       commit(
         { ...state.workspace, activeBinderId, binders },
@@ -624,7 +703,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     redo: () => {
       const state = get();
       if (state.future.length === 0) return;
-      const binders = state.future[0];
+      const binders = keepThemes(state.future[0], state.workspace.binders);
       const activeBinderId = binders[state.workspace.activeBinderId] ? state.workspace.activeBinderId : Object.keys(binders)[0];
       commit(
         { ...state.workspace, activeBinderId, binders },

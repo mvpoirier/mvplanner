@@ -1,0 +1,77 @@
+/* The Themes picker and the theme editor. These stay light whatever theme is in use. */
+.themes-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; background: rgba(15,23,42,.18); }
+.themes-sheet { width: min(1120px, 100vw); max-height: min(62vh, 640px); display: flex; flex-direction: column; gap: 8px; background: #fff; color: #0f172a; border-radius: 18px 18px 0 0; padding: 16px 20px 12px; box-shadow: 0 -18px 50px rgba(15,23,42,.25); font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.themes-scroll { overflow-y: auto; padding: 2px 4px 8px 2px; }
+.themes-sec { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #64748b; margin: 8px 0 6px; }
+.themes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.theme-card { position: relative; border: 2px solid #e2e8f0; border-radius: 12px; background: #fff; overflow: visible; transition: border-color .15s, box-shadow .15s; }
+.theme-card:hover, .theme-card:focus-within { border-color: #93c5fd; box-shadow: 0 6px 18px rgba(37,99,235,.14); }
+.theme-card.on { border-color: #2563eb; }
+.theme-card-pick { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px 10px 0 0; overflow: hidden; }
+.theme-card-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
+.theme-card:hover .theme-card-actions, .theme-card:focus-within .theme-card-actions { opacity: 1; }
+.theme-act { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; }
+.theme-act:hover { background: #f1f5f9; }
+.theme-act.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.theme-act.primary:hover { background: #1d4ed8; }
+.theme-act.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+.theme-card-meta { padding: 6px 9px 8px; }
+.theme-card-name { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #0f172a; min-height: 22px; }
+.theme-inuse { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 800; color: #1d4ed8; background: #dbeafe; padding: 1px 6px; border-radius: 99px; white-space: nowrap; }
+.theme-card-blurb { font-size: 11px; color: #64748b; line-height: 1.3; margin-top: 1px; }
+.theme-more { padding: 2px; border-radius: 6px; color: #475569; background: none; border: 0; cursor: pointer; }
+.theme-more:hover { background: #f1f5f9; }
+.theme-menu { position: absolute; right: 0; bottom: 100%; z-index: 5; min-width: 132px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 10px 28px rgba(15,23,42,.18); padding: 4px; }
+.theme-menu button { display: flex; width: 100%; align-items: center; gap: 7px; padding: 6px 8px; font-size: 12.5px; border: 0; background: none; border-radius: 6px; color: #1e293b; cursor: pointer; text-align: left; }
+.theme-menu button:hover { background: #f1f5f9; }
+.theme-menu button.danger { color: #dc2626; }
+.theme-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 11.5px; color: #991b1b; margin-top: 2px; }
+.theme-rename { flex: 1; min-width: 0; font-size: 12.5px; padding: 2px 6px; border: 1px solid #93c5fd; border-radius: 6px; }
+.theme-new { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 130px; border: 2px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; color: #1e293b; font-size: 13px; font-weight: 700; cursor: pointer; }
+.theme-new:hover { border-color: #60a5fa; background: #eff6ff; }
+.theme-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 700; padding: 7px 13px; border-radius: 9px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; cursor: pointer; }
+.theme-btn:hover { background: #f1f5f9; }
+.theme-btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.theme-btn.primary:hover { background: #1d4ed8; }
+.theme-btn.grow { flex: 1; }
+
+/* Editor drawer */
+.theme-editor { position: fixed; top: 0; right: 0; bottom: 0; z-index: 85; width: min(370px, 100vw); display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 12px; background: #fff; color: #0f172a; box-shadow: -16px 0 44px rgba(15,23,42,.22); font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.th-live { font-size: 11px; font-weight: 700; color: #16a34a; }
+.th-info { font-size: 12px; line-height: 1.4; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 9px; padding: 7px 9px; }
+.th-name { font-size: 15px; font-weight: 700; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 9px; color: #0f172a; background: #fff; }
+.th-name:focus { outline: 2px solid #93c5fd; border-color: #60a5fa; }
+.th-scroll { flex: 1; overflow-y: auto; margin: 0 -6px; padding: 0 6px 8px; }
+.th-sec { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #64748b; margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid #f1f5f9; }
+.th-sec:first-child { border-top: 0; margin-top: 4px; padding-top: 0; }
+.th-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.th-color { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: #334155; padding: 2px 0; }
+.th-color input[type='color'] { width: 30px; height: 22px; padding: 0; border: 1px solid #cbd5e1; border-radius: 5px; background: none; cursor: pointer; }
+.th-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: #334155; margin: 6px 0; }
+.th-changed { font-size: 9.5px; font-weight: 800; color: #b45309; background: #fef3c7; border-radius: 99px; padding: 0 5px; margin-left: 5px; vertical-align: 1px; }
+.th-seg { display: inline-flex; background: #f1f5f9; border-radius: 8px; padding: 2px; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
+.th-seg button { font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 6px; border: 0; background: none; color: #475569; cursor: pointer; }
+.th-seg button.on { background: #fff; color: #1d4ed8; box-shadow: 0 1px 3px rgba(15,23,42,.15); }
+.th-select { font-size: 12px; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; color: #0f172a; max-width: 190px; }
+.th-note { font-size: 11px; color: #64748b; line-height: 1.35; margin: 4px 0; }
+.th-link { font-size: 11px; color: #2563eb; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.th-more { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: #2563eb; background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.th-check { display: flex; align-items: flex-start; gap: 7px; font-size: 12.5px; color: #334155; margin: 8px 0; cursor: pointer; }
+.th-check input { margin-top: 2px; }
+.th-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.th-opt { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: #475569; padding: 5px 2px; border: 1.5px solid #e2e8f0; border-radius: 8px; background: #fff; cursor: pointer; }
+.th-opt.on { border-color: #2563eb; color: #1d4ed8; background: #eff6ff; }
+.th-opt-s { display: block; width: 34px; height: 18px; border-radius: 3px; background: #fde68a; }
+.th-opt-bar { background: #fff; box-shadow: inset 4px 0 0 #f59e0b; border: 1px solid #e2e8f0; }
+.th-opt-highlight { background: linear-gradient(transparent 45%, #fde047 45%, #fde047 85%, transparent 85%); }
+.th-opt-outline { background: #fff; border: 2px solid #f59e0b; }
+.th-opt-tint { background: #fef3c7; }
+.th-opt-wash { background: radial-gradient(ellipse at 40% 50%, #fcd34d 0%, #fde68a88 60%, transparent 75%); }
+.th-opt-tape { background: repeating-linear-gradient(45deg, #fcd34d 0 4px, #fde68a 4px 8px); opacity: .9; }
+.th-foot { display: flex; gap: 6px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+@media (max-width: 640px) {
+  .themes-sheet { max-height: 80vh; padding: 12px; }
+  .themes-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .theme-card-actions { opacity: 1; }
+  .theme-editor { top: auto; height: 62vh; width: 100vw; border-radius: 16px 16px 0 0; }
+}

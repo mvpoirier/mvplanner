@@ -22,6 +22,8 @@ import { NotesHeading } from './NotesHeading';
 import { removeSequenceLine } from '../engine/unitsAndSequences';
 import { UnitTag } from './UnitTag';
 import { usePlannerStore, type SelectedCell } from '../store/usePlannerStore';
+import { useActiveTheme } from '../themes/useTheme';
+import { classVars, isPlainDefault, paperIsDark } from '../themes/engine';
 
 function getRowWeight(period: PeriodRow): number {
   if (period.height) return period.height;
@@ -66,6 +68,13 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   const updateCellPlan = usePlannerStore((s) => s.updateCellPlan);
   const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
   const inlineRef = useRef<HTMLTextAreaElement>(null);
+  // Themes: plain Default keeps the original inline colours exactly. Any other theme draws class
+  // colours through CSS variables (the class colour itself stays the user's own).
+  const theme = useActiveTheme(week.mondayIso);
+  const themed = !isPlainDefault(theme);
+  const darkPaper = themed && paperIsDark(theme);
+  const clsStyle = (color: string): React.CSSProperties => classVars(color, theme) as React.CSSProperties;
+  const soft = (hex: string): string => (darkPaper ? `color-mix(in srgb, ${hex} 38%, var(--th-paper))` : hex);
 
   useEffect(() => {
     if (editingCell && inlineRef.current) {
@@ -168,11 +177,16 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                     <td
                       key={d.iso}
                       className={todayCol(d.iso, period.id)}
-                      style={{
-                        backgroundColor: slot.course.color,
-                        color: slot.course.textColor ?? '#1e2022',
-                        fontWeight: 800,
-                      }}
+                      data-cls={themed ? '' : undefined}
+                      style={
+                        themed
+                          ? { ...clsStyle(slot.course.color), fontWeight: 800 }
+                          : {
+                              backgroundColor: slot.course.color,
+                              color: slot.course.textColor ?? '#1e2022',
+                              fontWeight: 800,
+                            }
+                      }
                     >
                       {slot.course.code}
                     </td>
@@ -211,20 +225,25 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                 let bgStyle: React.CSSProperties = {};
                 let extraClass = '';
 
+                let clsCell = false;
+                const empty = themed ? 'var(--th-empty)' : '#e2e4e8';
                 if (slot.exceptionKind === 'full') {
-                  bgStyle = { backgroundColor: period.id === 'AM' ? '#f6df00' : '#e2e4e8' };
+                  bgStyle = { backgroundColor: period.id === 'AM' ? '#f6df00' : empty };
                 } else if (slot.exceptionKind === 'cohort' || slot.exceptionKind === 'blocked') {
                   extraClass = 'c-cohort';
                 } else if (period.kind === 'banner') {
                   if (period.id === 'AM') {
-                    bgStyle = { backgroundColor: slot.banners.length > 0 ? '#fabe8f' : '#d1d5db' };
+                    bgStyle = { backgroundColor: slot.banners.length > 0 ? soft('#fabe8f') : themed ? empty : '#d1d5db' };
                   } else {
-                    bgStyle = { backgroundColor: slot.banners.length > 0 ? '#dbeafe' : '#e2e8f0' };
+                    bgStyle = { backgroundColor: slot.banners.length > 0 ? soft('#dbeafe') : themed ? empty : '#e2e8f0' };
                   }
                 } else if (slot.course) {
-                  bgStyle = { backgroundColor: slot.course.color };
+                  if (themed) {
+                    bgStyle = clsStyle(slot.course.color);
+                    clsCell = true;
+                  } else bgStyle = { backgroundColor: slot.course.color };
                 } else {
-                  bgStyle = { backgroundColor: '#e2e4e8' };
+                  bgStyle = { backgroundColor: empty };
                 }
 
                 const inkClass =
@@ -242,6 +261,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                       isEditing ? 'editing' : ''
                     }${todayCol(day.iso, period.id)}${reminderSkips.includes(cellKey(day.iso, period.id)) ? ' no-reminder' : ''}`}
                     style={bgStyle}
+                    data-cls={clsCell ? '' : undefined}
                     data-cell={cellKey(day.iso, period.id)}
                     onClick={() => onSelectCell(day.iso, period.id)}
                     onContextMenu={(e) => {
@@ -291,7 +311,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                           <div
                             className="course-tag"
                             style={
-                              slot.course.textColor ? { color: slot.course.textColor } : undefined
+                              slot.course.textColor && !themed ? { color: slot.course.textColor } : undefined
                             }
                           >
                             <span>{slot.course.code}</span>

@@ -5,6 +5,9 @@ import type { AcademicYearBinder, CourseDefinition, IdCardOptions } from '../../
 import { scheduleOn } from '../../engine/scheduleChanges';
 import { todayISO } from '../../engine/dateUtils';
 import { escHtml, safeColor } from '../../engine/html';
+import type { ThemeDef } from '../../themes/types';
+import { classBase, classVars, paperIsDark } from '../../themes/engine';
+import { fontChoice } from '../../themes/fonts';
 
 export const ID_CARD_SIZES: { label: string; w: number; h: number }[] = [
   { label: '7.5 × 4.5 cm', w: 75, h: 45 },
@@ -106,7 +109,13 @@ function twoLines(code: string): string {
 }
 
 /** One card as HTML (sized in mm, self-contained styles scoped to .idc). */
-export function buildIdCardHTML(binder: AcademicYearBinder, opts: IdCardOptions, onIso: string = todayISO()): string {
+export function buildIdCardHTML(
+  binder: AcademicYearBinder,
+  opts: IdCardOptions,
+  onIso: string = todayISO(),
+  /** A theme's print version: its paper, lines, header colours and fonts (null = the card's own style). */
+  theme: ThemeDef | null = null,
+): string {
   const iso = onIso < binder.startDate ? binder.startDate : onIso > binder.endDate ? binder.endDate : onIso;
   const { cycleGrid, cycleLetters } = scheduleOn(binder, iso);
   const courseIdx = new Map(Object.keys(binder.courses).map((id, i) => [id, i]));
@@ -125,13 +134,19 @@ export function buildIdCardHTML(binder: AcademicYearBinder, opts: IdCardOptions,
   const scale = Math.max(0.7, Math.min(1.5, opts.textPct / 100));
   const cellFont = Math.min(unit * 0.62, (W / (cycleLetters.length + 1.8)) * 0.3) * scale;
 
-  const dark = opts.style === 'dark';
+  const th = theme?.colors;
+  const dark = !th && opts.style === 'dark';
   const ink = opts.style === 'ink';
-  const lineCol = dark ? '#000000' : ink ? '#94a3b8' : '#64748b';
-  const empty = dark ? '#ffffff' : '#ffffff';
-  const breakBg = dark ? '#000000' : ink ? '#ffffff' : '#e5e7eb';
-  const headFg = dark ? '#ffffff' : '#0f172a';
-  const sideBg = dark ? '#ffffff' : ink ? '#ffffff' : '#f1f5f9';
+  const lineCol = th ? th.grid : dark ? '#000000' : ink ? '#94a3b8' : '#64748b';
+  const empty = th ? th.empty : '#ffffff';
+  const breakBg = th ? th.breaks : dark ? '#000000' : ink ? '#ffffff' : '#e5e7eb';
+  const headFg = th ? th.headTopText : dark ? '#ffffff' : '#0f172a';
+  const sideBg = th ? th.label : dark ? '#ffffff' : ink ? '#ffffff' : '#f1f5f9';
+  const headBg = th ? th.headTop : dark ? '#000' : '#fff';
+  const sideFg = th ? th.labelText : '#0f172a';
+  const breakFg = th ? th.breaksText : dark ? '#fff' : '#334155';
+  const headFont = theme ? fontChoice(theme.fontHeading).family : undefined;
+  const labelFont = theme ? fontChoice(theme.fontLabels).family : undefined;
 
   const smallFont = Math.min(cellFont * 0.8, unit * 1.1 * 0.7);
   const colW = (W * 0.83 - 0.6) / Math.max(1, cycleLetters.length);
@@ -167,7 +182,12 @@ export function buildIdCardHTML(binder: AcademicYearBinder, opts: IdCardOptions,
           const course = id ? binder.courses[id] : undefined;
           const showIt = course && (isPeriod || opts.showDuties);
           if (!showIt) return `<div class="c ${isPeriod ? 'em' : 'bk'}"></div>`;
-          const f = fillFor(course, courseIdx.get(course.id) ?? 0, opts);
+          let f = fillFor(course, courseIdx.get(course.id) ?? 0, opts);
+          if (theme && opts.colours === 'class') {
+            const v = classVars(f.bg, theme);
+            const bg = v['--cls-bg'] === 'transparent' ? classBase(f.bg, paperIsDark(theme) ? 'soft' : theme.classStrength) : v['--cls-bg'];
+            f = { bg, fg: v['--cls-bg'] === 'transparent' ? textOn(bg) : v['--cls-text'] };
+          }
           const style = ink
             ? inkStyle(f.bg)
             : `background:${f.bg};color:${f.fg}`;
@@ -184,12 +204,12 @@ export function buildIdCardHTML(binder: AcademicYearBinder, opts: IdCardOptions,
 <style>
 .idc{box-sizing:border-box;display:grid;grid-template-columns:${sideW.toFixed(2)}mm repeat(${cycleLetters.length},1fr);grid-template-rows:${rowsCss};gap:0.2mm;padding:0.3mm;background:${dark ? '#000' : lineCol};font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .idc .c{display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;min-width:0;min-height:0;line-height:1.05}
-.idc .lab{background:${dark ? '#000' : '#fff'};padding:0 0.3mm}
-.idc .hd{background:${dark ? '#000' : '#fff'};color:${headFg};font-weight:800;font-size:${(unit * headFr * 0.62 * scale).toFixed(2)}mm}
-.idc .side{background:${sideBg};color:#0f172a;justify-content:flex-start;padding:0 0.5mm;gap:0.6mm}
+.idc .lab{background:${headBg};padding:0 0.3mm}
+.idc .hd{background:${headBg};color:${headFg};${headFont ? `font-family:${headFont};` : ''}font-weight:800;font-size:${(unit * headFr * 0.62 * scale).toFixed(2)}mm}
+.idc .side{background:${sideBg};color:${sideFg};${labelFont ? `font-family:${labelFont};` : ''}justify-content:flex-start;padding:0 0.5mm;gap:0.6mm}
 .idc .side b{font-size:${(cellFont * 1.55).toFixed(2)}mm;font-weight:800}
 .idc .side .tm{font-size:${(cellFont * 0.72).toFixed(2)}mm;font-weight:700;line-height:1.1}
-.idc .brk{background:${breakBg};color:${dark ? '#fff' : '#334155'};font-weight:700;font-size:${(cellFont * 0.95).toFixed(2)}mm}
+.idc .brk{background:${breakBg};color:${breakFg};font-weight:700;font-size:${(cellFont * 0.95).toFixed(2)}mm}
 .idc .bk{background:${breakBg}}
 .idc .em{background:${empty}}
 .idc .cl{font-weight:800;font-size:${cellFont.toFixed(2)}mm}
@@ -199,9 +219,14 @@ ${head}${body}</div>`;
 }
 
 /** A4 sheet of cards with cut lines, which prints itself. */
-export function buildIdCardSheetHTML(binder: AcademicYearBinder, opts: IdCardOptions): string {
+export function buildIdCardSheetHTML(
+  binder: AcademicYearBinder,
+  opts: IdCardOptions,
+  theme: ThemeDef | null = null,
+  fontCss = '',
+): string {
   const copies = Math.max(1, Math.min(10, Math.floor(opts.copies || 1)));
-  const card = buildIdCardHTML(binder, opts);
+  const card = buildIdCardHTML(binder, opts, todayISO(), theme);
   const cards = Array.from({ length: copies }, () => `<div class="cut">${card}</div>`).join('');
   return `<!doctype html><html><head><meta charset="utf-8"/><title>${esc(binder.title)} — ID card</title>
 <style>
@@ -210,6 +235,7 @@ export function buildIdCardSheetHTML(binder: AcademicYearBinder, opts: IdCardOpt
   .meta { font-size: 9pt; color: #64748b; margin-bottom: 6mm; }
   .sheet { display: flex; flex-wrap: wrap; gap: 8mm; }
   .cut { outline: 0.25mm dashed #94a3b8; outline-offset: 1.5mm; break-inside: avoid; }
+${theme ? fontCss : ''}
 </style></head><body>
 <div class="meta">${esc(binder.title)} · ID card ${opts.widthMm / 10} × ${opts.heightMm / 10} cm · cut on the dashed lines</div>
 <div class="sheet">${cards}</div>

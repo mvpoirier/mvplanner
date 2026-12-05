@@ -1,5 +1,7 @@
 // MVPlanner — core domain & workspace schemas (see mvplanner_design_plan.md §5)
 
+import type { PrintLook, ThemeDef } from '../themes/types';
+
 export type InkTone = 'pencil' | 'blue' | 'red';
 export type NoteFontMode = 'handwritten' | 'sans';
 export type BinderCoverTheme = 'nist-blue' | 'charcoal' | 'forest' | 'burgundy' | 'linen';
@@ -261,6 +263,8 @@ export interface AcademicYearBinder {
   /** Demo binder only: Monday of the one week that is filled in. */
   demoWeek?: string;
   createdAt?: string;
+  /** Theme (look only): a built-in theme id or one of workspace.customThemes. Missing = Default. */
+  themeId?: string;
 }
 
 export interface PlannerWorkspace {
@@ -275,7 +279,11 @@ export interface PlannerWorkspace {
     binding?: BindingStyle;
     /** Missing = DEFAULT_TITLE_LOOK. */
     titleLook?: TitleLook;
+    /** Print / Export → Look, per theme id. */
+    printLooks?: Record<string, PrintLook>;
   };
+  /** Themes you made or edited (synced with the workspace). */
+  customThemes?: ThemeDef[];
   /** @deprecated Google Drive sync was removed; kept so older saved workspaces still load. */
   googleSync?: {
     driveFileId?: string;
