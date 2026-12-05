@@ -15,7 +15,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 07 | [brief-07-accessibility-phone.md](brief-07-accessibility-phone.md) | Open | needs a browser | High | Keyboard, screen reader, contrast and phone use |
 | 08 | [brief-08-mac-startup-sync-link.md](brief-08-mac-startup-sync-link.md) | Open | needs the Mac app and a Chromium browser | High | Startup check, and the Mac app and website sharing one sync file (v1.12.0–v1.15.3) |
 | 09 | [brief-09-tools-groups-select.md](brief-09-tools-groups-select.md) | Open | needs a browser | High | Saved groups and seating plans, Select (Quick, Wheel, Board) (v1.13.0–v1.15.4) |
-| 10 | [brief-10-proofread-v1150.md](brief-10-proofread-v1150.md) | In progress (Gemini (Antigravity)) | any | Medium | Wording from v1.12.0 on, and the README |
+| 10 | [brief-10-proofread-v1150.md](brief-10-proofread-v1150.md) | Done (PR #55) | any | Medium | Wording from v1.12.0 on, and the README |
 
 Briefs 04 to 07 were written for v1.11.0: review the live version and note anything that has changed since.
 
