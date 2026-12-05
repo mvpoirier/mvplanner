@@ -65,7 +65,7 @@ export const YourDataModal: React.FC<{
     }
   };
 
-  const canDelete = typed.trim().toUpperCase() === 'DELETE' && !busy;
+  const canDelete = typed.trim().toUpperCase() === 'DELETE' && !busy && own.length > 0;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={close}>

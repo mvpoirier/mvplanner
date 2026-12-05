@@ -9,6 +9,7 @@ import { usePlannerStore } from '../store/usePlannerStore';
 import type { PlannerWorkspace } from '../types/planner';
 import {
   askPermission,
+  assertSyncFileExists,
   checkPermission,
   forgetHandle,
   getSyncFileLastModified,
@@ -35,6 +36,7 @@ import {
   type SyncFileHandle,
   type SyncSavedBy,
 } from '../services/localFileSync';
+import { saveVersion } from '../services/savedVersions';
 import { findCloudFolders, getDesktopApp, syncPathIn, type CloudFolder, type DesktopApi } from '../platform/desktop';
 
 export type FileSyncStatus =
@@ -110,6 +112,8 @@ export function useLocalFileSync(): FileSyncControls {
   const locked = usePlannerStore((s) => s.locked);
   const dirtyRevision = usePlannerStore((s) => s.dirtyRevision);
 
+  const lockPassphrase = usePlannerStore((s) => s.lockPassphrase);
+
   const [state, setState] = useState<FileSyncState>(() => ({
     status: isFileSyncSupported() ? 'unlinked' : 'unsupported',
     fileName: null,
@@ -135,6 +139,7 @@ export function useLocalFileSync(): FileSyncControls {
   const busyRef = useRef(false);
   const pendingRef = useRef(false);
   const activeRef = useRef(false); // linked + permission granted + not in conflict
+  const unlockWarnedRef = useRef(false);
   const statusRef = useRef<FileSyncStatus>(state.status);
   statusRef.current = state.status;
 
@@ -146,6 +151,15 @@ export function useLocalFileSync(): FileSyncControls {
     (snap: SyncFileSnapshot) => {
       linksRef.current = snap.linkedApps;
       patch({ linkedApps: snap.linkedApps, ...(snap.savedBy ? { lastSavedBy: snap.savedBy } : {}) });
+      // Unlocked on another computer while this one still has the lock: say so, don't re-lock silently.
+      if (snap.workspace && snap.encrypted === false && usePlannerStore.getState().lockPassphrase && !unlockWarnedRef.current) {
+        unlockWarnedRef.current = true;
+        usePlannerStore
+          .getState()
+          .showToast(
+            'Your sync file was unlocked on another computer, but this one still has the passphrase lock on, so it will lock the file again when it saves. To keep it unlocked, remove the lock here too (☰ → Timetables).',
+          );
+      }
     },
     [patch],
   );
@@ -155,6 +169,12 @@ export function useLocalFileSync(): FileSyncControls {
     syncedRevRef.current = usePlannerStore.getState().dirtyRevision;
     void rememberSyncBase(ws.updatedAt);
   }, []);
+
+  /** Before an explicit open or link replaces this device's timetables: keep them in Saved versions. */
+  const keepCopyFirst = async () => {
+    const st = usePlannerStore.getState();
+    await saveVersion(st.workspace, 'before-restore', st.lockPassphrase);
+  };
 
   const fail = useCallback(
     (err: unknown) => {
@@ -205,7 +225,10 @@ export function useLocalFileSync(): FileSyncControls {
     if (!handle || !activeRef.current) return;
     const mine = handle.path ? linksRef.current.mac : linksRef.current.web;
     const stale = !mine || (handle.path ? linksRef.current.mac?.path !== handle.path : false);
-    if (stale) await writeNow();
+    if (!stale) return;
+    // Only sign the copy just read: if another device saved meanwhile, the next check picks that up.
+    if ((await getSyncFileLastModified(handle)) !== knownModifiedRef.current) return;
+    await writeNow();
   }, [writeNow]);
 
   /** Auto-save path: refuses to overwrite changes another device synced into the file. */
@@ -218,6 +241,7 @@ export function useLocalFileSync(): FileSyncControls {
     busyRef.current = true;
     try {
       const handle = handleRef.current;
+      await assertSyncFileExists(handle);
       const current = await getSyncFileLastModified(handle);
       if (knownModifiedRef.current !== null && current !== knownModifiedRef.current) {
         const snap = await readSyncFile(handle, passphrase());
@@ -243,6 +267,7 @@ export function useLocalFileSync(): FileSyncControls {
     if (!handle) return;
     busyRef.current = true;
     try {
+      await assertSyncFileExists(handle);
       const snap = await readSyncFile(handle, passphrase());
       noteSnap(snap);
       knownModifiedRef.current = snap.lastModified;
@@ -337,6 +362,7 @@ export function useLocalFileSync(): FileSyncControls {
       if (!activeRef.current || !handle || busyRef.current) return;
       busyRef.current = true;
       try {
+        await assertSyncFileExists(handle);
         const current = await getSyncFileLastModified(handle);
         if (current === knownModifiedRef.current) return;
         const snap = await readSyncFile(handle, passphrase());
@@ -344,10 +370,19 @@ export function useLocalFileSync(): FileSyncControls {
         if (hasUnsavedChanges()) {
           enterConflict(snap.workspace, snap.lastModified);
         } else {
-          knownModifiedRef.current = snap.lastModified;
-          if (snap.workspace && pickNewerCopy(usePlannerStore.getState().workspace, snap.workspace) !== 'same') {
+          const newer = snap.workspace ? pickNewerCopy(usePlannerStore.getState().workspace, snap.workspace) : 'same';
+          if (newer === 'file' && snap.workspace) {
+            knownModifiedRef.current = snap.lastModified;
             applyFileWorkspace(snap.workspace);
             usePlannerStore.getState().showToast('Loaded newer changes from your sync file.');
+          } else if (newer === 'local') {
+            // The file now holds an OLDER copy (e.g. a cloud app put back an old version): ask, never roll back.
+            enterConflict(snap.workspace, snap.lastModified);
+            usePlannerStore
+              .getState()
+              .showToast('Your sync file now holds an older copy. Click “Conflict” (bottom right) to choose which copy to keep.');
+          } else {
+            knownModifiedRef.current = snap.lastModified;
           }
         }
       } catch (err) {
@@ -364,6 +399,16 @@ export function useLocalFileSync(): FileSyncControls {
       window.removeEventListener('focus', onVis);
     };
   }, [applyFileWorkspace, enterConflict, fail, noteSnap]);
+
+  // Turning the passphrase lock on or off: re-read the file at once (e.g. a file locked on another
+  // computer opens as soon as the same lock is on here), instead of waiting for a click on Reconnect.
+  const lockRef = useRef(lockPassphrase);
+  useEffect(() => {
+    if (lockRef.current === lockPassphrase) return;
+    lockRef.current = lockPassphrase;
+    unlockWarnedRef.current = false;
+    if (statusRef.current === 'error' && handleRef.current && !busyRef.current) void reconcile();
+  }, [lockPassphrase, reconcile]);
 
   // Best-effort save when the tab is hidden or closed.
   useEffect(() => {
@@ -403,11 +448,21 @@ export function useLocalFileSync(): FileSyncControls {
       }
       const snap = await readSyncFile(handle, passphrase());
       noteSnap(snap);
+      const localNewer = !!snap.workspace && pickNewerCopy(usePlannerStore.getState().workspace, snap.workspace) === 'local';
+      // Opening a file means "use what's in it" (e.g. setting up a second computer): keep a copy of this browser's first.
+      if (snap.workspace && !localNewer) await keepCopyFirst();
       await adoptHandle(handle);
       knownModifiedRef.current = snap.lastModified;
       activeRef.current = true;
       if (snap.workspace) {
-        // Explicitly opening a file means "use what's in it" — e.g. setting up a second computer.
+        if (localNewer) {
+          // This browser has newer edits than the file: don't drop them without asking.
+          enterConflict(snap.workspace, snap.lastModified);
+          usePlannerStore
+            .getState()
+            .showToast('This browser has newer changes than that file. Choose which copy to keep.');
+          return;
+        }
         applyFileWorkspace(snap.workspace);
         patch({ status: 'idle', error: null, conflictFileWorkspace: null });
         usePlannerStore.getState().showToast(`Opened ${handle.name} — changes now save there automatically.`);
@@ -418,7 +473,7 @@ export function useLocalFileSync(): FileSyncControls {
     } catch (err) {
       if (!isPickerCancel(err)) fail(err);
     }
-  }, [adoptHandle, applyFileWorkspace, fail, noteSnap, patch, signIfNeeded, writeNow]);
+  }, [adoptHandle, applyFileWorkspace, enterConflict, fail, noteSnap, patch, signIfNeeded, writeNow]);
 
   const reconnect = useCallback(async () => {
     const handle = handleRef.current;
@@ -470,7 +525,8 @@ export function useLocalFileSync(): FileSyncControls {
               .showToast('This Mac has newer changes than that file. Choose which copy to keep.');
             return;
           }
-          // A file is already there (e.g. saved by the website): use what's in it.
+          // A file is already there (e.g. saved by the website): use what's in it, after keeping a copy.
+          await keepCopyFirst();
           activeRef.current = true;
           applyFileWorkspace(snap.workspace);
           patch({ status: 'idle', error: null, conflictFileWorkspace: null });
@@ -565,10 +621,14 @@ export function useLocalFileSync(): FileSyncControls {
   const resolveConflict = useCallback(
     async (keep: 'mine' | 'file') => {
       try {
-        if (keep === 'file' && state.conflictFileWorkspace) {
+        if (keep === 'file') {
+          // The file is empty or gone: never write this copy when the file's copy was chosen.
+          if (!state.conflictFileWorkspace) throw new DOMException('The sync file is empty or missing.', 'NotFoundError');
+          await keepCopyFirst();
           applyFileWorkspace(state.conflictFileWorkspace);
           activeRef.current = true;
           patch({ status: 'idle', conflictFileWorkspace: null, error: null });
+          await signIfNeeded();
         } else {
           await writeNow(); // overwrite the file with this browser's copy
         }
@@ -576,7 +636,7 @@ export function useLocalFileSync(): FileSyncControls {
         fail(err);
       }
     },
-    [applyFileWorkspace, fail, patch, state.conflictFileWorkspace, writeNow],
+    [applyFileWorkspace, fail, patch, signIfNeeded, state.conflictFileWorkspace, writeNow],
   );
 
   return {

@@ -22,7 +22,8 @@ import type { FileSyncControls } from '../hooks/useLocalFileSync';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { describeSaver, parseSyncFileText, SYNC_FILE_SUGGESTED_NAME } from '../services/localFileSync';
 import { downloadBackup } from '../services/backup';
-import { asRestored } from '../services/savedVersions';
+import { asRestored, saveVersion } from '../services/savedVersions';
+import type { PlannerWorkspace } from '../types/planner';
 import { SKIPPED_PLACE, syncLinkView, whenSaved } from '../services/syncLinkInfo';
 import { SYNC_PLACE_CHOICES } from '../services/localFileSync';
 import { useModal } from '../hooks/useModal';
@@ -46,6 +47,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
   const showToast = usePlannerStore((s) => s.showToast);
   const fileInput = useRef<HTMLInputElement>(null);
   const [customFolder, setCustomFolder] = useState('');
+  const [pendingCopy, setPendingCopy] = useState<{ ws: PlannerWorkspace; name: string } | null>(null);
 
   const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
@@ -57,11 +59,24 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
     try {
       const ws = await parseSyncFileText(await file.text(), usePlannerStore.getState().lockPassphrase);
       if (!ws) throw new Error('That file is empty.');
-      replaceWorkspace(asRestored(ws)); // newest edit, so an older copy can't undo it
-      showToast(`Loaded ${file.name}.`);
+      setPendingCopy({ ws, name: file.name }); // asks before replacing anything
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not open that file.');
     }
+  };
+
+  const confirmCopy = async () => {
+    if (!pendingCopy) return;
+    const st = usePlannerStore.getState();
+    try {
+      await saveVersion(st.workspace, 'before-restore', st.lockPassphrase);
+    } catch (err) {
+      showToast(err instanceof Error ? `Not opened: ${err.message}` : 'Not opened: could not keep a copy first.');
+      return;
+    }
+    replaceWorkspace(asRestored(pendingCopy.ws)); // newest edit, so an older copy can't undo it
+    showToast(`Loaded ${pendingCopy.name}. What you had is in Saved versions.`);
+    setPendingCopy(null);
   };
 
   const { status } = sync;
@@ -111,9 +126,24 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                   <Upload className="w-3.5 h-3.5" /> Open a copy
                 </button>
               </div>
-              <p className="text-slate-500">
-                Opening a copy replaces what&apos;s in this browser with the file&apos;s contents.
-              </p>
+              {pendingCopy ? (
+                <div role="alert" className="rounded-xl border border-amber-400 bg-amber-50 p-3.5 space-y-2.5 text-amber-900">
+                  <p className="font-bold">Replace all timetables with {pendingCopy.name}?</p>
+                  <p>What&apos;s in this browser now is kept in Saved versions first, so you can switch back.</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" className={secondary} onClick={() => setPendingCopy(null)}>
+                      Cancel
+                    </button>
+                    <button type="button" className={primary} onClick={() => void confirmCopy()}>
+                      Replace all
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-slate-500">
+                  Opening a copy replaces what&apos;s in this browser with the file&apos;s contents. You&apos;re asked first.
+                </p>
+              )}
               <input
                 ref={fileInput}
                 type="file"
@@ -367,9 +397,11 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
               </p>
               )}
               <div className="flex gap-2">
-                <button type="button" className={secondary} onClick={() => void sync.saveNowAlways()}>
-                  Save now
-                </button>
+                {status !== 'conflict' && status !== 'error' && (
+                  <button type="button" className={secondary} onClick={() => void sync.saveNowAlways()}>
+                    Save now
+                  </button>
+                )}
                 {sync.filePath && (
                   <button type="button" className={secondary} onClick={() => void sync.revealFile()}>
                     Show in Finder

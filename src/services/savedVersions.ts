@@ -107,7 +107,7 @@ export async function saveVersion(
 export async function ensureDailyVersion(ws: PlannerWorkspace, passphrase: string | null): Promise<boolean> {
   const today = localDay();
   const list = await listVersions();
-  if (list.some((v) => v.day === today)) return false;
+  if (list.some((v) => v.reason === 'daily' && v.day === today)) return false;
   await saveVersion(ws, 'daily', passphrase);
   return true;
 }

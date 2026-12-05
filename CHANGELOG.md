@@ -10,6 +10,19 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.16.1] — 2026-12-05
+### Fixed
+- **An older sync file can no longer replace newer work.** Coming back to MVPlanner only loads the sync file when it is newer. If it holds an older copy (for example a cloud app put back an old version), you're asked which copy to keep.
+- **Opening a sync file on the website is safer.** If this browser has newer changes than the file, you're asked which copy to keep (the Mac app already did this). Before the file's copy replaces yours, what you had is kept in Saved versions.
+- **A brand-new demo never wins over your real timetables.** An untouched Demo Timetable no longer counts as "newer" than a sync file, so a new computer or Mac app can't offer to keep the demo over your data.
+- **Restoring a .json backup asks first** ("Replace all timetables?") and keeps what you had in Saved versions. The same goes for **Open a copy** in Safari and Firefox. Deleting a timetable from the shelf also asks first.
+- **Bump "all lessons from here" no longer loses the last lesson of the year.** A lesson with no room left goes to "Not placed" in Class View, and the message says so.
+- **The daily saved version is always made**, even on a day when you cleared lessons or changed the schedule first.
+- **Passphrase lock on two computers:** turning the lock on to open a locked sync file no longer makes this computer's older copy look newer. The file opens straight away. If the lock was removed on another computer but is still on here, a message says so instead of locking the file again without telling you.
+- **Mac app: a moved or deleted sync file** now shows "The sync file was moved or deleted. Link it again." instead of quietly making a new file in the old place. "Use the file's copy" can never write this Mac's copy instead.
+- Choosing "Use the file's copy" now shows "Linked: Mac app + website" straight away. **Save now** is hidden while a conflict or error waits for you. Pressing Enter in "Delete all timetables" does nothing when there is only the demo.
+- The test suite no longer fails on dates when the demo's week happens to fill a lesson the tests use, so the website can be published again.
+
 ## [1.16.0] — 2026-12-04
 ### Added
 - **Edit a unit from its tag:** click a lesson's `U1 L5` tag to change this lesson's number (the unit's later lessons follow), move the lesson to another unit of the class, rename the unit or change how many lessons it has, remove the unit from this lesson only (the others renumber), or remove it from all its lessons. Notes always stay.

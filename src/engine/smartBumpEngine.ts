@@ -23,6 +23,8 @@ export interface BumpResult {
   nextCellPlans: Record<string, CellPlan>;
   movedCount: number;
   droppedPlan?: CellPlan;
+  /** Where the dropped lesson was (the last lesson in the range). */
+  droppedKey?: string;
   affectedKeys: string[];
   targetSlots: CourseSlotRef[];
 }
@@ -122,11 +124,13 @@ export function smartBumpForward(
   const affectedKeys: string[] = [];
   let movedCount = 0;
   let droppedPlan: CellPlan | undefined;
+  let droppedKey: string | undefined;
 
   // If the last slot in the ripple range already had content, record it as dropped
   const lastSlotPlan = binder.cellPlans[allSlots[endIdx].key];
   if (!isPlanEmpty(lastSlotPlan)) {
     droppedPlan = { ...lastSlotPlan! };
+    droppedKey = allSlots[endIdx].key;
   }
 
   // Shift backwards from endIdx down to startIdx + 1
@@ -151,6 +155,7 @@ export function smartBumpForward(
     nextCellPlans,
     movedCount,
     droppedPlan,
+    droppedKey,
     affectedKeys,
     targetSlots: allSlots.slice(startIdx, endIdx + 1),
   };

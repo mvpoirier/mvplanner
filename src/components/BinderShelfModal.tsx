@@ -17,6 +17,7 @@ import {
 import { DEMO_BINDER_ID } from '../presets/demoBinder';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { backupToRestore } from '../services/backup';
+import { saveVersion } from '../services/savedVersions';
 import { resolveSchedule } from '../engine/cycleEngine';
 import { decryptJSON, isEncryptedEnvelope } from '../store/cryptoLock';
 import type { PlannerWorkspace } from '../types/planner';
@@ -47,6 +48,8 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
   const [newPass, setNewPass] = useState('');
   const [importPass, setImportPass] = useState('');
   const [pendingEncrypted, setPendingEncrypted] = useState<unknown>(null);
+  const [pendingRestore, setPendingRestore] = useState<PlannerWorkspace | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const panelRef = useModal<HTMLDivElement>(open, onClose);
@@ -79,9 +82,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
       }
       const ws = backupToRestore(parsed);
       if (ws) {
-        replaceWorkspace(ws);
-        showToast('Workspace restored from JSON backup.');
-        onClose();
+        setPendingRestore(ws); // asks before replacing anything
       } else {
         showToast('That file is not an MVPlanner backup.');
       }
@@ -98,14 +99,26 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
         showToast('That file is not an MVPlanner backup.');
         return;
       }
-      replaceWorkspace(ws);
       setPendingEncrypted(null);
       setImportPass('');
-      showToast('Encrypted workspace decrypted & restored!');
-      onClose();
+      setPendingRestore(ws); // asks before replacing anything
     } catch {
       showToast('Incorrect passphrase for encrypted backup.');
     }
+  };
+
+  const confirmRestore = async () => {
+    if (!pendingRestore) return;
+    try {
+      await saveVersion(workspace, 'before-restore', lockPassphrase);
+    } catch (err) {
+      showToast(err instanceof Error ? `Not restored: ${err.message}` : 'Not restored: could not keep a copy first.');
+      return;
+    }
+    replaceWorkspace(pendingRestore);
+    setPendingRestore(null);
+    showToast('Restored from the backup. What you had is in Saved versions.');
+    onClose();
   };
 
   return (
@@ -212,12 +225,34 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                       >
                         <Archive className="w-3 h-3" /> {b.archived ? 'Unarchive' : 'Archive'}
                       </button>
-                      {binders.length > 1 && b.id !== DEMO_BINDER_ID && (
+                      {binders.length > 1 && b.id !== DEMO_BINDER_ID && confirmDeleteId === b.id && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              deleteBinder(b.id);
+                              setConfirmDeleteId(null);
+                            }}
+                            className="px-2 py-1 rounded-md bg-red-700 text-white font-semibold cursor-pointer hover:bg-red-800"
+                          >
+                            Delete
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-1 rounded-md border border-slate-200 bg-white font-medium cursor-pointer hover:bg-slate-100"
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      )}
+                      {binders.length > 1 && b.id !== DEMO_BINDER_ID && confirmDeleteId !== b.id && (
                         <button
                           type="button"
-                          onClick={() => deleteBinder(b.id)}
+                          onClick={() => setConfirmDeleteId(b.id)}
                           className="p-1 rounded-md border border-slate-200 bg-white text-slate-500 hover:text-red-600 hover:border-red-200 cursor-pointer"
                           title="Delete binder"
+                          aria-label={`Delete ${b.title}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -330,6 +365,32 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                 >
                   Decrypt &amp; Restore
                 </button>
+              </div>
+            )}
+
+            {pendingRestore && (
+              <div role="alert" className="pt-2 border-t border-slate-200 space-y-2">
+                <p className="font-semibold text-amber-900">
+                  Replace all timetables with this backup ({Object.keys(pendingRestore.binders).length} timetable
+                  {Object.keys(pendingRestore.binders).length === 1 ? '' : 's'})? What you have now is kept in Saved
+                  versions first.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void confirmRestore()}
+                    className="px-3 py-1.5 rounded-md bg-blue-700 text-white font-semibold cursor-pointer"
+                  >
+                    Replace all
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingRestore(null)}
+                    className="px-3 py-1.5 rounded-md border border-slate-300 bg-white font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
             )}
           </div>
