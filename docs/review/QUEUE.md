@@ -13,7 +13,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 05 | [brief-05-data-safety-sync.md](brief-05-data-safety-sync.md) | Open | any | High | Saving, undo, sync file and privacy after the v1.11.0 rewrite |
 | 06 | [brief-06-print-export.md](brief-06-print-export.md) | Open | needs a browser with print preview | High | Every print and export, incl. the ID card |
 | 07 | [brief-07-accessibility-phone.md](brief-07-accessibility-phone.md) | Open | needs a browser | High | Keyboard, screen reader, contrast and phone use |
-| 08 | [brief-08-mac-startup-sync-link.md](brief-08-mac-startup-sync-link.md) | In progress (Gemini (Antigravity)) | needs the Mac app and a Chromium browser | High | Startup check, and the Mac app and website sharing one sync file (v1.12.0–v1.15.3) |
+| 08 | [brief-08-mac-startup-sync-link.md](brief-08-mac-startup-sync-link.md) | Done (PR #50) | needs the Mac app and a Chromium browser | High | Startup check, and the Mac app and website sharing one sync file (v1.12.0–v1.15.3) |
 | 09 | [brief-09-tools-groups-select.md](brief-09-tools-groups-select.md) | Open | needs a browser | High | Saved groups and seating plans, Select (Quick, Wheel, Board) (v1.13.0–v1.15.4) |
 | 10 | [brief-10-proofread-v1150.md](brief-10-proofread-v1150.md) | Open | any | Medium | Wording from v1.12.0 on, and the README |
 
