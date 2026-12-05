@@ -1,4 +1,4 @@
-<!-- Builder or branch-builder pull request? Delete the checklist below and describe every change and what still needs checking. -->
+<!-- Builder pull request? Delete the checklist below and describe every change and what still needs checking. -->
 
 ### Reviewer PR checklist
 
