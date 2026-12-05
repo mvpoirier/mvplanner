@@ -10,6 +10,9 @@ import {
   reconcileDecision,
   SyncFileLockedError,
   findSyncFiles,
+  assertSyncFileExists,
+  readSyncFile,
+  type SyncFileHandle,
 } from '../../services/localFileSync';
 import type { DesktopApi } from '../../platform/desktop';
 import { encryptJSON } from '../../store/cryptoLock';
@@ -139,5 +142,29 @@ describe('finding sync files on the Mac', () => {
 
   it('finds nothing in an empty or missing folder', async () => {
     expect(await findSyncFiles(fakeMac({}), '~/Nowhere')).toEqual([]);
+  });
+});
+
+describe('v1.16.1 sync file safety', () => {
+  const fake = (text: string, modified: number, kind: 'path' | 'handle' = 'path'): SyncFileHandle =>
+    ({
+      kind,
+      name: 'mvplanner-workspace.json',
+      path: kind === 'path' ? '/x/mvplanner-workspace.json' : undefined,
+      lastModified: async () => modified,
+      readText: async () => text,
+    }) as unknown as SyncFileHandle;
+
+  it('says a linked Mac file has gone instead of treating it as empty', async () => {
+    await expect(assertSyncFileExists(fake('', 0))).rejects.toMatchObject({ name: 'NotFoundError' });
+    await expect(assertSyncFileExists(fake('{}', 123))).resolves.toBeUndefined();
+    await expect(assertSyncFileExists(fake('', 0, 'handle'))).resolves.toBeUndefined();
+  });
+
+  it('notes whether the file is passphrase-locked', async () => {
+    const ws = createInitialWorkspace();
+    expect((await readSyncFile(fake(JSON.stringify(ws), 5), 'pass')).encrypted).toBe(false);
+    const locked = JSON.stringify(await encryptJSON(ws, 'pass'));
+    expect((await readSyncFile(fake(locked, 5), 'pass')).encrypted).toBe(true);
   });
 });

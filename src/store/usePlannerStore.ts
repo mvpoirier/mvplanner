@@ -333,7 +333,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       // Counts as a change, so a linked sync file is rewritten straight away (locked or unlocked to match).
       set((st) => ({
         lockPassphrase: passphrase,
-        workspace: { ...st.workspace, updatedAt: new Date().toISOString() },
+        // No new edit stamp: the timetable itself is unchanged, so another computer's newer copy still wins.
         dirtyRevision: st.dirtyRevision + 1,
       }));
       await get().flushPersist();
@@ -344,7 +344,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       // Counts as a change, so a linked sync file is rewritten straight away (locked or unlocked to match).
       set((st) => ({
         lockPassphrase: null,
-        workspace: { ...st.workspace, updatedAt: new Date().toISOString() },
+        // No new edit stamp: the timetable itself is unchanged, so another computer's newer copy still wins.
         dirtyRevision: st.dirtyRevision + 1,
       }));
       await get().flushPersist();
@@ -394,12 +394,25 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         get().showToast('No lessons shifted — add a note first or select an earlier slot.');
         return 0;
       }
-      putBinder({ ...binder, cellPlans: result.nextCellPlans });
+      // The last lesson of the year has nowhere to go: keep it in Class View's "Not placed" list.
+      const dropped =
+        result.droppedPlan && result.droppedKey
+          ? [{ id: `up-${Date.now()}-bump`, courseId, plan: result.droppedPlan, wasKey: result.droppedKey }]
+          : [];
+      putBinder({
+        ...binder,
+        cellPlans: result.nextCellPlans,
+        ...(dropped.length ? { unplaced: [...(binder.unplaced ?? []), ...dropped] } : {}),
+      });
       const code = binder.courses[courseId]?.code ?? courseId;
-      get().showToast(
+      const moved =
         scope === 'next'
-          ? `Moved to the next ${code} lesson. ⌘Z to undo.`
-          : `Moved ${result.movedCount} ${code} lesson${result.movedCount === 1 ? '' : 's'} along (${scope === 'blank' ? 'up to the next blank lesson' : 'all lessons from here'}). ⌘Z to undo.`,
+          ? `Moved to the next ${code} lesson.`
+          : `Moved ${result.movedCount} ${code} lesson${result.movedCount === 1 ? '' : 's'} along (${scope === 'blank' ? 'up to the next blank lesson' : 'all lessons from here'}).`;
+      get().showToast(
+        dropped.length
+          ? `${moved} The last ${code} lesson of the year had no room, so it is in Class View under “Not placed”. ⌘Z to undo.`
+          : `${moved} ⌘Z to undo.`,
       );
       return result.movedCount;
     },

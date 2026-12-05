@@ -306,6 +306,8 @@ export interface SyncFileSnapshot {
   /** Which app wrote it last (null for files written before v1.12). */
   savedBy: SyncSavedBy | null;
   linkedApps: SyncLinkedApps;
+  /** The file is passphrase-locked (encrypted). */
+  encrypted?: boolean;
 }
 
 export class SyncFileLockedError extends Error {
@@ -343,8 +345,28 @@ export async function readSyncFile(
   passphrase: string | null,
 ): Promise<SyncFileSnapshot> {
   const lastModified = await handle.lastModified();
-  const { workspace, savedBy, linkedApps } = takeSavedBy(await parseSyncFileText(await handle.readText(), passphrase));
-  return { workspace, lastModified, savedBy, linkedApps };
+  const text = await handle.readText();
+  const { workspace, savedBy, linkedApps } = takeSavedBy(await parseSyncFileText(text, passphrase));
+  return { workspace, lastModified, savedBy, linkedApps, encrypted: isEncryptedText(text) };
+}
+
+function isEncryptedText(text: string): boolean {
+  try {
+    return text.trim() !== '' && isEncryptedEnvelope(JSON.parse(text));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Mac app: a linked file that has gone (moved, renamed or deleted) reads as missing rather than
+ * empty, so it is never quietly made again at the old place. The website's file handles already
+ * throw NotFoundError themselves.
+ */
+export async function assertSyncFileExists(handle: SyncFileHandle): Promise<void> {
+  if (handle.kind === 'path' && (await handle.lastModified()) === 0) {
+    throw new DOMException('The sync file was moved or deleted.', 'NotFoundError');
+  }
 }
 
 export async function getSyncFileLastModified(handle: SyncFileHandle): Promise<number> {

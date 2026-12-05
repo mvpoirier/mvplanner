@@ -183,6 +183,7 @@ export function createInitialWorkspace(): PlannerWorkspace {
     binders: {
       [demo.id]: demo,
     },
-    updatedAt: new Date().toISOString(),
+    // No stamp: an untouched demo must never count as newer than a real sync file or backup.
+    updatedAt: undefined,
   };
 }

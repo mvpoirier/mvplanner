@@ -21,6 +21,9 @@ import {
   usePlannerStore,
 } from '../../store/usePlannerStore';
 import { createInitialWorkspace } from '../../presets/demoBinder';
+import { listValidCourseSlots } from '../smartBumpEngine';
+import { ensureDailyVersion, listVersions, saveVersion } from '../../services/savedVersions';
+import { pickNewerCopy } from '../../services/localFileSync';
 import { backupPayload, backupToRestore } from '../../services/backup';
 import { decryptJSON, isEncryptedEnvelope } from '../../store/cryptoLock';
 import type { PlannerWorkspace } from '../../types/planner';
@@ -36,7 +39,11 @@ beforeEach(() => {
   db.clear();
   failWrites = false;
   __resetPersistForTests();
-  usePlannerStore.setState({ ...initial, workspace: createInitialWorkspace(), past: [], future: [], editGroup: null }, true);
+  // Start from an empty demo: it fills the week it opens on, which can be KEY's week.
+  const workspace = createInitialWorkspace();
+  const demo = workspace.binders[workspace.activeBinderId];
+  workspace.binders[demo.id] = { ...demo, cellPlans: {}, weeklyNotes: {} };
+  usePlannerStore.setState({ ...initial, workspace, past: [], future: [], editGroup: null }, true);
 });
 
 describe('undo', () => {
@@ -154,7 +161,8 @@ describe('passphrase lock and the sync file', () => {
     await new Promise((r) => setTimeout(r, 5));
     await store().enableLocalLock('pass-1234');
     expect(store().dirtyRevision).toBe(before + 1);
-    expect(store().workspace.updatedAt).not.toBe(stamp);
+    // Not a new edit stamp: another computer's newer copy must still win (report 05, finding 6)
+    expect(store().workspace.updatedAt).toBe(stamp);
     await store().disableLocalLock();
     expect(store().dirtyRevision).toBe(before + 2);
     expect(store().lockPassphrase).toBeNull();
@@ -173,5 +181,40 @@ describe('restoring a .json backup', () => {
     expect(backupToRestore({ ...ws, activeBinderId: 'gone' })?.activeBinderId).toBe(Object.keys(ws.binders)[0]);
     expect(backupToRestore({ schemaVersion: 1, binders: {} })).toBeNull();
     expect(backupToRestore({ hello: 'world' })).toBeNull();
+  });
+});
+
+describe('v1.16.1 data safety', () => {
+  it('an untouched demo never counts as newer than a real sync file', () => {
+    const fresh = createInitialWorkspace();
+    expect(fresh.updatedAt).toBeUndefined();
+    const real = { ...createInitialWorkspace(), updatedAt: '2026-01-01T00:00:00.000Z' };
+    expect(pickNewerCopy(fresh, real)).toBe('file');
+  });
+
+  it('makes the daily saved version even when a "before clear" copy exists today', async () => {
+    await saveVersion(store().workspace, 'before-clear', null);
+    expect(await ensureDailyVersion(store().workspace, null)).toBe(true);
+    expect(await ensureDailyVersion(store().workspace, null)).toBe(false);
+    expect((await listVersions()).map((v) => v.reason).sort()).toEqual(['before-clear', 'daily']);
+  });
+
+  it('keeps the last lesson of the year in "Not placed" when a bump pushes it off the end', () => {
+    const b = binder();
+    const courseId = Object.keys(b.courses)[0];
+    const slots = listValidCourseSlots(b, courseId);
+    const first = slots[slots.length - 2];
+    const last = slots[slots.length - 1];
+    store().updateActiveBinder((x) => ({
+      ...x,
+      cellPlans: { [first.key]: { text: 'second last', ink: 'pencil' }, [last.key]: { text: 'last lesson', ink: 'pencil' } },
+    }));
+    const [date, periodId] = first.key.split('__');
+    expect(store().bumpCourseForward(courseId, date, periodId, 'term')).toBeGreaterThan(0);
+    expect(text(last.key)).toBe('second last');
+    expect(binder().unplaced?.map((u) => [u.courseId, u.plan.text, u.wasKey])).toEqual([[courseId, 'last lesson', last.key]]);
+    store().undo();
+    expect(text(last.key)).toBe('last lesson');
+    expect(binder().unplaced ?? []).toHaveLength(0);
   });
 });
