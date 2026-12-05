@@ -9,15 +9,15 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 01 | [brief-01-v170-playtest.md](brief-01-v170-playtest.md) | Checked (PR #17) | needs a browser | High | Code read only (reviewer had no browser): 2 Must fix, 9 Should fix, now fixed (v1.7.2, v1.11.0). See [check](check-01-03-v170.md) |
 | 02 | [brief-02-data-safety-audit.md](brief-02-data-safety-audit.md) | Checked (PR #18) | any | High | Restore can be undone by sync; single clear drops unit tags. 1 rejected. See [check](check-01-03-v170.md) |
 | 03 | [brief-03-proofread.md](brief-03-proofread.md) | Checked (PR #19) | any | Medium | README out of date; tooltip and wording fixes confirmed. See [check](check-01-03-v170.md) |
-| 04 | [brief-04-v1110-playtest.md](brief-04-v1110-playtest.md) | Open | needs a browser | High | Hands-on playtest of v1.8.0–v1.11.0 (brief 01 was a code read only) |
-| 05 | [brief-05-data-safety-sync.md](brief-05-data-safety-sync.md) | Open | any | High | Saving, undo, sync file and privacy after the v1.11.0 rewrite |
-| 06 | [brief-06-print-export.md](brief-06-print-export.md) | Open | needs a browser with print preview | High | Every print and export, incl. the ID card |
-| 07 | [brief-07-accessibility-phone.md](brief-07-accessibility-phone.md) | Open | needs a browser | High | Keyboard, screen reader, contrast and phone use |
-| 08 | [brief-08-mac-startup-sync-link.md](brief-08-mac-startup-sync-link.md) | Open | needs the Mac app and a Chromium browser | High | Startup check, and the Mac app and website sharing one sync file (v1.12.0–v1.15.3) |
-| 09 | [brief-09-tools-groups-select.md](brief-09-tools-groups-select.md) | Open | needs a browser | High | Saved groups and seating plans, Select (Quick, Wheel, Board) (v1.13.0–v1.15.4) |
-| 10 | [brief-10-proofread-v1150.md](brief-10-proofread-v1150.md) | Open | any | Medium | Wording from v1.12.0 on, and the README |
+| 04 | [brief-04-v1110-playtest.md](brief-04-v1110-playtest.md) | Checked (PR #53) | needs a browser | High | Code read at v1.16.0 (no browser): ⌘K/Tab escaping pop-ups, timer chimes, old phone editor, phone grids. See [check](check-04-10-v1160.md) |
+| 05 | [brief-05-data-safety-sync.md](brief-05-data-safety-sync.md) | Checked (PR #49) | any | High | 5 Must fix: older sync file can win, unguarded restores, demo looks newer, bump drops last lesson. Fix group A. See [check](check-04-10-v1160.md) |
+| 06 | [brief-06-print-export.md](brief-06-print-export.md) | Checked (PR #51) | needs a browser with print preview | High | 11 confirmed: print clips 5–6 periods, unit tags missing, ID card cut line, Excel ids. Fix group C. See [check](check-04-10-v1160.md) |
+| 07 | [brief-07-accessibility-phone.md](brief-07-accessibility-phone.md) | Checked (PR #54) | needs a browser | High | Code read: lessons not keyboard-reachable, contrast, names, zoom, tap targets, timer can't be muted. Fix groups B and E. See [check](check-04-10-v1160.md) |
+| 08 | [brief-08-mac-startup-sync-link.md](brief-08-mac-startup-sync-link.md) | Checked (PR #50) | needs the Mac app and a Chromium browser | High | Code read: deleted file re-created, sign race, Save now in conflict, startup-check polish. Fix groups A and D. See [check](check-04-10-v1160.md) |
+| 09 | [brief-09-tools-groups-select.md](brief-09-tools-groups-select.md) | Checked (PR #52) | needs a browser | High | Update renames saved plan, Reset in Select, Show big scrolling, phone layout; 1 rejected. Fix group B. See [check](check-04-10-v1160.md) |
+| 10 | [brief-10-proofread-v1150.md](brief-10-proofread-v1150.md) | Checked (PR #55) | any | Medium | README 4 versions behind, AES jargon on screen, ⌘ on Windows, casing; released CHANGELOG left as is. Fix group D. See [check](check-04-10-v1160.md) |
 
-Briefs 04 to 07 were written for v1.11.0: review the live version and note anything that has changed since.
+Briefs 04 to 07 were written for v1.11.0 and reviewed at v1.16.0. All of 04–10 were code reads (the reviewer had no browser), so a hands-on playtest is still to do.
 
 ## Reports Without a Brief
 
