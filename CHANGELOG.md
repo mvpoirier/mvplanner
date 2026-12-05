@@ -10,6 +10,17 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.17.0] — 2026-12-05
+### Added
+- **Themes** (☰ → Look → Themes…): change how your timetable looks. Lessons, notes, class colours and settings stay exactly the same. Default is the look you know.
+- **15 built-in themes:** Default, Clean, Midnight (dark mode), Field Notes, Chalkboard, Pop, Seasons (changes with the month of the week on screen), School Colours (built from two colours you pick), High Contrast, Sunset, Blueprint, Bullet Journal, Watercolour, Retro Terminal and Corkboard. Hover a theme to see it on your own timetable; click to use it.
+- **Make your own:** Edit any theme in a side panel while your timetable shows the changes live. Change the colours (10 main ones, more under *More colours*), how class colours are drawn (full fill, accent bar, highlighter, outline, tint, watercolour or washi tape) and how strong they are, the fonts for headings, dates and times, and lesson notes, corners (square or rounded), grid lines, sticky notes, rings, and the desk and paper patterns. Changed settings are marked, and *Reset to …* goes back to the theme you started from.
+- Editing a built-in theme saves **your own copy** (for example *My Default*), so the original always stays. Your own themes save in place, so you can come back and tweak them. Each has a ⋯ menu: Rename, Duplicate, Export, Delete. **Import theme…** adds a theme file someone shared.
+- **Month tabs and Today tab follow the theme**, and the editor can set them: rainbow, one colour, match the cover or by season; the Today tab's colour; rounded, square or slim tabs.
+- **Page corners and page turns follow the theme:** a corner curl, an arrow button or hidden (the arrow keys and tabs still turn pages), and a page flip, slide, fade or instant turn at slow, normal or fast speed. With "Reduce motion" on in your computer's settings, pages fade.
+- **Printing a theme:** Print / Export has a **Look** switch: *Light print* (the default: the theme's fonts and colours, with dark themes on white paper to save ink), *As on screen* or *Default look*, plus background colours on or off, class colour strength and theme fonts on or off. Remembered for each theme. The ID card uses the same switch.
+- Each timetable keeps its own theme. Your own themes are saved in the sync file, so they appear on your other computers and in the Mac app. Fonts are built in, so everything works offline. Imported and synced themes are checked so they can only change colours, fonts and the listed choices.
+
 ## [1.16.1] — 2026-12-05
 ### Fixed
 - **An older sync file can no longer replace newer work.** Coming back to MVPlanner only loads the sync file when it is newer. If it holds an older copy (for example a cloud app put back an old version), you're asked which copy to keep.

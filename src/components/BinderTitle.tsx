@@ -5,6 +5,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlignCenter, AlignLeft } from 'lucide-react';
 import { usePlannerStore } from '../store/usePlannerStore';
+import { useActiveTheme } from '../themes/useTheme';
+import { isPlainDefault } from '../themes/engine';
 import {
   DEFAULT_TITLE_LOOK,
   type BinderCoverTheme,
@@ -99,11 +101,16 @@ export function titleCss(look: TitleLook, coverHex: string, title: string): Reac
   }
 }
 
-export const BinderTitle: React.FC<{ title: string; readOnly?: boolean; isDemo?: boolean }> = ({
+export const BinderTitle: React.FC<{ title: string; readOnly?: boolean; isDemo?: boolean; mondayIso?: string }> = ({
   title,
   readOnly,
   isDemo,
+  mondayIso,
 }) => {
+  // A theme other than plain Default colours a "Match cover" title with the theme's title colour,
+  // and the Clean (sans) font follows the theme's heading font.
+  const theme = useActiveTheme(mondayIso);
+  const themed = !isPlainDefault(theme);
   const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
   const look = usePlannerStore((s) => s.workspace.uiPreferences.titleLook ?? DEFAULT_TITLE_LOOK);
   const cover = usePlannerStore((s) => s.workspace.uiPreferences.coverTheme);
@@ -111,7 +118,8 @@ export const BinderTitle: React.FC<{ title: string; readOnly?: boolean; isDemo?:
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(title);
   const ref = useRef<HTMLDivElement>(null);
-  const coverHex = COVER_HEX[cover] ?? COVER_HEX['nist-blue'];
+  const chosenHex = COVER_HEX[cover] ?? COVER_HEX['nist-blue'];
+  const coverHex = themed ? theme.colors.title : chosenHex;
 
   const commit = () => {
     const t = draft.trim();
@@ -139,7 +147,7 @@ export const BinderTitle: React.FC<{ title: string; readOnly?: boolean; isDemo?:
     <div className={`binder-title title-look-${look.style}`} ref={ref}>
       <button
         type="button"
-        className="binder-title-btn"
+        className={`binder-title-btn${themed && look.font === 'sans' ? ' th-font' : ''}`}
         style={titleCss(look, coverHex, title)}
         onClick={() => {
           if (readOnly) return;

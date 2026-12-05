@@ -8,12 +8,15 @@
 // binders and the stitched seam for the notebook; the rings and stitching are drawn above it.
 
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import type { PageTurnEffect, TurnSpeed } from '../themes/types';
 
 type Snapshot = { left: HTMLElement; right: HTMLElement };
 let pending: Snapshot | null = null;
 
 const SEGMENTS = 3;
 export const TURN_MS = 700;
+/** How long a page turn takes at each theme speed. */
+export const TURN_SPEED_MS: Record<TurnSpeed, number> = { slow: 1100, normal: TURN_MS, fast: 420 };
 
 function cleanClone(el: Element): HTMLElement {
   const c = el.cloneNode(true) as HTMLElement;
@@ -47,7 +50,13 @@ function placeCopy(host: HTMLElement, page: HTMLElement, w: number, h: number, o
   host.appendChild(c);
 }
 
-export const PageTurn: React.FC<{ dir: 'next' | 'prev' | null; turnKey: number }> = ({ dir, turnKey }) => {
+export const PageTurn: React.FC<{
+  dir: 'next' | 'prev' | null;
+  turnKey: number;
+  /** The theme's page turn: the 3D flip (default), slide, fade or instant. */
+  effect?: PageTurnEffect;
+  speed?: TurnSpeed;
+}> = ({ dir, turnKey, effect = 'flip', speed = 'normal' }) => {
   const layerRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
 
@@ -55,14 +64,33 @@ export const PageTurn: React.FC<{ dir: 'next' | 'prev' | null; turnKey: number }
     const snap = pending;
     pending = null;
     const layer = layerRef.current;
-    if (!dir || !snap || !layer || reducedMotion()) {
+    const spread = layer?.parentElement;
+    const ms = TURN_SPEED_MS[speed] ?? TURN_MS;
+    if (spread) {
+      if (ms === TURN_MS) spread.style.removeProperty('--turn');
+      else spread.style.setProperty('--turn', `${ms / 1000}s`);
+    }
+    if (!dir || !snap || !layer || !spread || effect === 'instant') {
       setActive(false);
       return;
     }
-    const spread = layer.parentElement;
-    const newLeft = spread?.querySelector(':scope > .paper-left');
-    const newRight = spread?.querySelector(':scope > .paper-right');
-    if (!spread || !newLeft || !newRight) return;
+    const newLeft = spread.querySelector(':scope > .paper-left');
+    const newRight = spread.querySelector(':scope > .paper-right');
+    if (!newLeft || !newRight) return;
+    // Slide and fade animate the new pages in; "Reduce motion" always gets the gentle fade.
+    const simple = reducedMotion() ? 'fade' : effect === 'slide' ? `slide-${dir}` : effect === 'fade' ? 'fade' : null;
+    if (simple) {
+      setActive(false);
+      const cls = `turn-in-${simple}`;
+      const pages = [newLeft, newRight];
+      pages.forEach((p) => {
+        p.classList.remove('turn-in-fade', 'turn-in-slide-next', 'turn-in-slide-prev');
+        void (p as HTMLElement).offsetWidth;
+        p.classList.add(cls);
+      });
+      const t = window.setTimeout(() => pages.forEach((p) => p.classList.remove(cls)), ms + 40);
+      return () => window.clearTimeout(t);
+    }
 
     const W = (newRight as HTMLElement).offsetWidth;
     const H = (newRight as HTMLElement).offsetHeight;
@@ -88,9 +116,9 @@ export const PageTurn: React.FC<{ dir: 'next' | 'prev' | null; turnKey: number }
     }
     layer.style.setProperty('--seg-w', `${segW}px`);
     setActive(true);
-    const t = window.setTimeout(() => setActive(false), TURN_MS + 40);
+    const t = window.setTimeout(() => setActive(false), ms + 40);
     return () => window.clearTimeout(t);
-  }, [turnKey, dir]);
+  }, [turnKey, dir, effect, speed]);
 
   const strip = (k: number, child?: React.ReactNode) => (
     <div className={`turn-seg turn-seg-${k}`}>

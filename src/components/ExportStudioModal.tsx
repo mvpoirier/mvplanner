@@ -25,6 +25,11 @@ import {
   triggerFileDownload,
 } from '../services/exporters/archiveExporter';
 import { useModal } from '../hooks/useModal';
+import { findTheme, isPlainDefault, printLookFor, printTheme, resolveTheme, themeFontIds } from '../themes/engine';
+import { inlineFontCss } from '../themes/fonts';
+import { useChosenCoverHex } from '../themes/useTheme';
+import type { PrintLook } from '../themes/types';
+import { mondayOf, todayISO } from '../engine/dateUtils';
 
 type ExportFormat = 'binder-pdf' | 'blank-pdf' | 'id-card' | 'pacing' | 'json' | 'xlsx' | 'ics-archive';
 
@@ -59,6 +64,16 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
   const [archiveSubFmt, setArchiveSubFmt] = useState<'ics' | 'html' | 'md'>('ics');
   const [xlsxSubFmt, setXlsxSubFmt] = useState<'xlsx' | 'csv'>('xlsx');
   const [idCard, setIdCard] = useState<IdCardOptions>(() => idCardOptions(binder));
+  // Themes: how this timetable's theme prints (remembered per theme).
+  const theme = findTheme(binder.themeId, workspace.customThemes);
+  const themed = !isPlainDefault(theme);
+  const look = printLookFor(theme.id, workspace.uiPreferences.printLooks);
+  const setPrintLook = usePlannerStore((s) => s.setPrintLook);
+  const coverHex = useChosenCoverHex();
+  const themeFonts = async (): Promise<string> => {
+    const pt = themed ? printTheme(theme, look) : null;
+    return pt ? inlineFontCss(themeFontIds(pt)) : '';
+  };
 
   // Kept inside this timetable's weeks, in case its length changed while the window stayed open.
   const lastIdx = Math.max(0, schedule.weeks.length - 1);
@@ -86,6 +101,10 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
         paperSize,
         noteFont,
         blankMode: format === 'blank-pdf',
+        theme: themed ? theme : null,
+        look,
+        coverHex,
+        fontCss: await themeFonts(),
       });
       if (outcome === 'failed') {
         showToast('The print dialog could not open. Click the window and try again.');
@@ -102,7 +121,8 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
 
     if (format === 'id-card') {
       usePlannerStore.getState().updateActiveBinder((b) => ({ ...b, idCard }));
-      const outcome = await printHtmlDocument(buildIdCardSheetHTML(binder, idCard));
+      const cardTheme = themed ? printTheme(resolveTheme(theme, mondayOf(todayISO())), look) : null;
+      const outcome = await printHtmlDocument(buildIdCardSheetHTML(binder, idCard, cardTheme, await themeFonts()));
       if (outcome === 'failed') {
         showToast('The print dialog could not open. Click the window and try again.');
         return;
@@ -332,6 +352,11 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
             ))}
           </div>
 
+          {/* Theme: how it prints */}
+          {themed && (format === 'binder-pdf' || format === 'blank-pdf' || format === 'id-card') && (
+            <PrintLookPanel themeName={theme.name} look={look} onChange={(patch) => setPrintLook(theme.id, patch)} />
+          )}
+
           {/* Contextual Sub-options */}
           {format === 'id-card' && <IdCardPanel binder={binder} opts={idCard} onChange={setIdCard} />}
 
@@ -466,6 +491,62 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  );
+};
+
+/** Print/Export → Look: print the theme light, as on screen, or in the original look, plus tweaks. */
+const PrintLookPanel: React.FC<{ themeName: string; look: PrintLook; onChange: (patch: Partial<PrintLook>) => void }> = ({
+  themeName,
+  look,
+  onChange,
+}) => {
+  const seg = <T extends string>(value: T, options: [T, string][], set: (v: T) => void, label: string) => (
+    <div className="flex rounded-lg border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={label}>
+      {options.map(([v, l]) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={value === v}
+          onClick={() => set(v)}
+          className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${value === v ? 'bg-blue-700 text-white' : 'text-slate-600 hover:text-slate-900'}`}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold text-slate-700">Look (theme: {themeName}):</span>
+        {seg(look.look, [['light', 'Light print'], ['screen', 'As on screen'], ['default', 'Default look']], (v) => onChange({ look: v }), 'Print look')}
+      </div>
+      {look.look !== 'default' && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-slate-700">
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" className="accent-blue-700" checked={look.backgrounds} onChange={(e) => onChange({ backgrounds: e.target.checked })} />
+            Background colours
+          </label>
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" className="accent-blue-700" checked={look.fonts} onChange={(e) => onChange({ fonts: e.target.checked })} />
+            Theme fonts
+          </label>
+          <span className="flex items-center gap-1.5">
+            Class colours
+            {seg(look.strength, [['soft', 'Soft'], ['normal', 'Normal'], ['vivid', 'Vivid']], (v) => onChange({ strength: v }), 'Class colour strength')}
+          </span>
+        </div>
+      )}
+      <div className="text-slate-500">
+        {look.look === 'light'
+          ? 'Light print keeps the theme’s fonts and colours, on white paper for dark themes (saves ink).'
+          : look.look === 'screen'
+            ? 'Prints exactly what you see, dark backgrounds included (uses more ink).'
+            : 'Prints the original MVPlanner look.'}{' '}
+        Remembered for this theme.
       </div>
     </div>
   );

@@ -41,12 +41,16 @@ import { TimerBig, TimerPill, useTimerTicker } from './components/TimerTool';
 import { YourDataModal } from './components/YourDataModal';
 import { StartupCheckModal, startupCheckEnabled } from './components/StartupCheckModal';
 import { downloadBackup, downloadRecoveredData } from './services/backup';
+import { useApplyTheme } from './themes/useTheme';
+import type { ThemeDef } from './themes/types';
 
 // Big windows load the first time they open, so the planner itself starts faster.
 const ExportStudioModal = lazy(() => import('./components/ExportStudioModal').then((m) => ({ default: m.ExportStudioModal })));
 const SetupWizardModal = lazy(() => import('./components/SetupWizardModal').then((m) => ({ default: m.SetupWizardModal })));
 const CalendarImportModal = lazy(() => import('./components/CalendarImportModal').then((m) => ({ default: m.CalendarImportModal })));
 const ClassroomToolsModal = lazy(() => import('./components/ClassroomToolsModal').then((m) => ({ default: m.ClassroomToolsModal })));
+const ThemesModal = lazy(() => import('./components/ThemesModal').then((m) => ({ default: m.ThemesModal })));
+const ThemeEditor = lazy(() => import('./components/ThemeEditor').then((m) => ({ default: m.ThemeEditor })));
 const EditScheduleModal = lazy(() => import('./components/EditScheduleModal').then((m) => ({ default: m.EditScheduleModal })));
 
 /** True once `open` has been true: the window then stays mounted, so it keeps its choices. */
@@ -96,6 +100,8 @@ export default function App() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [themesOpen, setThemesOpen] = useState(false);
+  const [editTheme, setEditTheme] = useState<ThemeDef | null>(null);
   const [fileSyncOpen, setFileSyncOpen] = useState(false);
   const [calendarImportOpen, setCalendarImportOpen] = useState(false);
   const [remindersOpen, setRemindersOpen] = useState(false);
@@ -104,6 +110,7 @@ export default function App() {
   const [tool, setTool] = useState<PanelTool | null>(null);
   const wizardMounted = useOpenedOnce(wizardOpen);
   const exportMounted = useOpenedOnce(exportOpen);
+  const themesMounted = useOpenedOnce(themesOpen || !!editTheme);
   const calendarMounted = useOpenedOnce(calendarImportOpen);
   const toolsMounted = useOpenedOnce(tool === 'tools');
   const scheduleMounted = useOpenedOnce(tool === 'schedule');
@@ -174,6 +181,7 @@ export default function App() {
   const desktopApp = useDesktopApp(activeBinder, schedule);
   const safeWeekIdx = Math.min(Math.max(0, weekIndex), Math.max(0, schedule.weeks.length - 1));
   const currentWeek = schedule.weeks[safeWeekIdx];
+  const activeTheme = useApplyTheme(currentWeek?.mondayIso);
 
   const [showSaveBadge, setShowSaveBadge] = useState(false);
 
@@ -587,6 +595,11 @@ export default function App() {
         onPhoneLayout={setPhoneLayout}
         onOpenSetup={() => setSetupOpen(true)}
         onOpenExport={() => setExportOpen(true)}
+        onOpenThemes={() => {
+          setPanelOpen(false);
+          setThemesOpen(true);
+        }}
+        themeName={activeTheme.name}
         fileSyncStatus={fileSync.status}
         fileSyncName={fileSync.fileName}
         onOpenFileSync={() => setFileSyncOpen(true)}
@@ -745,6 +758,17 @@ export default function App() {
       )}
 
       <SetupDrawer open={setupOpen} onClose={() => setSetupOpen(false)} binder={activeBinder} />
+
+      {themesMounted && (
+        <Suspense fallback={null}>
+          <ThemesModal
+            open={themesOpen && !editTheme}
+            onClose={() => setThemesOpen(false)}
+            onEdit={(t) => setEditTheme(t)}
+          />
+          <ThemeEditor theme={editTheme} onClose={() => setEditTheme(null)} />
+        </Suspense>
+      )}
 
       {exportMounted && (
         <Suspense fallback={null}>

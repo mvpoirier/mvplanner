@@ -141,6 +141,10 @@ interface SidePanelProps {
   /** Class view, Edit schedule, Saved versions, Clear lessons, and the Your data actions. */
   onOpenTool: (tool: PanelTool) => void;
   onOpenExport: () => void;
+  /** ☰ → Look → Themes… */
+  onOpenThemes: () => void;
+  /** The name of the theme in use. */
+  themeName: string;
   fileSyncStatus: FileSyncStatus;
   fileSyncName: string | null;
   onOpenFileSync: () => void;
@@ -179,6 +183,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   onOpenSetup,
   onOpenCalendarImport,
   onOpenExport,
+  onOpenThemes,
+  themeName,
   fileSyncStatus,
   fileSyncName,
   onOpenFileSync,
@@ -380,7 +386,19 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           </div>
 
           <div>
-          <MenuSection id="look" title="Look" hint="view, cover, binding, font, title">
+          <MenuSection id="look" title="Look" hint="theme, view, cover, binding, font, title">
+            {/* Themes */}
+            <button
+              type="button"
+              onClick={onOpenThemes}
+              className="w-full flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-gradient-to-r from-blue-50 to-violet-50 px-2.5 py-2 text-left hover:border-blue-300 cursor-pointer"
+            >
+              <span>
+                <span className="block text-[11.5px] font-bold text-slate-800">Themes…</span>
+                <span className="block text-[10.5px] text-slate-500">In use: {themeName}</span>
+              </span>
+              <span aria-hidden className="text-[15px]">🎨</span>
+            </button>
             {/* View Mode */}
             <div>
               <div className="text-[10.5px] font-semibold text-slate-500 mb-1">View mode</div>

@@ -7,6 +7,8 @@ import { locateToday, formatWeekHeading, formatWeekCompact, type ResolvedSchedul
 import { usePlannerStore, type SelectedCell } from '../store/usePlannerStore';
 import { BinderTitle } from './BinderTitle';
 import { PageTurn } from './PageTurn';
+import { useActiveTheme, useChosenCoverHex } from '../themes/useTheme';
+import { isPlainDefault, monthTabColor } from '../themes/engine';
 import { TimetableTable, WeeklyNotesPanel } from './TimetableTable';
 import { monthLabel } from '../engine/dateUtils';
 
@@ -98,6 +100,9 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
       ? Math.round((week.teachingWeekNumber / totalTeaching) * 100)
       : null;
 
+  const theme = useActiveTheme(week.mondayIso);
+  const themed = !isPlainDefault(theme);
+  const chosenCover = useChosenCoverHex();
   const monthTabs: { label: string; weekIndex: number; color: { bg: string; text: string } }[] = [];
   const seenMonths = new Set<string>();
   schedule.weeks.forEach((w, idx) => {
@@ -107,7 +112,9 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
       monthTabs.push({
         label: m,
         weekIndex: idx,
-        color: TAB_COLORS[monthTabs.length % TAB_COLORS.length],
+        color: themed
+          ? monthTabColor(theme, monthTabs.length, w.mondayIso, chosenCover)
+          : TAB_COLORS[monthTabs.length % TAB_COLORS.length],
       });
     }
   });
@@ -160,7 +167,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
         )}
 
         {/* Page turn: a bending sheet with the old page on the front, the new one on the back */}
-        <PageTurn dir={flipDir} turnKey={flipKey} />
+        <PageTurn dir={flipDir} turnKey={flipKey} effect={theme.pageTurn} speed={theme.turnSpeed} />
 
         {/* Left Page (Verso): Mon–Wed */}
         <section className="paper-sheet paper-left">
@@ -193,7 +200,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
               )}
               {binder.archived && <span className="text-[10px] text-slate-500">Archived · Read-Only</span>}
             </span>
-            <BinderTitle title={binder.title} readOnly={binder.archived} isDemo={!!binder.demoWeek} />
+            <BinderTitle title={binder.title} readOnly={binder.archived} isDemo={!!binder.demoWeek} mondayIso={week.mondayIso} />
           </div>
           {showDemoCard && (
             <div className="demo-week-card" role="note">

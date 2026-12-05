@@ -19,6 +19,8 @@ import { richLineHtml } from '../../engine/richText';
 import { labelColWidths } from '../../engine/columnWidths';
 import { printHtmlDocument, type PrintOutcome } from './printHtml';
 import { escHtml, safeColor } from '../../engine/html';
+import type { PrintLook, ThemeDef } from '../../themes/types';
+import { clsAttrs, pageAttrs, PRINT_THEME_CSS, softBg, weekTheme } from '../../themes/print';
 
 const esc = escHtml;
 
@@ -32,23 +34,27 @@ function getSlotBg(
   binder: AcademicYearBinder,
   day: ResolvedDay,
   periodId: string,
-): { bg: string; text?: string; striped?: boolean } {
+  theme: ThemeDef | null = null,
+): { bg: string; text?: string; striped?: boolean; cls?: string } {
   const period = binder.periods.find((p) => p.id === periodId)!;
   const slot = resolveSlot(binder, day, period);
+  const empty = theme ? 'var(--th-empty)' : '#e2e4e8';
+  const soft = (hex: string) => (theme ? softBg(hex, theme) : hex);
   if (slot.exceptionKind === 'full') {
-    return periodId === 'AM' ? { bg: '#f6df00' } : { bg: '#e5e7eb' };
+    return periodId === 'AM' ? { bg: '#f6df00' } : { bg: theme ? empty : '#e5e7eb' };
   }
   if (slot.exceptionKind === 'cohort' || slot.exceptionKind === 'blocked') {
     return { bg: '#f8ecd0', striped: true };
   }
   if (period.kind === 'banner') {
-    if (periodId === 'AM') return { bg: slot.banners.length > 0 ? '#fabe8f' : '#d1d5db' };
-    return { bg: slot.banners.length > 0 ? '#dbeafe' : '#e2e8f0' };
+    if (periodId === 'AM') return { bg: slot.banners.length > 0 ? soft('#fabe8f') : theme ? empty : '#d1d5db' };
+    return { bg: slot.banners.length > 0 ? soft('#dbeafe') : theme ? empty : '#e2e8f0' };
   }
   if (slot.course) {
+    if (theme) return { bg: '', cls: safeColor(slot.course.color, '#e2e4e8') };
     return { bg: safeColor(slot.course.color, '#e2e4e8'), text: slot.course.textColor ? safeColor(slot.course.textColor, '#1e2022') : undefined };
   }
-  return { bg: '#e2e4e8' };
+  return { bg: empty };
 }
 
 function renderPrintTable(
@@ -56,6 +62,7 @@ function renderPrintTable(
   week: ResolvedWeek,
   dayIndices: number[],
   blankMode: boolean,
+  theme: ThemeDef | null = null,
 ): string {
   // The right page's table fills 73% of the page (Notes take the rest), so its label columns are
   // scaled up to match the left page's exactly.
@@ -94,6 +101,7 @@ function renderPrintTable(
             const d = week.days[di];
             const slot = resolveSlot(binder, d, period);
             if (!slot.course) return `<td class="div-cell"></td>`;
+            if (theme) return `<td class="div-cell"${clsAttrs(safeColor(slot.course.color, '#e2e4e8'), theme, 'font-weight:800')}>${esc(slot.course.code)}</td>`;
             return `<td class="div-cell" style="background:${safeColor(slot.course.color, '#e2e4e8')};color:${safeColor(slot.course.textColor, '#1e2022')};font-weight:800">${esc(slot.course.code)}</td>`;
           })
           .join('');
@@ -106,7 +114,7 @@ function renderPrintTable(
         .map((di) => {
           const d = week.days[di];
           const slot = resolveSlot(binder, d, period);
-          const style = getSlotBg(binder, d, period.id);
+          const style = getSlotBg(binder, d, period.id, theme);
           const bgStyle = style.striped
             ? 'background:repeating-linear-gradient(-45deg,#f8ecd0,#f8ecd0 5px,#f1deaf 5px,#f1deaf 10px);'
             : `background:${style.bg};`;
@@ -149,6 +157,7 @@ function renderPrintTable(
             inner = `<div class="slot-inner">${headerHtml}<div>${notesHtml}</div></div>`;
           }
 
+          if (style.cls && theme) return `<td class="slot-td"${clsAttrs(style.cls, theme)}>${inner}</td>`;
           return `<td class="slot-td" style="${bgStyle}">${inner}</td>`;
         })
         .join('');
@@ -168,6 +177,13 @@ export function buildPrintSpreadHTML(
     paperSize: PaperSize;
     noteFont: NoteFontMode;
     blankMode: boolean;
+    /** The timetable's theme and how to print it (none = the original look). */
+    theme?: ThemeDef | null;
+    look?: PrintLook;
+    /** The cover colour chosen in ☰ → Look (themes that follow the cover). */
+    coverHex?: string;
+    /** @font-face rules with the theme's fonts built in. */
+    fontCss?: string;
   },
 ): string {
   const schedule = resolveSchedule(binder);
@@ -182,6 +198,8 @@ export function buildPrintSpreadHTML(
   const pagesHtml = slice
     .map((week) => {
       const heading = formatWeekHeading(week);
+      const wt = weekTheme(options.theme, options.look, week.mondayIso);
+      const themeAttr = wt ? pageAttrs(wt, options.coverHex ?? '#1d3f7a') : '';
       const notes = options.blankMode ? [] : binder.weeklyNotes[week.mondayIso] ?? [];
       const notesHtml = notes
         .map((n) => {
@@ -191,20 +209,20 @@ export function buildPrintSpreadHTML(
         .join('');
 
       return `
-        <section class="print-page verso">
+        <section class="print-page verso"${themeAttr}>
           <div class="meta-bar">
             <span class="meta-week">${esc(heading)}</span>
             <span class="meta-sub">${esc(binder.title)} · Mon–Wed</span>
           </div>
-          ${renderPrintTable(binder, week, [0, 1, 2], options.blankMode)}
+          ${renderPrintTable(binder, week, [0, 1, 2], options.blankMode, wt)}
         </section>
-        <section class="print-page recto">
+        <section class="print-page recto"${themeAttr}>
           <div class="meta-bar">
             <span class="meta-sub">${esc(week.dateRange)}</span>
             <span class="meta-sub">${schedule.summary.totalTeachingWeeks} Teaching Weeks Total</span>
           </div>
           <div class="right-grid">
-            <div>${renderPrintTable(binder, week, [3, 4], options.blankMode)}</div>
+            <div>${renderPrintTable(binder, week, [3, 4], options.blankMode, wt)}</div>
             <div class="notes-panel">
               <div class="notes-hdr">NOTES</div>
               <div class="notes-body">${notesHtml}</div>
@@ -266,6 +284,8 @@ export function buildPrintSpreadHTML(
   .notes-hdr { height: 8.5mm; background: #e8eaed; border-bottom: 0.8px solid #484e57; font-size: 8.5pt; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .notes-body { flex: 1; padding: 5px; }
   .callout { font-size: 8pt; border-left: 2px solid #c02323; background: rgba(192,35,35,0.05); padding: 3px 5px; margin-bottom: 5px; ${options.noteFont === 'handwritten' ? 'font-family: "Comic Sans MS", "Bradley Hand", cursive, sans-serif;' : ''} }
+  ${options.theme ? `${options.fontCss ?? ''}
+${PRINT_THEME_CSS}` : ''}
   @media print {
     body { background: #fff; }
     .print-page { margin: 0; box-shadow: none; }
@@ -283,7 +303,7 @@ export function openPrintSpread(
   binder: AcademicYearBinder,
   fromWeekIdx: number,
   toWeekIdx: number,
-  options: { paperSize: PaperSize; noteFont: NoteFontMode; blankMode: boolean },
+  options: Parameters<typeof buildPrintSpreadHTML>[3],
 ): Promise<PrintOutcome> {
   return printHtmlDocument(buildPrintSpreadHTML(binder, fromWeekIdx, toWeekIdx, options));
 }
