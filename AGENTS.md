@@ -43,6 +43,10 @@ The Claude artifact / Mac app build is `npm run build:app` (output in `dist-app/
 - Review work lives in `docs/review/`: `QUEUE.md`, the builder's `brief-NN-<name>.md`, and reviewers' `report-NN-<name>.md` or `draft-NN-<name>.md`.
 - Ideas live in `docs/ideas/`: one file per idea, with the template and an index of every idea and its status in `docs/ideas/README.md`. Anyone may add one; the builder checks it and Mike decides.
 
+## Usage Log
+
+When a Claude thread's work in this repo ends (task done, PR merged or thread resolved), add one line to `docs/usage-log.md`: date, thread title, model, effort, cost at API prices and the weekly-limit flag, all read from the session's own details. Commit it with the last change, or on its own; it needs no "go". Workflow HQ rolls these logs up to show cost per repo and suggest savings (Mike, 6 Dec 2026).
+
 ## Your Role
 
 Your prompt tells you your role. A reviewer follows REVIEWER.md. Only the Claude session Mike is building with is the builder and follows CLAUDE.md; every code change comes back to that session. With no role given, act as a reviewer.
