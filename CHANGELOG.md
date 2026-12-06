@@ -10,6 +10,20 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.20.0] — 2026-12-06
+### Added
+- **New phone view:** on a phone in portrait (or installed on the home screen), MVPlanner now fills the whole screen like an app instead of showing a small phone frame with big margins. The header holds ☰, a sync dot (green = synced; tap it for the Sync File panel) and **Today**. Android's status bar takes the header's colour.
+- **Five tabs at the bottom:** **Day**, **Week**, **Tasks**, **Notes** and **More**. The phone remembers the last tab you used.
+- **Day:** the lesson happening now has an outline and a *NOW · 21 min left* tag with a progress bar. Empty and free slots shrink to one line (no more *Tap to add note…* in every lesson), so a whole day fits on screen. Swipe left or right to change day (it carries on into the next or previous week). A strip at the top shows this week's first note and how many tasks are due this week.
+- **Week:** the whole week as a small grid, like a mini binder page. A dot marks a lesson with a note, a red mark a task due, and a red line the time now. Tap a lesson to open it, tap a day name to open that day, swipe to change week. This week's notes are listed underneath.
+- **Lesson editor sheet:** tapping a lesson slides an editor up from the bottom (before, the editor opened below the frame, off screen). It has the binder's tools: bold, italic, strikethrough, highlight, bulleted and numbered lists, ★, circle, black / blue / red ink, Bump (the same three choices), Unit, → Notes, clear (asks first), undo and redo, plus **Tasks for this lesson** with *+ Add a task due this lesson*. Close it with Done, ✕, by tapping outside or by swiping the handle down.
+- **Tasks and Notes tabs** use the same Tasks and Notes as the binder (v1.18.0), larger for fingers. On a phone, one tap edits a note or task, and the pin and delete buttons always show (phones can't hover).
+- **More:** search, Classroom tools (picker, timer, groups, seating plans, class lists), Class View, Reminders, Edit schedule, Print / Export, Theme, Sync file (with the Synced pill), Phone layout and the full ☰ menu, so the phone can do what the website and Mac app can.
+- **Themes on the phone:** the phone view now uses your timetable's theme (header, paper, fonts and how class colours are drawn), the same as the binder.
+### Changed
+- The old phone view and its editor are gone. Landscape on a phone still shows the binder (☰ → Phone layout, or More → Phone layout, to lock it).
+- Messages such as *Lesson cleared* show above the tabs on a phone.
+
 ## [1.19.0] — 2026-12-06
 ### Added
 - **Sync on your Android phone:** open MVPlanner in Chrome on the phone, then ☰ → Sync & backup → Set up sync file → **Open existing sync file**. The file picker shows the Google Drive, OneDrive or Dropbox app, so you pick the same `mvplanner-workspace.json` your computer and Mac app use (iCloud Drive doesn't work on Android). Changes save there automatically, and switching back to MVPlanner loads changes from your other devices. The Sync File panel on a phone explains each step.

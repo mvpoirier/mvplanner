@@ -6,8 +6,7 @@ import { todayISO } from './engine/dateUtils';
 import { SidePanel } from './components/SidePanel';
 import { BinderSpread } from './components/BinderSpread';
 import { FlatGridView } from './components/FlatGridView';
-import { PhoneAgendaView } from './components/PhoneAgendaView';
-import { AnnotationDock } from './components/AnnotationDock';
+import { PhoneApp } from './components/phone/PhoneApp';
 import { FloatingEditBar, type ActiveEditTarget } from './components/FloatingEditBar';
 import { BinderShelfModal } from './components/BinderShelfModal';
 import { SetupDrawer } from './components/SetupDrawer';
@@ -557,7 +556,7 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen w-full ${fontClass}`}>
+    <div className={`min-h-screen w-full ${fontClass}${viewMode === 'phone' ? ' phone-mode' : ''}`}>
       {/* Single Auto-Hide Corner Button + Slide-Out Overlay Side Panel */}
       <SidePanel
         onOpenTool={setTool}
@@ -608,10 +607,54 @@ export default function App() {
         onOpenReminders={() => setRemindersOpen(true)}
       />
 
+      {/* Phone view: fills the screen like an app (portrait on a phone) */}
+      {viewMode === 'phone' && (
+        <PhoneApp
+          binder={activeBinder}
+          schedule={schedule}
+          week={currentWeek}
+          weekIndex={safeWeekIdx}
+          dayIndex={phoneDayIndex}
+          themeName={activeTheme.name}
+          syncStatus={fileSync.status}
+          syncChip={
+            <SyncStatusChip
+              status={fileSync.status}
+              view={syncLinkView(fileSync)}
+              lastSavedAt={fileSync.lastSavedAt}
+              localSaving={localSaveStatus === 'saving'}
+              onClick={() => {
+                if (fileSync.status === 'needs-permission') void fileSync.reconnect();
+                else setFileSyncOpen(true);
+              }}
+            />
+          }
+          phoneLayout={phoneLayout}
+          onPhoneLayout={setPhoneLayout}
+          onSelectDay={setPhoneDayIndex}
+          onGoWeek={goToWeek}
+          onToday={goToToday}
+          onSelectCell={setSelectedCell}
+          onFinishEdit={finishEditingCell}
+          onPlanUnit={(courseId, key) => setUnitPlanner({ courseId, startKey: key })}
+          onSearchPick={openSearchHit}
+          onMenu={() => setPanelOpen(true)}
+          onSync={() => {
+            if (fileSync.status === 'needs-permission') void fileSync.reconnect();
+            else setFileSyncOpen(true);
+          }}
+          onTools={() => setTool('tools')}
+          onClassView={() => setTool('class')}
+          onReminders={() => setRemindersOpen(true)}
+          onSchedule={() => setTool('schedule')}
+          onExport={() => setExportOpen(true)}
+          onThemes={() => setThemesOpen(true)}
+        />
+      )}
+
       {/* Full-Screen Desk Stage */}
-      <main
-        className={`desk-stage ${viewMode !== 'phone' ? 'desk-fullscreen' : 'flex-col py-12 px-3'}`}
-      >
+      {viewMode !== 'phone' && (
+      <main className="desk-stage desk-fullscreen">
         {viewMode === 'binder' && (
           <BinderSpread
             binder={activeBinder}
@@ -695,43 +738,8 @@ export default function App() {
           />
         )}
 
-        {viewMode === 'phone' && (
-          <div className="w-full max-w-md mx-auto">
-            <PhoneAgendaView
-              binder={activeBinder}
-              week={currentWeek}
-              dayIndex={phoneDayIndex}
-              selectedCell={selectedCell}
-              onSelectDay={setPhoneDayIndex}
-              onSelectCell={(date, periodId) => setSelectedCell({ date, periodId })}
-              canPrev={safeWeekIdx > 0}
-              canNext={safeWeekIdx < schedule.weeks.length - 1}
-              onPrevWeek={() => goToWeek(safeWeekIdx - 1)}
-              onNextWeek={() => goToWeek(safeWeekIdx + 1)}
-            />
-            <div className="flex justify-center mt-1">
-              <SyncStatusChip
-                status={fileSync.status}
-                view={syncLinkView(fileSync)}
-                lastSavedAt={fileSync.lastSavedAt}
-                localSaving={localSaveStatus === 'saving'}
-                onClick={() => {
-                  if (fileSync.status === 'needs-permission') void fileSync.reconnect();
-                  else setFileSyncOpen(true);
-                }}
-              />
-            </div>
-            {selectedCell && (
-              <AnnotationDock
-                binder={activeBinder}
-                schedule={schedule}
-                week={currentWeek}
-                selectedCell={selectedCell}
-              />
-            )}
-          </div>
-        )}
       </main>
+      )}
 
       {/* Floating Mini-Toolbar (only visible while double-click inline editing) */}
       {activeEdit && viewMode !== 'phone' && (
@@ -947,7 +955,7 @@ export default function App() {
       <TimerBig />
 
       {/* Subtle Auto-Save Status Pill (fades away cleanly when idle) */}
-      {showSaveBadge && viewMode !== 'binder' && (
+      {showSaveBadge && viewMode === 'flat' && (
         <div className="fixed bottom-4 left-4 z-40 rounded-full px-3 py-1 text-[11px] font-semibold shadow-md border backdrop-blur transition-opacity bg-white/90 border-slate-200 text-slate-700">
           {localSaveStatus === 'saving'
             ? 'Saving…'
@@ -1007,7 +1015,7 @@ export default function App() {
       )}
 
       {toastMessage && (
-        <div role="status" className="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-lg bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 shadow-xl max-w-md">
+        <div role="status" className={`fixed z-[75] flex items-center gap-3 rounded-lg bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 shadow-xl max-w-md ${viewMode === 'phone' ? 'bottom-[76px] left-3 right-3' : 'bottom-5 right-5'}`}>
           <span>{toastMessage}</span>
           {/to undo\.?$/i.test(toastMessage) && (
             <button

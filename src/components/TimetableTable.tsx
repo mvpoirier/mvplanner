@@ -20,6 +20,7 @@ import { RichLine } from './RichText';
 import { labelColWidths } from '../engine/columnWidths';
 import { NotesHeading } from './NotesHeading';
 import { TasksPanel, dueLabel } from './TasksPanel';
+import { useTouchEdit } from './phone/touchEdit';
 import { deletePinnedNote, isLate, notesForWeek, tasksByLesson, pinNote, unpinNote, updatePinnedNote } from '../engine/tasks';
 import { removeSequenceLine } from '../engine/unitsAndSequences';
 import { UnitTag } from './UnitTag';
@@ -473,14 +474,18 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
 interface NotesPanelProps {
   binder: AcademicYearBinder;
   week: ResolvedWeek;
+  /** Phone view: always show this side (its own tab at the bottom) without the Notes | Tasks switch. */
+  forceTab?: 'notes' | 'tasks';
 }
 
-export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) => {
+export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week, forceTab }) => {
   const addWeeklyNote = usePlannerStore((s) => s.addWeeklyNote);
   const updateWeeklyNote = usePlannerStore((s) => s.updateWeeklyNote);
   const deleteWeeklyNote = usePlannerStore((s) => s.deleteWeeklyNote);
   const editNotesAndTasks = usePlannerStore((s) => s.editNotesAndTasks);
-  const notesTab = usePlannerStore((s) => s.workspace.uiPreferences.notesTab ?? 'notes');
+  const savedTab = usePlannerStore((s) => s.workspace.uiPreferences.notesTab ?? 'notes');
+  const notesTab = forceTab ?? savedTab;
+  const touchEdit = useTouchEdit();
   const notesDisplay = usePlannerStore((s) => s.workspace.uiPreferences.notesDisplay ?? DEFAULT_NOTES_DISPLAY);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
@@ -536,7 +541,7 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) =>
 
   return (
     <div className={`notes-panel ${notesDisplay.tilt === 'straight' ? 'notes-straight' : ''}`}>
-      <NotesHeading />
+      {!forceTab && <NotesHeading />}
       {notesTab === 'tasks' ? (
         <TasksPanel binder={binder} />
       ) : (
@@ -588,7 +593,13 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) =>
                 setEditingId(n.id);
                 setEditDraft(n.text);
               }}
-              title="Double-click to edit"
+              onClick={(e) => {
+                // Phones: one tap edits (not on the pin or delete buttons)
+                if (!touchEdit || binder.archived || (e.target as HTMLElement).closest('button')) return;
+                setEditingId(n.id);
+                setEditDraft(n.text);
+              }}
+              title={touchEdit ? undefined : 'Double-click to edit'}
             >
               <span className="whitespace-pre-wrap break-words">{n.text}</span>
               {pinned && <span className="note-pinned-since">Pinned since {dueLabel(pinned.since).slice(4)} · every week</span>}

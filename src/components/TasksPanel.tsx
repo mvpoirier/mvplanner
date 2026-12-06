@@ -31,6 +31,7 @@ import {
   type TaskGroup,
 } from '../engine/tasks';
 import { TasksBoard } from './TasksBoard';
+import { useTouchEdit } from './phone/touchEdit';
 
 /** 'all', 'week' (due this week) or a class / category id. */
 export type TaskFilter = string;
@@ -115,6 +116,7 @@ export const TaskRow: React.FC<{
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.text);
   const [over, setOver] = useState(false);
+  const touchEdit = useTouchEdit();
   const late = isLate(task, todayISO());
   const period = task.dueKey ? binder.periods.find((p) => p.id === task.dueKey!.split('__')[1])?.label : undefined;
 
@@ -181,7 +183,13 @@ export const TaskRow: React.FC<{
               setDraft(task.text);
               setEditing(true);
             }}
-            title={readOnly ? undefined : 'Double-click to edit'}
+            onClick={() => {
+              // Phones: one tap edits
+              if (!touchEdit || readOnly || task.doneAt) return;
+              setDraft(task.text);
+              setEditing(true);
+            }}
+            title={readOnly ? undefined : touchEdit ? 'Tap to edit' : 'Double-click to edit'}
           >
             {task.text}
           </span>
