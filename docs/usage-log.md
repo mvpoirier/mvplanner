@@ -1,0 +1,10 @@
+# Usage Log
+
+One line per finished Claude thread or session in this repo, newest at the bottom. Workflow HQ reads it to show what each repo costs, warn when Mike is close to his weekly limit and suggest ways to save tokens without losing quality.
+
+- **Cost (USD):** the session's cost at API prices, as Claude sees it in its own session details. It's a comparison figure, not a bill (Mike's plan is a subscription).
+- **Weekly limit:** `ok`, or `warning` when Claude's session shows Mike is close to his weekly limit.
+- Reviewers in other tools may add an approximate line or skip it.
+
+| Date | Thread | Model | Effort | Cost (USD) | Weekly limit |
+|---|---|---|---|---|---|
