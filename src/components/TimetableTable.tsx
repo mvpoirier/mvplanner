@@ -2,8 +2,8 @@
 // Strictly enforces §4.1 pixel-lock across Left & Right pages while fitting 100% of the viewport height.
 // Supports double-click inline cell editing & double-click inline weekly note editing.
 
-import React, { useEffect, useRef, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Pin, Trash2 } from 'lucide-react';
 import {
   cellKey,
   type AcademicYearBinder,
@@ -19,6 +19,8 @@ import { editActiveTextarea } from './FloatingEditBar';
 import { RichLine } from './RichText';
 import { labelColWidths } from '../engine/columnWidths';
 import { NotesHeading } from './NotesHeading';
+import { TasksPanel, dueLabel } from './TasksPanel';
+import { deletePinnedNote, isLate, notesForWeek, tasksByLesson, pinNote, unpinNote, updatePinnedNote } from '../engine/tasks';
 import { removeSequenceLine } from '../engine/unitsAndSequences';
 import { UnitTag } from './UnitTag';
 import { usePlannerStore, type SelectedCell } from '../store/usePlannerStore';
@@ -85,6 +87,8 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   }, [editingCell?.date, editingCell?.periodId]);
 
   const today = todayISO();
+  const lessonTasks = useMemo(() => tasksByLesson(binder), [binder]);
+  const setNotesTab = usePlannerStore((st) => st.setNotesTab);
   const lastPeriodId = binder.periods[binder.periods.length - 1]?.id;
   const reminderSkips = useReminderPrefs().skips;
   const showToast = usePlannerStore((st) => st.showToast);
@@ -415,6 +419,27 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                             })}
                           </div>
                         )}
+                        {slot.course && !isEditing && (() => {
+                          const due = lessonTasks.get(cellKey(day.iso, period.id));
+                          if (!due?.length) return null;
+                          const late = due.some((t) => isLate(t, today));
+                          return (
+                            <button
+                              type="button"
+                              className={`lesson-task-badge${late ? ' late' : ''}`}
+                              title={`Task${due.length > 1 ? 's' : ''} due: ${due.map((t) => t.text).join(' · ')} (click to see ${slot.course!.code} tasks)`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setNotesTab('tasks');
+                                const id = slot.course!.id;
+                                window.setTimeout(() => window.dispatchEvent(new CustomEvent('mvp-show-tasks', { detail: id })), 0);
+                              }}
+                              onDoubleClick={(e) => e.stopPropagation()}
+                            >
+                              🔔 <span>{due.length > 1 ? `${due.length} tasks: ${due[0].text}` : due[0].text}{late ? ' · late' : ''}</span>
+                            </button>
+                          );
+                        })()}
                       </div>
                     )}
                     {canEdit && !isEditing && !!plan?.text.trim() && (
@@ -454,6 +479,8 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) =>
   const addWeeklyNote = usePlannerStore((s) => s.addWeeklyNote);
   const updateWeeklyNote = usePlannerStore((s) => s.updateWeeklyNote);
   const deleteWeeklyNote = usePlannerStore((s) => s.deleteWeeklyNote);
+  const editNotesAndTasks = usePlannerStore((s) => s.editNotesAndTasks);
+  const notesTab = usePlannerStore((s) => s.workspace.uiPreferences.notesTab ?? 'notes');
   const notesDisplay = usePlannerStore((s) => s.workspace.uiPreferences.notesDisplay ?? DEFAULT_NOTES_DISPLAY);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
@@ -461,7 +488,12 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) =>
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
 
-  const notes = binder.weeklyNotes[week.mondayIso] ?? [];
+  const notes = notesForWeek(binder, week.mondayIso);
+  const saveEdit = (id: string, isPinned: boolean, text: string) => {
+    if (!text.trim()) return;
+    if (isPinned) editNotesAndTasks((b) => updatePinnedNote(b, id, text.trim()));
+    else updateWeeklyNote(week.mondayIso, id, text.trim());
+  };
 
   const handleSave = () => {
     if (draft.trim()) {
@@ -505,8 +537,11 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) =>
   return (
     <div className={`notes-panel ${notesDisplay.tilt === 'straight' ? 'notes-straight' : ''}`}>
       <NotesHeading />
+      {notesTab === 'tasks' ? (
+        <TasksPanel binder={binder} />
+      ) : (
       <div className="notes-panel-body">
-        {notes.map((n, i) => {
+        {notes.map(({ note: n, pinned }, i) => {
           const look = lookFor(i);
           if (editingId === n.id) {
             return (
@@ -520,7 +555,7 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) =>
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') setEditingId(null);
                     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                      if (editDraft.trim()) updateWeeklyNote(week.mondayIso, n.id, editDraft.trim());
+                      saveEdit(n.id, !!pinned, editDraft);
                       setEditingId(null);
                     }
                   }}
@@ -532,7 +567,7 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) =>
                   <button
                     type="button"
                     onClick={() => {
-                      if (editDraft.trim()) updateWeeklyNote(week.mondayIso, n.id, editDraft.trim());
+                      saveEdit(n.id, !!pinned, editDraft);
                       setEditingId(null);
                     }}
                     className="sticky-btn sticky-btn-primary"
@@ -546,7 +581,7 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) =>
           return (
             <div
               key={n.id}
-              className={`${noteClass} group ${inkClass(n.ink)}`}
+              className={`${noteClass} group ${inkClass(n.ink)}${pinned ? ' note-pinned' : ''}`}
               style={look}
               onDoubleClick={() => {
                 if (binder.archived) return;
@@ -556,15 +591,38 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) =>
               title="Double-click to edit"
             >
               <span className="whitespace-pre-wrap break-words">{n.text}</span>
-              {!binder.archived && (
-                <button
-                  type="button"
-                  onClick={() => deleteWeeklyNote(week.mondayIso, n.id)}
-                  className="sticky-remove"
-                  aria-label="Remove note"
-                >
-                  ✕
-                </button>
+              {pinned && <span className="note-pinned-since">Pinned since {dueLabel(pinned.since).slice(4)} · every week</span>}
+              {!binder.archived ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      editNotesAndTasks((b) =>
+                        pinned ? unpinNote(b, week.mondayIso, n.id) : pinNote(b, week.mondayIso, n.id),
+                      )
+                    }
+                    className={`note-pin${pinned ? ' on' : ''}`}
+                    title={pinned ? 'Unpin (keep it on this week only)' : 'Pin to every week'}
+                    aria-label={pinned ? 'Unpin note' : 'Pin note to every week'}
+                  >
+                    <Pin className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      pinned
+                        ? editNotesAndTasks((b) => deletePinnedNote(b, n.id))
+                        : deleteWeeklyNote(week.mondayIso, n.id)
+                    }
+                    className="note-trash"
+                    title="Delete note"
+                    aria-label="Delete note"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </>
+              ) : (
+                pinned && <Pin className="note-pin on w-3 h-3" aria-label="Pinned" />
               )}
             </div>
           );
@@ -603,6 +661,7 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week }) =>
             </button>
           ))}
       </div>
+      )}
     </div>
   );
 };

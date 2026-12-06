@@ -123,6 +123,9 @@ interface PlannerState {
   switchBinder: (binderId: string) => void;
   addBinder: (binder: AcademicYearBinder, activate?: boolean) => void;
   updateActiveBinder: (updater: (b: AcademicYearBinder) => AcademicYearBinder) => void;
+  /** Tasks and pinned notes: a quick change that doesn't touch the timetable (one undo step). */
+  editNotesAndTasks: (updater: (b: AcademicYearBinder) => AcademicYearBinder) => void;
+  setNotesTab: (tab: 'notes' | 'tasks') => void;
   /** Tools panel: the student names for one class. */
   setClassList: (courseId: string, names: string[]) => void;
   /** Tools: locks and own table sizes for one class. */
@@ -586,6 +589,15 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       const weeks = resolveSchedule(updated).weeks.length;
       putBinder(updated, { extra: { weekIndex: Math.min(get().weekIndex, Math.max(0, weeks - 1)) } });
     },
+
+    editNotesAndTasks: (updater) => {
+      const binder = editable();
+      if (!binder) return;
+      const next = updater(binder);
+      if (next !== binder) putBinder(next);
+    },
+
+    setNotesTab: (tab) => setPrefs({ notesTab: tab }),
 
     toggleArchiveBinder: (binderId) => {
       const target = get().workspace.binders[binderId];
