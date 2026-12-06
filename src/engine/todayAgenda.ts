@@ -20,13 +20,13 @@ export interface AgendaItem {
   tasks?: string[];
 }
 
-const toMin = (hhmm: string) => {
+export const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + (m || 0);
 };
 
 /** Breaks and lunch have no bell times of their own: borrow the neighbours' end and start. */
-function timesFor(periods: PeriodRow[], i: number): { start?: string; end?: string } {
+export function timesFor(periods: PeriodRow[], i: number): { start?: string; end?: string } {
   const p = periods[i];
   if (p.start) return { start: p.start, end: p.end };
   const prev = [...periods.slice(0, i)].reverse().find((x) => x.end);

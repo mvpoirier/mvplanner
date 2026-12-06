@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import './themes/themes.css';
 import './themes/themes-ui.css';
+import './components/phone/phone.css';
 import App from './App';
 import { applyWebIcons } from './platform/appIcon';
 

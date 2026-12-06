@@ -1,0 +1,363 @@
+// The phone view (portrait on a phone): fills the whole screen like an app. A header with ☰,
+// sync and Today, then one of five tabs chosen at the bottom: Day, Week, Tasks, Notes and More.
+// It uses the timetable's theme, the same as the binder.
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Menu } from 'lucide-react';
+import type { AcademicYearBinder } from '../../types/planner';
+import { formatWeekHeading, type ResolvedSchedule, type ResolvedWeek } from '../../engine/cycleEngine';
+import { dayNumber, minutesNow, phoneDayTitle, stepDay } from '../../engine/phoneDay';
+import { notesForWeek, openTaskCount } from '../../engine/tasks';
+import { todayISO } from '../../engine/dateUtils';
+import type { SearchHit } from '../../engine/search';
+import { usePlannerStore, type SelectedCell } from '../../store/usePlannerStore';
+import type { FileSyncStatus } from '../../hooks/useLocalFileSync';
+import { coverOf, isPlainDefault } from '../../themes/engine';
+import { readableOn } from '../../themes/colour';
+import { useActiveTheme, useChosenCoverHex } from '../../themes/useTheme';
+import { WeeklyNotesPanel } from '../TimetableTable';
+import type { PhoneLayout } from '../SidePanel';
+import { PhoneDayView } from './PhoneDayView';
+import { PhoneWeekView } from './PhoneWeekView';
+import { PhoneLessonSheet } from './PhoneLessonSheet';
+import { PhoneMore } from './PhoneMore';
+import { TouchEditContext } from './touchEdit';
+
+export type PhoneTab = 'day' | 'week' | 'tasks' | 'notes' | 'more';
+const TABS: { id: PhoneTab; label: string; icon: string }[] = [
+  { id: 'day', label: 'Day', icon: '☀' },
+  { id: 'week', label: 'Week', icon: '▦' },
+  { id: 'tasks', label: 'Tasks', icon: '☑' },
+  { id: 'notes', label: 'Notes', icon: '✎' },
+  { id: 'more', label: 'More', icon: '⋯' },
+];
+const TAB_KEY = 'mvplanner-phone-tab';
+
+function readTab(): PhoneTab {
+  try {
+    const t = localStorage.getItem(TAB_KEY) as PhoneTab | null;
+    return t && TABS.some((x) => x.id === t) ? t : 'day';
+  } catch {
+    return 'day';
+  }
+}
+
+interface PhoneAppProps {
+  binder: AcademicYearBinder;
+  schedule: ResolvedSchedule;
+  week: ResolvedWeek;
+  weekIndex: number;
+  dayIndex: number;
+  themeName: string;
+  syncStatus: FileSyncStatus;
+  syncChip: React.ReactNode;
+  phoneLayout: PhoneLayout;
+  onPhoneLayout: (l: PhoneLayout) => void;
+  onSelectDay: (idx: number) => void;
+  onGoWeek: (idx: number) => void;
+  onToday: () => void;
+  onSelectCell: (cell: SelectedCell | null) => void;
+  onFinishEdit: () => void;
+  onPlanUnit: (courseId: string, key: string) => void;
+  onSearchPick: (hit: SearchHit) => void;
+  onMenu: () => void;
+  onSync: () => void;
+  onTools: () => void;
+  onClassView: () => void;
+  onReminders: () => void;
+  onSchedule: () => void;
+  onExport: () => void;
+  onThemes: () => void;
+}
+
+const SYNC_DOT: Partial<Record<FileSyncStatus, [string, string]>> = {
+  idle: ['#22c55e', 'Synced'],
+  saving: ['#f59e0b', 'Saving to your sync file'],
+  'needs-permission': ['#f59e0b', 'Sync paused: tap to reconnect'],
+  conflict: ['#ef4444', 'Sync conflict: tap to choose'],
+  error: ['#ef4444', 'Sync problem: tap for details'],
+};
+
+export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
+  const { binder, schedule, week, weekIndex } = p;
+  const [tab, setTabState] = useState<PhoneTab>(readTab);
+  const [sheet, setSheet] = useState<SelectedCell | null>(null);
+  const [nowMin, setNowMin] = useState(() => minutesNow());
+  const selectedCell = usePlannerStore((s) => s.selectedCell);
+
+  const setTab = (t: PhoneTab) => {
+    setTabState(t);
+    try {
+      localStorage.setItem(TAB_KEY, t);
+    } catch {
+      /* storage unavailable */
+    }
+  };
+
+  // The "now" outline and time left move along every 30 seconds
+  useEffect(() => {
+    const t = window.setInterval(() => setNowMin(minutesNow()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  // Header colour: the theme's cover (or the cover chosen in ☰ → Look). Android's status bar matches it.
+  const theme = useActiveTheme(week.mondayIso);
+  const chosenCover = useChosenCoverHex();
+  const bar = isPlainDefault(theme) ? chosenCover : coverOf(theme, chosenCover);
+  const barText = readableOn(bar, '#111827', '#ffffff');
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) return;
+    const before = meta.content;
+    meta.content = bar;
+    return () => {
+      meta.content = before;
+    };
+  }, [bar]);
+
+  const safeDay = Math.min(Math.max(0, p.dayIndex), week.days.length - 1);
+  const day = week.days[safeDay];
+  const canPrev = weekIndex > 0;
+  const canNext = weekIndex < schedule.weeks.length - 1;
+  const today = todayISO();
+  const taskCount = openTaskCount(binder);
+  const notes = notesForWeek(binder, week.mondayIso);
+  const dueThisWeek = useMemo(
+    () => (binder.tasks ?? []).filter((t) => !t.doneAt && t.due && t.due >= week.mondayIso && t.due <= week.fridayIso).length,
+    [binder.tasks, week.mondayIso, week.fridayIso],
+  );
+
+  const swipeDay = (dir: 'next' | 'prev') => {
+    const step = stepDay(safeDay, dir, week.days.length, canPrev, canNext);
+    if (!step) return;
+    if (step.weekStep) p.onGoWeek(weekIndex + step.weekStep);
+    p.onSelectDay(step.dayIndex);
+  };
+  const swipeWeek = (dir: 'next' | 'prev') => {
+    if (dir === 'next' && canNext) p.onGoWeek(weekIndex + 1);
+    if (dir === 'prev' && canPrev) p.onGoWeek(weekIndex - 1);
+  };
+  const openLesson = (date: string, periodId: string) => {
+    const cell = { date, periodId };
+    p.onSelectCell(cell);
+    setSheet(cell);
+  };
+  const closeSheet = () => {
+    setSheet(null);
+    p.onFinishEdit();
+    p.onSelectCell(null);
+  };
+  const showTasks = (courseId: string) => {
+    setTab('tasks');
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent('mvp-show-tasks', { detail: courseId })), 60);
+  };
+
+  const weekArrows = (
+    <div className="ph-weekbar">
+      <button type="button" onClick={() => swipeWeek('prev')} disabled={!canPrev} aria-label="Previous week">
+        <ChevronLeft className="w-4 h-4" />
+        {canPrev && schedule.weeks[weekIndex - 1] ? 'Previous' : ''}
+      </button>
+      <span>{week.dateRange}</span>
+      <button type="button" onClick={() => swipeWeek('next')} disabled={!canNext} aria-label="Next week">
+        {canNext ? 'Next' : ''}
+        <ChevronRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
+  const header = (() => {
+    switch (tab) {
+      case 'day':
+        return {
+          title: phoneDayTitle(day),
+          sub: [
+            day.cycleLetter
+              ? `Day ${day.cycleLetter} (${day.occurrenceTag})`
+              : (day.classification.pause?.title ?? 'No lessons'),
+            formatWeekHeading(week),
+          ].join(' · '),
+          extra: (
+            <div className="ph-daystrip">
+              <button type="button" className="ph-arrow" onClick={() => swipeWeek('prev')} disabled={!canPrev} aria-label="Previous week">
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              {week.days.map((d, di) => (
+                <button
+                  key={d.iso}
+                  type="button"
+                  className={`ph-daypill${di === safeDay ? ' on' : ''}`}
+                  onClick={() => p.onSelectDay(di)}
+                  aria-pressed={di === safeDay}
+                  aria-label={`${phoneDayTitle(d)}${d.iso === today ? ' (today)' : ''}`}
+                >
+                  <span className="n">
+                    {d.dow} {dayNumber(d)}
+                  </span>
+                  <span className="l">{d.cycleLetter ?? '★'}</span>
+                  {d.iso === today && <i className="ph-today-dot" aria-hidden />}
+                </button>
+              ))}
+              <button type="button" className="ph-arrow" onClick={() => swipeWeek('next')} disabled={!canNext} aria-label="Next week">
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          ),
+        };
+      case 'week':
+        return { title: formatWeekHeading(week), sub: week.dateRange, extra: weekArrows };
+      case 'tasks':
+        return { title: 'Tasks', sub: `${taskCount} open${dueThisWeek ? ` · ${dueThisWeek} due this week` : ''}` };
+      case 'notes':
+        return { title: 'Notes', sub: formatWeekHeading(week), extra: weekArrows };
+      default:
+        return { title: 'More', sub: binder.schoolLabel };
+    }
+  })();
+
+  const dot = SYNC_DOT[p.syncStatus];
+
+  return (
+    <TouchEditContext.Provider value={true}>
+      <div
+        className="phone-app"
+        style={{ '--ph-bar': bar, '--ph-bar-text': barText } as React.CSSProperties}
+      >
+        <header className="ph-header">
+          <div className="ph-header-row">
+            <button type="button" className="ph-hbtn" onClick={p.onMenu} aria-label="Open the menu">
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="ph-htitle">
+              <div className="t">{header.title}</div>
+              <div className="s">{header.sub}</div>
+            </div>
+            <button
+              type="button"
+              className="ph-hbtn ph-sync"
+              onClick={p.onSync}
+              aria-label={dot ? dot[1] : 'Not synced: tap to set up a sync file'}
+              title={dot ? dot[1] : 'Not synced'}
+            >
+              <i style={{ background: dot ? dot[0] : 'transparent', borderColor: dot ? 'transparent' : 'currentColor' }} />
+            </button>
+            <button type="button" className="ph-today-btn" onClick={() => {
+              p.onToday();
+              if (tab !== 'week' && tab !== 'notes') setTab('day');
+            }}>
+              Today
+            </button>
+          </div>
+          {header.extra}
+        </header>
+
+        <main className="ph-body">
+          {tab === 'day' && (
+            <>
+              {(notes.length > 0 || dueThisWeek > 0) && (
+                <button type="button" className="ph-summary" onClick={() => setTab(notes.length ? 'notes' : 'tasks')}>
+                  {notes.length > 0 && (
+                    <span className="truncate">
+                      {notes[0].pinned ? '📌 ' : '🗒 '}
+                      {notes[0].note.text.split('\n')[0]}
+                      {notes.length > 1 ? ` +${notes.length - 1}` : ''}
+                    </span>
+                  )}
+                  {dueThisWeek > 0 && (
+                    <b className="shrink-0">
+                      {notes.length > 0 ? ' · ' : ''}
+                      {dueThisWeek} task{dueThisWeek > 1 ? 's' : ''} due this week
+                    </b>
+                  )}
+                </button>
+              )}
+              <PhoneDayView
+                binder={binder}
+                day={day}
+                mondayIso={week.mondayIso}
+                nowMin={nowMin}
+                selectedCell={selectedCell}
+                onOpenLesson={openLesson}
+                onShowTasks={showTasks}
+                onSwipe={swipeDay}
+              />
+            </>
+          )}
+          {tab === 'week' && (
+            <PhoneWeekView
+              binder={binder}
+              week={week}
+              nowMin={nowMin}
+              dayIndex={safeDay}
+              onOpenLesson={(di, date, periodId) => {
+                p.onSelectDay(di);
+                openLesson(date, periodId);
+              }}
+              onPickDay={(di) => {
+                p.onSelectDay(di);
+                setTab('day');
+              }}
+              onSwipe={swipeWeek}
+              onOpenNotes={() => setTab('notes')}
+            />
+          )}
+          {(tab === 'tasks' || tab === 'notes') && (
+            <div className="ph-panel">
+              <WeeklyNotesPanel binder={binder} week={week} forceTab={tab} />
+            </div>
+          )}
+          {tab === 'more' && (
+            <PhoneMore
+              binder={binder}
+              schedule={schedule}
+              themeName={p.themeName}
+              syncChip={p.syncChip}
+              phoneLayout={p.phoneLayout}
+              onPhoneLayout={p.onPhoneLayout}
+              onSearchPick={(hit) => {
+                p.onSearchPick(hit);
+                setTab(hit.dayIso ? 'day' : 'week');
+              }}
+              onTools={p.onTools}
+              onClassView={p.onClassView}
+              onReminders={p.onReminders}
+              onSchedule={p.onSchedule}
+              onExport={p.onExport}
+              onThemes={p.onThemes}
+              onSync={p.onSync}
+              onMenu={p.onMenu}
+            />
+          )}
+        </main>
+
+        <nav className="ph-nav" aria-label="Phone view">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={tab === t.id ? 'on' : ''}
+              onClick={() => setTab(t.id)}
+              aria-current={tab === t.id ? 'page' : undefined}
+            >
+              <span className="ph-nav-icon" aria-hidden>
+                {t.icon}
+                {t.id === 'tasks' && taskCount > 0 && <span className="ph-badge">{taskCount}</span>}
+              </span>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+
+        {sheet && (
+          <PhoneLessonSheet
+            binder={binder}
+            schedule={schedule}
+            cell={sheet}
+            onDone={closeSheet}
+            onPlanUnit={p.onPlanUnit}
+          />
+        )}
+      </div>
+    </TouchEditContext.Provider>
+  );
+};
