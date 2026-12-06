@@ -10,6 +10,16 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.19.0] — 2026-12-06
+### Added
+- **Sync on your Android phone:** open MVPlanner in Chrome on the phone, then ☰ → Sync & backup → Set up sync file → **Open existing sync file**. The file picker shows the Google Drive, OneDrive or Dropbox app, so you pick the same `mvplanner-workspace.json` your computer and Mac app use (iCloud Drive doesn't work on Android). Changes save there automatically, and switching back to MVPlanner loads changes from your other devices. The Sync File panel on a phone explains each step.
+- **Three link badges:** the sync file now records the **web browser**, the **Mac app** and the **phone** separately (before, a phone counted as the website). The Synced pill shows one icon for each app that uses the file (globe, laptop, phone), with the one that saved last bright. The tooltip and Sync File panel say, for example, *Linked: web browser + Mac app + phone*, list when each one last saved and which are *not linked yet*, with a tip on how to link the missing one.
+- The **Synced pill shows under the phone view** too; tap it for the Sync File panel.
+- If the phone's browser can't keep a file linked, the panel offers **Open sync file** and **Save to sync file** buttons instead (Open asks first and keeps what you had in Saved versions).
+### Changed
+- Labels say *Web browser (Chrome)* instead of *Website (Chrome)*, to match *Mac app* and *Phone*.
+- Update the Mac app too: older versions of the Mac app don't know about the phone badge and drop it when they save.
+
 ## [1.18.0] — 2026-12-05
 ### Added
 - **Tasks:** the right-hand panel has a **Notes | Tasks** switch (the small grey number is how many tasks are open). Tasks are not tied to a week: each one stays until you tick it off.

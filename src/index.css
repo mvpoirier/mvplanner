@@ -601,6 +601,7 @@ body {
   cursor: pointer;
 }
 .sync-chip-saver { width: 11px; height: 11px; flex-shrink: 0; opacity: 0.8; }
+.sync-chip-saver-dim { opacity: 0.4; }
 .sync-tip-badge { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; border-radius: 5px; padding: 1px 6px; margin: 3px 0 2px; font-weight: 600; }
 .sync-tip-badge svg { width: 10px; height: 10px; }
 .sync-tip-badge-ok { background: #064e3b; color: #a7f3d0; }

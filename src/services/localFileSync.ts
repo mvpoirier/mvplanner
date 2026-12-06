@@ -1,7 +1,8 @@
 // Linked sync file: saves the workspace to a .json file the teacher picks on their own computer
 // (File System Access API). If that file lives in a folder synced by OneDrive / Dropbox / iCloud /
 // Google Drive for desktop, the cloud copy happens with no sign-in from MVPlanner at all.
-// Supported in Chromium browsers (Chrome, Edge, Brave, Arc…). Other browsers get manual backup buttons.
+// Supported in Chromium browsers (Chrome, Edge, Brave, Arc…), including Chrome on Android 132+,
+// where the file can sit in the Google Drive, OneDrive or Dropbox app. Other browsers get manual buttons.
 
 import { del as idbDel, get as idbGet, set as idbSet } from 'idb-keyval';
 import type { PlannerWorkspace } from '../types/planner';
@@ -214,43 +215,74 @@ export async function askPermission(handle: SyncFileHandle): Promise<boolean> {
   return (await handle.requestPermission()) === 'granted';
 }
 
-/** Who wrote the sync file last: the Mac app or the website (and which browser). */
+/** The three kinds of MVPlanner that can share a sync file. */
+export type SyncApp = 'mac' | 'web' | 'phone';
+/** Always listed in this order: web browser, Mac app, phone. */
+export const SYNC_APPS: readonly SyncApp[] = ['web', 'mac', 'phone'];
+
+/** Who wrote the sync file last: the Mac app, the website on a computer, or the website on a phone. */
 export interface SyncSavedBy {
-  app: 'mac' | 'web';
-  /** 'Chrome', 'Edge'… (website only) */
+  app: SyncApp;
+  /** 'Chrome', 'Edge'… (website and phone only) */
   browser?: string;
   at: string; // ISO time
 }
 
 /** The browser's everyday name, from its user agent. */
 export function browserName(ua: string = globalThis.navigator?.userAgent ?? ''): string | undefined {
-  if (/Edg\//.test(ua)) return 'Edge';
+  if (/Edg[A]?\//.test(ua)) return 'Edge';
   if (/OPR\//.test(ua)) return 'Opera';
+  if (/SamsungBrowser\//.test(ua)) return 'Samsung Internet';
   if (/Firefox\//.test(ua)) return 'Firefox';
   if (/Chrome\//.test(ua)) return 'Chrome';
   if (/Safari\//.test(ua)) return 'Safari';
   return undefined;
 }
 
-/** The stamp this copy of MVPlanner puts in the file it writes (a path handle = the Mac app). */
-export function savedByThis(handle: Pick<SyncFileHandle, 'path'>, at: string = new Date().toISOString()): SyncSavedBy {
-  return handle.path ? { app: 'mac', at } : { app: 'web', browser: browserName(), at };
+/** True on an Android phone or iPhone (tablets and computers count as the web browser). */
+export function isPhoneDevice(ua: string = globalThis.navigator?.userAgent ?? ''): boolean {
+  if (/iPhone|iPod/.test(ua)) return true;
+  // Android phones say "Mobile"; Android tablets leave it out.
+  return /Android/.test(ua) && /Mobile/.test(ua);
 }
 
-/** "the Mac app" / "the website (Chrome)" */
+/** Which kind of MVPlanner this copy is, for a given sync file target (a path = the Mac app). */
+export function thisApp(handle: Pick<SyncFileHandle, 'path'>, ua?: string): SyncApp {
+  if (handle.path) return 'mac';
+  return isPhoneDevice(ua) ? 'phone' : 'web';
+}
+
+/** The stamp this copy of MVPlanner puts in the file it writes. */
+export function savedByThis(
+  handle: Pick<SyncFileHandle, 'path'>,
+  at: string = new Date().toISOString(),
+  ua?: string,
+): SyncSavedBy {
+  const app = thisApp(handle, ua);
+  if (app === 'mac') return { app, at };
+  const browser = browserName(ua);
+  return browser ? { app, browser, at } : { app, at };
+}
+
+/** "the Mac app" / "the website (Chrome)" / "the phone (Chrome)" */
 export function describeSaver(by: SyncSavedBy): string {
-  return by.app === 'mac' ? 'the Mac app' : by.browser ? `the website (${by.browser})` : 'the website';
+  if (by.app === 'mac') return 'the Mac app';
+  const who = by.app === 'phone' ? 'the phone' : 'the website';
+  return by.browser ? `${who} (${by.browser})` : who;
 }
 
 /**
- * Every app that has saved this file, kept in the file itself (v1.15.2+), so each app can show
- * whether the Mac app and the website share it. The Mac app's entry carries its full path, which
- * the website can't learn any other way (browsers hide where a picked file lives).
+ * Every app that has saved this file, kept in the file itself (v1.15.2+; phone v1.19.0+), so each
+ * app can show which of the web browser, Mac app and phone share it. The Mac app's entry carries
+ * its full path, which the website can't learn any other way (browsers hide where a picked file lives).
  */
 export interface SyncLinkedApps {
   mac?: { at: string; path?: string };
   web?: { at: string; browser?: string };
+  phone?: { at: string; browser?: string };
 }
+
+const isApp = (v: unknown): v is SyncApp => v === 'mac' || v === 'web' || v === 'phone';
 
 /** Reads the "saved by" stamp and app signatures off a file's workspace (older files have none). */
 export function takeSavedBy(ws: PlannerWorkspace | null): {
@@ -260,13 +292,14 @@ export function takeSavedBy(ws: PlannerWorkspace | null): {
 } {
   if (!ws) return { workspace: null, savedBy: null, linkedApps: {} };
   const { savedBy, linkedApps, ...rest } = ws as PlannerWorkspace & { savedBy?: SyncSavedBy; linkedApps?: SyncLinkedApps };
-  const ok = !!savedBy && (savedBy.app === 'mac' || savedBy.app === 'web') && typeof savedBy.at === 'string';
+  const ok = !!savedBy && isApp(savedBy.app) && typeof savedBy.at === 'string';
   const links: SyncLinkedApps = {};
   if (linkedApps?.mac && typeof linkedApps.mac.at === 'string') {
     links.mac = { at: linkedApps.mac.at, ...(typeof linkedApps.mac.path === 'string' ? { path: linkedApps.mac.path } : {}) };
   }
-  if (linkedApps?.web && typeof linkedApps.web.at === 'string') {
-    links.web = { at: linkedApps.web.at, ...(typeof linkedApps.web.browser === 'string' ? { browser: linkedApps.web.browser } : {}) };
+  for (const app of ['web', 'phone'] as const) {
+    const e = linkedApps?.[app];
+    if (e && typeof e.at === 'string') links[app] = { at: e.at, ...(typeof e.browser === 'string' ? { browser: e.browser } : {}) };
   }
   // Files saved before v1.15.2 still say who saved last: count that app as linked.
   if (ok && !links[savedBy.app]) {
@@ -279,7 +312,7 @@ export function takeSavedBy(ws: PlannerWorkspace | null): {
 export function signLinkedApps(prior: SyncLinkedApps, by: SyncSavedBy, path?: string): SyncLinkedApps {
   return by.app === 'mac'
     ? { ...prior, mac: { at: by.at, ...(path ? { path } : {}) } }
-    : { ...prior, web: { at: by.at, ...(by.browser ? { browser: by.browser } : {}) } };
+    : { ...prior, [by.app]: { at: by.at, ...(by.browser ? { browser: by.browser } : {}) } };
 }
 
 /** Everyday name of the cloud service a path on a Mac is in, or null. */

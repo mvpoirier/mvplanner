@@ -627,7 +627,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                 onOpenFileSync();
               }}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border font-semibold cursor-pointer transition ${fileTone}`}
-              title="Sync to a file in your OneDrive / Dropbox / iCloud folder — no sign-in needed"
+              title="Sync to a file in your Google Drive / OneDrive / Dropbox / iCloud folder — no sign-in needed"
             >
               <span className="flex items-center gap-2 truncate">
                 <FolderSync className="w-3.5 h-3.5 shrink-0" />

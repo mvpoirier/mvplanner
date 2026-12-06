@@ -30,6 +30,7 @@ import {
   findSyncFiles,
   loadSyncPlace,
   rememberSyncPlace,
+  thisApp,
   type SyncFileCandidate,
   type SyncFileSnapshot,
   type SyncLinkedApps,
@@ -63,7 +64,7 @@ export interface FileSyncState {
   folderChoice: { folder: string; files: SyncFileCandidate[]; newPath: string } | null;
   /** Which app wrote the sync file last, as far as this device has seen. */
   lastSavedBy: SyncSavedBy | null;
-  /** Every app that has saved the linked file (Mac app and/or website). */
+  /** Every app that has saved the linked file (web browser, Mac app and/or phone). */
   linkedApps: SyncLinkedApps;
   /** Website: where the person said the file is saved (browsers hide the real folder). */
   webPlace: string | null;
@@ -218,12 +219,12 @@ export function useLocalFileSync(): FileSyncControls {
 
   /**
    * After opening or linking: if this app hasn't signed the file yet, sign it now (the planner
-   * itself is written back unchanged), so "Linked: Mac app + website" shows without an edit.
+   * itself is written back unchanged), so "Linked: web browser + Mac app + phone" shows without an edit.
    */
   const signIfNeeded = useCallback(async () => {
     const handle = handleRef.current;
     if (!handle || !activeRef.current) return;
-    const mine = handle.path ? linksRef.current.mac : linksRef.current.web;
+    const mine = linksRef.current[thisApp(handle)];
     const stale = !mine || (handle.path ? linksRef.current.mac?.path !== handle.path : false);
     if (!stale) return;
     // Only sign the copy just read: if another device saved meanwhile, the next check picks that up.

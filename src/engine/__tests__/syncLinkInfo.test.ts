@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { createInitialWorkspace } from '../../presets/demoBinder';
 import {
   cloudPlaceName,
+  describeSaver,
+  isPhoneDevice,
   readSyncFile,
+  savedByThis,
+  signLinkedApps,
   takeSavedBy,
+  thisApp,
   writeSyncFile,
   type SyncFileHandle,
 } from '../../services/localFileSync';
@@ -75,7 +80,7 @@ describe('where the file is and whether it is linked', () => {
     expect(v.shortPath).toBe('MVPlanner/mvplanner-workspace.json');
     expect(v.linked).toBe(true);
     expect(v.rows.map((r) => [r.label, r.last])).toEqual([
-      ['Website (Chrome)', true],
+      ['Web browser (Chrome)', true],
       ['Mac app', false],
     ]);
     expect(v.askPlace).toBe(false);
@@ -99,5 +104,80 @@ describe('where the file is and whether it is linked', () => {
     expect(v.onlyApp).toBe('mac');
     expect(v.linked).toBe(false);
     expect(v.askPlace).toBe(false);
+  });
+});
+
+const ANDROID_CHROME =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const ANDROID_TABLET = 'Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const MAC_CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+describe('v1.19.0 phone as a third linked app', () => {
+  it('tells a phone from a computer or tablet', () => {
+    expect(isPhoneDevice(ANDROID_CHROME)).toBe(true);
+    expect(isPhoneDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1')).toBe(true);
+    expect(isPhoneDevice(ANDROID_TABLET)).toBe(false);
+    expect(isPhoneDevice(MAC_CHROME)).toBe(false);
+    expect(thisApp({}, ANDROID_CHROME)).toBe('phone');
+    expect(thisApp({}, MAC_CHROME)).toBe('web');
+    expect(thisApp({ path: MAC }, ANDROID_CHROME)).toBe('mac');
+    expect(savedByThis({}, 'T', ANDROID_CHROME)).toEqual({ app: 'phone', browser: 'Chrome', at: 'T' });
+    expect(describeSaver({ app: 'phone', browser: 'Chrome', at: 'T' })).toBe('the phone (Chrome)');
+  });
+
+  it('keeps all three signatures when the web browser, Mac app and phone take turns', async () => {
+    const macSide = memoryFile(MAC);
+    await writeSyncFile(macSide, createInitialWorkspace(), null);
+    let seen = await readSyncFile(macSide, null);
+    const web = signLinkedApps(seen.linkedApps, savedByThis({}, '2026-12-06T08:00:00Z', MAC_CHROME));
+    const phone = signLinkedApps(web, savedByThis({}, '2026-12-06T09:00:00Z', ANDROID_CHROME));
+    expect(Object.keys(phone).sort()).toEqual(['mac', 'phone', 'web']);
+    expect(phone.phone).toEqual({ at: '2026-12-06T09:00:00Z', browser: 'Chrome' });
+
+    // Written by the Mac app again: the phone and web signatures stay in the file
+    const again = await writeSyncFile(macSide, seen.workspace!, null, phone);
+    expect(Object.keys(again.linkedApps).sort()).toEqual(['mac', 'phone', 'web']);
+    seen = await readSyncFile(macSide, null);
+    expect(seen.linkedApps.phone?.browser).toBe('Chrome');
+    expect(seen.linkedApps.mac?.path).toBe(MAC);
+  });
+
+  it('reads a phone "saved by" stamp off an older file without signatures', () => {
+    const old = { ...createInitialWorkspace(), savedBy: { app: 'phone', browser: 'Chrome', at: 'T' } };
+    const r = takeSavedBy(old as never);
+    expect(r.savedBy?.app).toBe('phone');
+    expect(r.linkedApps).toEqual({ phone: { at: 'T', browser: 'Chrome' } });
+  });
+
+  it('shows three badges in a fixed order, newest saver marked', () => {
+    const base = { filePath: null, fileName: 'mvplanner-workspace.json', lastSavedBy: null, webPlace: null, desktopMode: false };
+    const v = syncLinkView({
+      ...base,
+      linkedApps: {
+        mac: { at: '2026-12-06T07:00:00Z', path: MAC },
+        web: { at: '2026-12-06T08:00:00Z', browser: 'Chrome' },
+        phone: { at: '2026-12-06T09:00:00Z', browser: 'Chrome' },
+      },
+    });
+    expect(v.linked).toBe(true);
+    expect(v.linkText).toBe('Linked: web browser + Mac app + phone');
+    expect(v.missing).toEqual([]);
+    expect(v.rows.map((r) => [r.label, r.last])).toEqual([
+      ['Phone (Chrome)', true],
+      ['Web browser (Chrome)', false],
+      ['Mac app', false],
+    ]);
+  });
+
+  it('two of three is linked, and names the one still missing', () => {
+    const base = { filePath: MAC, fileName: null, lastSavedBy: null, webPlace: null, desktopMode: true };
+    const v = syncLinkView({ ...base, linkedApps: { mac: { at: '2026-12-06T07:00:00Z', path: MAC }, phone: { at: '2026-12-06T09:00:00Z' } } });
+    expect(v.linked).toBe(true);
+    expect(v.linkText).toBe('Linked: Mac app + phone');
+    expect(v.missing).toEqual(['web']);
+    const only = syncLinkView({ ...base, linkedApps: { phone: { at: 'T' } } });
+    expect(only.onlyApp).toBe('phone');
+    expect(only.linkText).toBe('Only the phone uses this file');
+    expect(only.missing).toEqual(['web', 'mac']);
   });
 });

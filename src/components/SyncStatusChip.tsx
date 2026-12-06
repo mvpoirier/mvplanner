@@ -1,10 +1,12 @@
-// "● Synced 🔗💻" at the bottom right of the planner. Hover says where the file is saved, whether
-// the Mac app (laptop) and the website (globe) both use it, and when each last saved.
+// "● Synced 🔗 🌐💻📱" at the bottom right of the planner (and under the phone view). One icon for
+// each app that uses the file: web browser (globe), Mac app (laptop), phone. The one that saved
+// last is bright. Hover says where the file is saved and when each app last saved.
 
 import React from 'react';
-import { Globe, Laptop, Link2 } from 'lucide-react';
+import { Globe, Laptop, Link2, Smartphone } from 'lucide-react';
 import type { FileSyncStatus } from '../hooks/useLocalFileSync';
-import { whenSaved, type SyncLinkView } from '../services/syncLinkInfo';
+import type { SyncApp } from '../services/localFileSync';
+import { appLabel, whenSaved, type SyncLinkView } from '../services/syncLinkInfo';
 
 interface SyncStatusChipProps {
   status: FileSyncStatus;
@@ -14,8 +16,14 @@ interface SyncStatusChipProps {
   onClick: () => void;
 }
 
-const AppIcon: React.FC<{ app: 'mac' | 'web'; className?: string }> = ({ app, className }) =>
-  app === 'mac' ? <Laptop className={className} aria-hidden="true" /> : <Globe className={className} aria-hidden="true" />;
+export const AppIcon: React.FC<{ app: SyncApp; className?: string }> = ({ app, className }) =>
+  app === 'mac' ? (
+    <Laptop className={className} aria-hidden="true" />
+  ) : app === 'phone' ? (
+    <Smartphone className={className} aria-hidden="true" />
+  ) : (
+    <Globe className={className} aria-hidden="true" />
+  );
 
 export const SyncStatusChip: React.FC<SyncStatusChipProps> = ({ status, view, lastSavedAt, localSaving, onClick }) => {
   const lastApp = view.rows.find((r) => r.last)?.app ?? view.rows[0]?.app ?? null;
@@ -55,11 +63,9 @@ export const SyncStatusChip: React.FC<SyncStatusChipProps> = ({ status, view, la
   })();
 
   const idle = status === 'idle';
-  const linkText = view.linked
-    ? 'Linked: Mac app + website'
-    : view.onlyApp
-      ? `Only the ${view.onlyApp === 'mac' ? 'Mac app' : 'website'} uses this file`
-      : null;
+  const linkText = view.linkText;
+  // Badge order (web browser, Mac app, phone), not save order, so the icons don't jump around.
+  const badgeApps = (['web', 'mac', 'phone'] as const).filter((a) => view.rows.some((r) => r.app === a));
   const lastRow = view.rows.find((r) => r.last) ?? view.rows[0];
   const aria = idle
     ? `${text}. ${tipTitle}.${linkText ? ` ${linkText}.` : ''}${lastRow ? ` Last saved ${whenSaved(lastRow.at)} by the ${lastRow.label}.` : ''}`
@@ -70,7 +76,10 @@ export const SyncStatusChip: React.FC<SyncStatusChipProps> = ({ status, view, la
       <span className="sync-chip-dot" aria-hidden="true" />
       <span>{text}</span>
       {idle && view.linked && <Link2 className="sync-chip-saver" aria-hidden="true" />}
-      {idle && lastApp && <AppIcon app={lastApp} className="sync-chip-saver" />}
+      {idle &&
+        badgeApps.map((a) => (
+          <AppIcon key={a} app={a} className={`sync-chip-saver${a === lastApp || badgeApps.length === 1 ? '' : ' sync-chip-saver-dim'}`} />
+        ))}
       <span className="binder-tip binder-tip-up" role="tooltip">
         <strong>{tipTitle}</strong>
         {idle ? (
@@ -91,12 +100,13 @@ export const SyncStatusChip: React.FC<SyncStatusChipProps> = ({ status, view, la
                 </span>
               </span>
             ))}
-            {view.onlyApp && (
-              <span className="sync-tip-row sync-tip-row-dim">
-                <AppIcon app={view.onlyApp === 'mac' ? 'web' : 'mac'} />
-                <span>{view.onlyApp === 'mac' ? 'Website' : 'Mac app'} · not linked yet</span>
-              </span>
-            )}
+            {view.rows.length > 0 &&
+              view.missing.map((a) => (
+                <span key={a} className="sync-tip-row sync-tip-row-dim">
+                  <AppIcon app={a} />
+                  <span>{appLabel(a)} · not linked yet</span>
+                </span>
+              ))}
             {view.rows.length === 0 && lastSavedAt && <span>Last saved {whenSaved(lastSavedAt)}</span>}
             <span className="sync-tip-hint">Click for sync settings</span>
           </>

@@ -1,11 +1,11 @@
 // What the Synced pill and the Sync File panel say about the linked file: where it is saved and
-// whether the Mac app and the website both use it.
+// which of the web browser, Mac app and phone use it.
 
-import { cloudPlaceName, type SyncLinkedApps, type SyncSavedBy } from './localFileSync';
+import { cloudPlaceName, SYNC_APPS, type SyncApp, type SyncLinkedApps, type SyncSavedBy } from './localFileSync';
 
 export interface SyncLinkRow {
-  app: 'mac' | 'web';
-  label: string; // "Mac app" / "Website (Chrome)"
+  app: SyncApp;
+  label: string; // "Web browser (Chrome)" / "Mac app" / "Phone (Chrome)"
   at: string;
   /** This app saved the file most recently. */
   last: boolean;
@@ -16,10 +16,14 @@ export interface SyncLinkView {
   title: string;
   /** "MVPlanner/mvplanner-workspace.json" (or just the file name on the website). */
   shortPath: string | null;
-  /** Both the Mac app and the website have saved this file. */
+  /** Two or more of the web browser, Mac app and phone have saved this file. */
   linked: boolean;
   /** The one app that uses it, when only one does. */
-  onlyApp: 'mac' | 'web' | null;
+  onlyApp: SyncApp | null;
+  /** Apps that haven't saved this file yet (shown as "not linked yet"), in badge order. */
+  missing: SyncApp[];
+  /** "Linked: web browser + Mac app + phone" / "Only the phone uses this file" / null. */
+  linkText: string | null;
   /** Apps that have saved the file, most recent first. */
   rows: SyncLinkRow[];
   /** Website: no way to tell where the file is yet, so ask the person once. */
@@ -44,8 +48,13 @@ export const SKIPPED_PLACE = 'skipped';
 
 const lastTwo = (path: string) => path.split('/').slice(-2).join('/');
 
-export function appLabel(app: 'mac' | 'web', browser?: string): string {
-  return app === 'mac' ? 'Mac app' : browser ? `Website (${browser})` : 'Website';
+/** Short lower-case names for the "Linked: …" line. */
+export const APP_SHORT: Record<SyncApp, string> = { web: 'web browser', mac: 'Mac app', phone: 'phone' };
+
+export function appLabel(app: SyncApp, browser?: string): string {
+  if (app === 'mac') return 'Mac app';
+  const name = app === 'phone' ? 'Phone' : 'Web browser';
+  return browser ? `${name} (${browser})` : name;
 }
 
 export function syncLinkView(i: SyncLinkInput): SyncLinkView {
@@ -63,9 +72,12 @@ export function syncLinkView(i: SyncLinkInput): SyncLinkView {
   const shortPath = macPath && (i.desktopMode || !i.fileName || macPath.endsWith(`/${i.fileName}`)) ? lastTwo(macPath) : i.fileName;
 
   const rows: SyncLinkRow[] = [];
-  const { mac, web } = i.linkedApps;
-  if (mac) rows.push({ app: 'mac', label: appLabel('mac'), at: mac.at, last: false });
-  if (web) rows.push({ app: 'web', label: appLabel('web', web.browser), at: web.at, last: false });
+  for (const app of SYNC_APPS) {
+    const e = i.linkedApps[app];
+    if (e) rows.push({ app, label: appLabel(app, 'browser' in e ? e.browser : undefined), at: e.at, last: false });
+  }
+  const used = SYNC_APPS.filter((a) => i.linkedApps[a]);
+  const missing = SYNC_APPS.filter((a) => !i.linkedApps[a]);
   rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const lastApp = i.lastSavedBy?.app ?? rows[0]?.app;
   for (const r of rows) r.last = rows.length > 1 && r.app === lastApp;
@@ -73,8 +85,15 @@ export function syncLinkView(i: SyncLinkInput): SyncLinkView {
   return {
     title,
     shortPath,
-    linked: !!mac && !!web,
-    onlyApp: rows.length === 1 ? rows[0].app : null,
+    linked: used.length >= 2,
+    onlyApp: used.length === 1 ? used[0] : null,
+    missing,
+    linkText:
+      used.length >= 2
+        ? `Linked: ${used.map((a) => APP_SHORT[a]).join(' + ')}`
+        : used.length === 1
+          ? `Only the ${APP_SHORT[used[0]]} uses this file`
+          : null,
     rows,
     askPlace: !i.desktopMode && !!i.fileName && !macPath && !i.webPlace,
     macPath,
