@@ -709,6 +709,18 @@ export default function App() {
               onPrevWeek={() => goToWeek(safeWeekIdx - 1)}
               onNextWeek={() => goToWeek(safeWeekIdx + 1)}
             />
+            <div className="flex justify-center mt-1">
+              <SyncStatusChip
+                status={fileSync.status}
+                view={syncLinkView(fileSync)}
+                lastSavedAt={fileSync.lastSavedAt}
+                localSaving={localSaveStatus === 'saving'}
+                onClick={() => {
+                  if (fileSync.status === 'needs-permission') void fileSync.reconnect();
+                  else setFileSyncOpen(true);
+                }}
+              />
+            </div>
             {selectedCell && (
               <AnnotationDock
                 binder={activeBinder}

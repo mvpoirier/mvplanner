@@ -1,6 +1,7 @@
 // Linked sync file drawer: no-sign-in sync via a .json file in a folder the teacher's own cloud app
-// (OneDrive, Dropbox, iCloud, Google Drive for desktop) already syncs. Falls back to manual
-// download / open buttons in browsers without the File System Access API (Safari, Firefox).
+// (OneDrive, Dropbox, iCloud, Google Drive for desktop) already syncs. On an Android phone, Chrome
+// picks the same file from the Google Drive, OneDrive or Dropbox app. Falls back to manual
+// open / save buttons in browsers without the File System Access API (Safari, Firefox).
 
 import React, { useRef, useState } from 'react';
 import {
@@ -10,9 +11,7 @@ import {
   FilePlus2,
   FolderOpen,
   FolderSync,
-  Globe,
   KeyRound,
-  Laptop,
   Link2,
   Link2Off,
   Upload,
@@ -20,11 +19,12 @@ import {
 } from 'lucide-react';
 import type { FileSyncControls } from '../hooks/useLocalFileSync';
 import { usePlannerStore } from '../store/usePlannerStore';
-import { describeSaver, parseSyncFileText, SYNC_FILE_SUGGESTED_NAME } from '../services/localFileSync';
+import { describeSaver, isPhoneDevice, parseSyncFileText, SYNC_FILE_SUGGESTED_NAME } from '../services/localFileSync';
+import { AppIcon } from './SyncStatusChip';
 import { downloadBackup } from '../services/backup';
 import { asRestored, saveVersion } from '../services/savedVersions';
 import type { PlannerWorkspace } from '../types/planner';
-import { SKIPPED_PLACE, syncLinkView, whenSaved } from '../services/syncLinkInfo';
+import { appLabel, SKIPPED_PLACE, syncLinkView, whenSaved } from '../services/syncLinkInfo';
 import { SYNC_PLACE_CHOICES } from '../services/localFileSync';
 import { useModal } from '../hooks/useModal';
 
@@ -81,6 +81,8 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
 
   const { status } = sync;
   const view = syncLinkView(sync);
+  const phone = !sync.desktopMode && isPhoneDevice();
+  const here = sync.desktopMode ? 'Mac' : phone ? 'phone' : 'browser';
   const linked = status === 'idle' || status === 'saving' || status === 'conflict' || status === 'error';
 
   return (
@@ -92,7 +94,9 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
             <div>
               <h2 className="text-sm font-bold text-slate-900">Sync File</h2>
               <p className="text-[11px] text-slate-500">
-                No sign-in · Uses OneDrive, Dropbox, iCloud or Google Drive for desktop
+                {phone
+                  ? 'No sign-in · Uses the Google Drive, OneDrive or Dropbox app on this phone'
+                  : 'No sign-in · Uses OneDrive, Dropbox, iCloud or Google Drive for desktop'}
               </p>
             </div>
           </div>
@@ -111,21 +115,50 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
             <>
               <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-amber-900 space-y-1.5">
                 <div className="flex items-center gap-1.5 font-bold">
-                  <AlertTriangle className="w-4 h-4" /> Automatic file sync needs Chrome or Edge
+                  <AlertTriangle className="w-4 h-4" />{' '}
+                  {phone ? 'Automatic file sync needs Chrome on this phone' : 'Automatic file sync needs Chrome or Edge'}
                 </div>
-                <p>
-                  This browser can&apos;t keep a file linked, so saving and loading are manual here. Your
-                  planner still saves automatically inside this browser.
-                </p>
+                {phone ? (
+                  <p>
+                    This browser can&apos;t keep a file linked. Open MVPlanner in Chrome (and update Chrome if it&apos;s
+                    old) to sync automatically. Here you can open and save your sync file by hand. Your planner still
+                    saves automatically on this phone.
+                  </p>
+                ) : (
+                  <p>
+                    This browser can&apos;t keep a file linked, so saving and loading are manual here. Your
+                    planner still saves automatically inside this browser.
+                  </p>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" className={primary} onClick={() => void downloadCopy()}>
-                  <Download className="w-3.5 h-3.5" /> Download a copy
-                </button>
-                <button type="button" className={secondary} onClick={() => fileInput.current?.click()}>
-                  <Upload className="w-3.5 h-3.5" /> Open a copy
-                </button>
+                {phone ? (
+                  <>
+                    <button type="button" className={primary} onClick={() => fileInput.current?.click()}>
+                      <Upload className="w-3.5 h-3.5" /> Open sync file
+                    </button>
+                    <button type="button" className={secondary} onClick={() => void downloadCopy()}>
+                      <Download className="w-3.5 h-3.5" /> Save to sync file
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className={primary} onClick={() => void downloadCopy()}>
+                      <Download className="w-3.5 h-3.5" /> Download a copy
+                    </button>
+                    <button type="button" className={secondary} onClick={() => fileInput.current?.click()}>
+                      <Upload className="w-3.5 h-3.5" /> Open a copy
+                    </button>
+                  </>
+                )}
               </div>
+              {phone && (
+                <p className="text-slate-500">
+                  <b>Open sync file</b>: pick <span className="font-mono">{SYNC_FILE_SUGGESTED_NAME}</span> from Google
+                  Drive. <b>Save to sync file</b> downloads a fresh copy: put it in your Drive&apos;s MVPlanner folder in
+                  place of the old one, or your computer won&apos;t see this phone&apos;s changes.
+                </p>
+              )}
               {pendingCopy ? (
                 <div role="alert" className="rounded-xl border border-amber-400 bg-amber-50 p-3.5 space-y-2.5 text-amber-900">
                   <p className="font-bold">Replace all timetables with {pendingCopy.name}?</p>
@@ -249,7 +282,40 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
             </>
           )}
 
-          {status === 'unlinked' && !sync.desktopMode && (
+          {status === 'unlinked' && phone && (
+            <>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2 text-slate-700">
+                <p className="font-bold text-slate-900">Use the same sync file as your computer</p>
+                <ol className="list-decimal pl-4 space-y-1">
+                  <li>
+                    Your sync file needs to be in Google Drive, OneDrive or Dropbox, with that app on this phone
+                    (iCloud Drive doesn&apos;t work on Android).
+                  </li>
+                  <li>
+                    Tap <b>Open existing sync file</b>. In the file picker, tap ☰ (top left), choose <b>Drive</b>, then
+                    open your <span className="font-mono">MVPlanner</span> folder and pick{' '}
+                    <span className="font-mono">{SYNC_FILE_SUGGESTED_NAME}</span>.
+                  </li>
+                  <li>Allow MVPlanner to edit the file when asked. Changes save there automatically.</li>
+                  <li>Switch back to MVPlanner to load changes made on your computer or Mac.</li>
+                </ol>
+              </div>
+              <div className="space-y-2">
+                <button type="button" className={`${primary} w-full`} onClick={() => void sync.openExistingFile()}>
+                  <FolderOpen className="w-3.5 h-3.5" /> Open existing sync file
+                </button>
+                <button type="button" className={`${secondary} w-full`} onClick={() => void sync.createFile()}>
+                  <FilePlus2 className="w-3.5 h-3.5" /> Create a new sync file
+                </button>
+                <p className="text-slate-500">
+                  Opening your sync file loads its contents and replaces what&apos;s on this phone. What you had is kept
+                  in Saved versions first.
+                </p>
+              </div>
+            </>
+          )}
+
+          {status === 'unlinked' && !sync.desktopMode && !phone && (
             <>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2 text-slate-700">
                 <p className="font-bold text-slate-900">How it works</p>
@@ -333,7 +399,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                   )}
                 </div>
               </div>
-              {(view.linked || view.onlyApp) && (
+              {view.linkText && (
                 <div className="space-y-1">
                   <span
                     className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold ${
@@ -341,25 +407,23 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                     }`}
                   >
                     {view.linked && <Link2 className="w-3 h-3" />}
-                    {view.linked
-                      ? 'Linked: Mac app + website'
-                      : `Only the ${view.onlyApp === 'mac' ? 'Mac app' : 'website'} uses this file`}
+                    {view.linkText}
                   </span>
                   {view.rows.map((r) => (
                     <div key={r.app} className="flex items-center gap-1.5 text-slate-700">
-                      {r.app === 'mac' ? <Laptop className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5" />}
+                      <AppIcon app={r.app} className="w-3.5 h-3.5" />
                       <span>
                         <b>{r.label}</b> · saved {whenSaved(r.at)}
                         {r.last ? ' (last)' : ''}
                       </span>
                     </div>
                   ))}
-                  {view.onlyApp && (
-                    <div className="flex items-center gap-1.5 text-slate-400">
-                      {view.onlyApp === 'mac' ? <Globe className="w-3.5 h-3.5" /> : <Laptop className="w-3.5 h-3.5" />}
-                      <span>{view.onlyApp === 'mac' ? 'Website' : 'Mac app'} · not linked yet</span>
+                  {view.missing.map((a) => (
+                    <div key={a} className="flex items-center gap-1.5 text-slate-400">
+                      <AppIcon app={a} className="w-3.5 h-3.5" />
+                      <span>{appLabel(a)} · not linked yet</span>
                     </div>
-                  )}
+                  ))}
                 </div>
               )}
               {view.askPlace && status !== 'conflict' && (
@@ -386,15 +450,23 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                 </div>
               )}
               <p className="text-slate-600">
-                Changes save automatically. When you come back to this tab, newer changes from your other
-                computers are loaded.
+                Changes save automatically. When you come back to MVPlanner, newer changes from your other
+                devices are loaded.
               </p>
-              {!view.linked && (
-              <p className="text-slate-500">
-                {sync.desktopMode
-                  ? 'To share it with the website (Chrome or Edge): open Sync File there, choose “Open existing sync file” and pick this file.'
-                  : 'To share it with the Mac app: open Sync File there and pick the cloud folder this file is in. The Mac app lists it so you can choose it.'}
-              </p>
+              {view.missing.includes('web') && !phone && sync.desktopMode && (
+                <p className="text-slate-500">
+                  To share it with the website (Chrome or Edge): open Sync File there, choose “Open existing sync file” and pick this file.
+                </p>
+              )}
+              {view.missing.includes('mac') && !sync.desktopMode && (
+                <p className="text-slate-500">
+                  To share it with the Mac app: open Sync File there and pick the cloud folder this file is in. The Mac app lists it so you can choose it.
+                </p>
+              )}
+              {view.missing.includes('phone') && !phone && (
+                <p className="text-slate-500">
+                  To use it on your phone: open MVPlanner in Chrome on the phone, choose ☰ → Sync &amp; backup → Set up sync file → “Open existing sync file” and pick this file from Google Drive (or OneDrive or Dropbox).
+                </p>
               )}
               <div className="flex gap-2">
                 {status !== 'conflict' && status !== 'error' && (
@@ -417,10 +489,10 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
           {status === 'conflict' && (
             <div className="rounded-xl border border-amber-400 bg-amber-50 p-3.5 space-y-2.5 text-amber-900">
               <div className="flex items-center gap-1.5 font-bold">
-                <AlertTriangle className="w-4 h-4" /> This {sync.desktopMode ? 'Mac' : 'browser'} and the sync file differ
+                <AlertTriangle className="w-4 h-4" /> This {here} and the sync file differ
               </div>
               <p>
-                Both this {sync.desktopMode ? 'Mac' : 'browser'} and the sync file have changes the other doesn&apos;t.
+                Both this {here} and the sync file have changes the other doesn&apos;t.
                 Choose which copy to keep — the other will be replaced.
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -428,7 +500,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                   Use the file&apos;s copy
                 </button>
                 <button type="button" className={primary} onClick={() => void sync.resolveConflict('mine')}>
-                  Keep this {sync.desktopMode ? 'Mac' : 'browser'}&apos;s
+                  Keep this {here}&apos;s
                 </button>
               </div>
             </div>
