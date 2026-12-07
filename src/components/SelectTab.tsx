@@ -1,4 +1,4 @@
-// Tools → Select: pick a student at random. Quick (a big name), Wheel (a spinning wheel that slows
+// Tools → Random → Names (was Tools → Select): pick a student at random. Quick (a big name), Wheel (a spinning wheel that slows
 // under a pointer) or Board (a light hops across numbered tiles, settles on one and it flips to
 // show the name). Sounds are made by the app and can be switched off.
 
@@ -101,7 +101,7 @@ const Wheel: React.FC<{
 
   const n = slices.length;
   const font = n > 30 ? 9 : n > 22 ? 11 : n > 14 ? 13 : 15;
-  const size = big ? 'min(68vh, 80vw)' : '340px';
+  const size = big ? 'min(68vh, 80vw)' : 'min(340px, 78vw)';
   return (
     <div className="flex flex-col items-center">
       <div className="relative" style={{ width: size, height: size }}>
@@ -307,6 +307,8 @@ export const SelectTab: React.FC<{
   onPicked: (name: string) => void;
   onReset: () => void;
   title: string;
+  /** Inside Tools → Random the sound button sits on the row above. */
+  hideSound?: boolean;
 }> = (p) => {
   const { present, picked, removePicked } = p;
   const pool = removePicked ? present.filter((n) => !picked.includes(n)) : present;
@@ -428,6 +430,7 @@ export const SelectTab: React.FC<{
             </button>
           ))}
         </div>
+        {!p.hideSound && (
         <button
           type="button"
           onClick={() => p.onSound(!p.sound)}
@@ -437,11 +440,12 @@ export const SelectTab: React.FC<{
         >
           {p.sound ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5 text-red-600" />} Sound {p.sound ? 'on' : 'off'}
         </button>
+        )}
       </div>
       {p.names.length === 0 ? (
         p.emptyList
       ) : (
-        <div className="grid grid-cols-[230px_1fr] gap-4 items-start">
+        <div className="grid grid-cols-1 sm:grid-cols-[230px_1fr] gap-4 items-start">
           {p.absentList}
           <div>
             {/* Same elements in or out of full screen, so a spin or the board isn't lost when switching. */}

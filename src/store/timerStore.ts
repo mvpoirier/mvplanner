@@ -1,5 +1,6 @@
 // Tools → Timer state. It lives outside the Tools panel so the timer keeps running (and
-// chiming) when the panel is closed. Setups ("presets") are kept on this device.
+// chiming) when the panel is closed. Saved timers ("presets") live in the workspace since v1.21.0,
+// so they sync; timers saved on a device before that are moved in by takeLocalPresets().
 
 import { create } from 'zustand';
 import { DEFAULT_TIMER, MIN, timerAt, type TimerConfig } from '../engine/testTimer';
@@ -37,14 +38,11 @@ export interface TimerRun {
 
 interface TimerState {
   config: TimerConfig;
-  presets: TimerConfig[];
   run: TimerRun | null;
   big: boolean;
   /** Bumped by the ticker so the clock re-renders. */
   tick: number;
   setConfig: (cfg: TimerConfig) => void;
-  savePreset: (name: string) => void;
-  deletePreset: (name: string) => void;
   start: (cfg?: TimerConfig) => void;
   pause: () => void;
   resume: () => void;
@@ -54,31 +52,35 @@ interface TimerState {
   setBig: (big: boolean) => void;
 }
 
+/**
+ * Timers saved on this device before v1.21.0 (they were kept only here). Returns them once and
+ * clears the old list, so the caller can add them to the synced workspace.
+ */
+export function takeLocalPresets(): TimerConfig[] {
+  const list = read<TimerConfig[]>(PRESETS_KEY, []);
+  if (!Array.isArray(list) || list.length === 0) return [];
+  try {
+    // Kept under another name, just in case, but never added again.
+    localStorage.setItem(`${PRESETS_KEY}.moved`, JSON.stringify(list));
+    localStorage.removeItem(PRESETS_KEY);
+  } catch {
+    /* private window */
+  }
+  return list;
+}
+
 export function elapsedOf(run: TimerRun, now = Date.now()): number {
   return run.bankedMs + (run.resumedAt ? now - run.resumedAt : 0);
 }
 
 export const useTimerStore = create<TimerState>((set, get) => ({
   config: read<TimerConfig>(CFG_KEY, DEFAULT_TIMER),
-  presets: read<TimerConfig[]>(PRESETS_KEY, []),
   run: null,
   big: false,
   tick: 0,
   setConfig: (cfg) => {
     write(CFG_KEY, cfg);
     set({ config: cfg });
-  },
-  savePreset: (name) => {
-    const cfg = { ...get().config, name };
-    const presets = [...get().presets.filter((p) => p.name !== name), cfg].sort((a, b) => a.name.localeCompare(b.name));
-    write(PRESETS_KEY, presets);
-    write(CFG_KEY, cfg);
-    set({ presets, config: cfg });
-  },
-  deletePreset: (name) => {
-    const presets = get().presets.filter((p) => p.name !== name);
-    write(PRESETS_KEY, presets);
-    set({ presets });
   },
   start: (cfg) => {
     const c = structuredClone(cfg ?? get().config);

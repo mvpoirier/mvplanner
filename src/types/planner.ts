@@ -1,6 +1,7 @@
 // MVPlanner — core domain & workspace schemas (see mvplanner_design_plan.md §5)
 
 import type { PrintLook, ThemeDef } from '../themes/types';
+import type { TimerConfig } from '../engine/testTimer';
 
 export type InkTone = 'pencil' | 'blue' | 'red';
 export type NoteFontMode = 'handwritten' | 'sans';
@@ -321,6 +322,8 @@ export interface PlannerWorkspace {
   };
   /** Themes you made or edited (synced with the workspace). */
   customThemes?: ThemeDef[];
+  /** Tools → Timer → saved timers (synced with the workspace since v1.21.0). */
+  timerPresets?: TimerConfig[];
   /** @deprecated Google Drive sync was removed; kept so older saved workspaces still load. */
   googleSync?: {
     driveFileId?: string;

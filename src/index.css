@@ -1731,3 +1731,18 @@ body {
 @media print { .lesson-task-badge { display: none !important; } }
 /* Keep the hover trash can clear of a task badge */
 .tt-slot:has(.lesson-task-badge) .cell-trash { bottom: 20px; }
+
+/* Tools → Random: a coin spins on its edge, dice wobble while they tumble. */
+@keyframes random-coin-flip {
+  0% { transform: rotateX(0deg) scale(1); }
+  50% { transform: rotateX(900deg) scale(1.15); }
+  100% { transform: rotateX(1800deg) scale(1); }
+}
+.random-coin-flip { animation: random-coin-flip 0.9s cubic-bezier(.3,.6,.4,1); }
+@keyframes random-die-wobble {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-9deg) translateY(-3px); }
+  75% { transform: rotate(8deg) translateY(2px); }
+}
+.random-die-wobble { animation: random-die-wobble 0.18s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .random-coin-flip, .random-die-wobble { animation: none; } }

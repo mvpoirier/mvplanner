@@ -52,7 +52,7 @@ export const PhoneMore: React.FC<PhoneMoreProps> = (p) => (
 
     <div className="ph-section">CLASSROOM</div>
     <div className="ph-more-group">
-      <Row icon="🎲" title="Classroom tools" sub="Picker, timer, groups, seating plans, class lists" onClick={p.onTools} />
+      <Row icon="🎲" title="Classroom tools" sub="Classes, seating, groups, random, timer" onClick={p.onTools} />
     </div>
 
     <div className="ph-section">PLANNING</div>

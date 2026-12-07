@@ -22,6 +22,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 14 | [brief-14-v1180-tasks-playtest.md](brief-14-v1180-tasks-playtest.md) | Open | needs a browser | High | Neon High · Opus 5.5 High | Tasks, pinned notes, Board and reminders; the builder sets it to Open when v1.18.0 is live |
 | 15 | [brief-15-v1190-phone-sync-playtest.md](brief-15-v1190-phone-sync-playtest.md) | Open | needs a browser (ideally an Android phone with Chrome and Google Drive) | High | Neon High · Opus 5.5 High | Phone sync and the three link badges (live in v1.19.0); start only when the ☰ menu shows v1.19.0 |
 | 16 | [brief-16-v1200-phone-view-playtest.md](brief-16-v1200-phone-view-playtest.md) | Open | needs a browser (ideally an Android phone with MVPlanner on the home screen) | High | Neon High · Opus 5.5 High | The new full-screen phone view, lesson sheet, tabs and themes (live in v1.20.0); start only when More shows v1.20.0 |
+| 17 | [brief-17-v1210-random-tools-playtest.md](brief-17-v1210-random-tools-playtest.md) | Waiting (v1.21.0) | needs a browser (and a phone or phone emulation) | High | Neon High · Opus 5.5 High | Random tab (dice, range, coin, names), renamed Tools tabs and synced saved timers; the builder sets it to Open when v1.21.0 is live |
 
 Briefs 04 to 07 were written for v1.11.0 and reviewed at v1.16.0. All of 04–10 were code reads (the reviewer had no browser), so a hands-on playtest is still to do.
 

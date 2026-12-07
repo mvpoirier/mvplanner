@@ -10,6 +10,19 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.21.0] — 2026-12-07
+### Added
+- **Tools → Random:** a new tab for random choices, with **Names**, **Dice**, **Range** and **Coin** along the top. **Names** is the picker that was called Select (Quick, Wheel and Board, unchanged).
+- **Dice:** roll 1 to 6 dice with 4, 6, 8, 10, 12, 20 or 100 sides, or type any number of sides from 2 to 1000 (**x**). Six-sided dice show dots; the others show their shape and number. More than one die shows the total (5 + 4 = 9), and the last 10 rolls are listed under it (**Clear history** empties the list).
+- **Range:** pick a whole number from **a** to **b**. **Include a and b** lets the ends come up; **Leave a and b out** picks only the numbers between them. **Keep numbers** lets a number come up again; **Remove numbers** means no repeats until **Reset**. Pick **1, 2, 3 or 5 at a time**. **1 to class size** fills in 1 to the number of students in the class. For ranges up to 100, a board of the numbers crosses out each one as it's picked and highlights the latest; the order they came up is listed, and **Copy order** copies it.
+- **Coin:** flip heads or tails, with a running count (**Reset count**).
+- Random has **sound on or off**, **Full screen** for the class, and the **space bar** rolls, picks or flips. Settings, drawn numbers and the last rolls are kept on each device.
+- **Saved timers sync:** timers you save by name in Tools → Timer are now kept with your timetables, so the website, the Mac app and the phone share one list (and they're in backups). Timers saved on a device before this version join the list the first time you open the Timer tab there.
+### Changed
+- Tools tabs are renamed and reordered: **Classes** (was Class lists) · **Seating** (was Seating plan) · **Groups** · **Random** (was Select) · **Timer**. The tabs scroll sideways if they don't fit.
+- On a phone, the class list in Random → Names, Seating and Groups sits above the wheel, board or tables instead of beside them, and the wheel fits the screen.
+- Update the Mac app too, so it shows the synced timers (older versions keep them in the sync file but don't show them).
+
 ## [1.20.0] — 2026-12-06
 ### Added
 - **New phone view:** on a phone in portrait (or installed on the home screen), MVPlanner now fills the whole screen like an app instead of showing a small phone frame with big margins. The header holds ☰, a sync dot (green = synced; tap it for the Sync File panel) and **Today**. Android's status bar takes the header's colour.

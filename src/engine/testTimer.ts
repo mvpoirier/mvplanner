@@ -103,3 +103,40 @@ export function formatClock(ms: number): string {
   const mm = h ? String(m).padStart(2, '0') : String(m);
   return `${h ? `${h}:` : ''}${mm}:${String(sec).padStart(2, '0')}`;
 }
+
+// ---- Saved timers (synced with the workspace since v1.21.0) ----
+
+export const MAX_TIMER_PRESETS = 50;
+
+/** Keeps only well-formed saved timers from a file (names, stages, warnings), sorted by name. */
+export function sanitizeTimerPresets(raw: unknown): TimerConfig[] {
+  if (!Array.isArray(raw)) return [];
+  const out: TimerConfig[] = [];
+  const seen = new Set<string>();
+  for (const r of raw) {
+    if (!r || typeof r !== 'object') continue;
+    const p = r as Partial<TimerConfig>;
+    const name = typeof p.name === 'string' ? p.name.trim().slice(0, 60) : '';
+    if (!name || seen.has(name) || !Array.isArray(p.stages)) continue;
+    const stages = p.stages
+      .filter((s) => s && typeof s === 'object')
+      .slice(0, 12)
+      .map((s) => ({
+        label: typeof s.label === 'string' ? s.label.slice(0, 60) : '',
+        minutes: Number.isFinite(s.minutes) ? Math.min(600, Math.max(0, Number(s.minutes))) : 0,
+      }));
+    if (stages.length === 0) continue;
+    const warnings = Array.isArray(p.warnings)
+      ? p.warnings.filter((w) => Number.isFinite(w) && w > 0 && w <= 600).slice(0, 12).map(Number)
+      : [];
+    seen.add(name);
+    out.push({ name, stages, warnings, alarm: p.alarm !== false });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name)).slice(0, MAX_TIMER_PRESETS);
+}
+
+/** Adds `extra` timers whose names aren't in `list` yet (list wins on a clash). */
+export function mergeTimerPresets(list: TimerConfig[], extra: TimerConfig[]): TimerConfig[] {
+  const names = new Set(list.map((p) => p.name));
+  return sanitizeTimerPresets([...list, ...extra.filter((p) => !names.has(p.name))]);
+}

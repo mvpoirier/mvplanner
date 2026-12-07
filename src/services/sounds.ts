@@ -55,7 +55,7 @@ export function playAlarm(): void {
   }
 }
 
-// ---- Tools → Select ----
+// ---- Tools → Random ----
 
 /** A short click as the wheel passes a slice or the light hops to a tile. */
 export function playTick(): void {
