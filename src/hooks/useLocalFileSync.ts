@@ -31,6 +31,8 @@ import {
   loadSyncPlace,
   rememberSyncPlace,
   thisApp,
+  loadMacSeen,
+  rememberMacSeen,
   type SyncFileCandidate,
   type SyncFileSnapshot,
   type SyncLinkedApps,
@@ -70,6 +72,10 @@ export interface FileSyncState {
   webPlace: string | null;
   /** The remembered file (if any) has been looked for at startup. */
   startupDone: boolean;
+  /** Website/phone: the Mac app's path last seen in a linked file (shows its Google account). */
+  macSeen: string | null;
+  /** Website/phone: the linked file has never been saved by the Mac app, though an earlier one was. */
+  maybeWrongFile: boolean;
 }
 
 export interface FileSyncControls extends FileSyncState {
@@ -83,6 +89,8 @@ export interface FileSyncControls extends FileSyncState {
   /** Mac app: link this exact sync file (created if missing). */
   linkFile: (path: string) => Promise<void>;
   cancelFolderChoice: () => void;
+  /** "It's the right file": stop warning that the linked file may be in another Google account. */
+  dismissWrongFile: () => void;
   /** Website: remember where the file is saved ("Google Drive"…), or null to ask again. */
   setWebPlace: (place: string | null) => void;
   revealFile: () => Promise<void>;
@@ -129,6 +137,8 @@ export function useLocalFileSync(): FileSyncControls {
     linkedApps: {},
     webPlace: null,
     startupDone: false,
+    macSeen: null,
+    maybeWrongFile: false,
   }));
   const desktopRef = useRef<DesktopApi | null>(null);
   const patch = useCallback((p: Partial<FileSyncState>) => setState((s) => ({ ...s, ...p })), []);
@@ -141,6 +151,8 @@ export function useLocalFileSync(): FileSyncControls {
   const pendingRef = useRef(false);
   const activeRef = useRef(false); // linked + permission granted + not in conflict
   const unlockWarnedRef = useRef(false);
+  const macSeenRef = useRef<string | null>(null);
+  const wrongWarnedRef = useRef(false); // the "never saved by the Mac app" toast was shown for this file
   const statusRef = useRef<FileSyncStatus>(state.status);
   statusRef.current = state.status;
 
@@ -152,6 +164,25 @@ export function useLocalFileSync(): FileSyncControls {
     (snap: SyncFileSnapshot) => {
       linksRef.current = snap.linkedApps;
       patch({ linkedApps: snap.linkedApps, ...(snap.savedBy ? { lastSavedBy: snap.savedBy } : {}) });
+      // Website/phone: remember where the Mac app keeps the file, and flag a file it has never saved.
+      if (!desktopRef.current) {
+        const macPath = snap.linkedApps.mac?.path ?? null;
+        if (macPath) {
+          if (macPath !== macSeenRef.current) void rememberMacSeen(macPath);
+          macSeenRef.current = macPath;
+          wrongWarnedRef.current = false;
+          patch({ macSeen: macPath, maybeWrongFile: false });
+        } else {
+          const wrong = !!macSeenRef.current;
+          if (wrong && !wrongWarnedRef.current) {
+            usePlannerStore
+              .getState()
+              .showToast('Your Mac app has never saved this sync file. It may be in another Google account: open Sync File to check.');
+          }
+          wrongWarnedRef.current = wrong;
+          patch({ maybeWrongFile: wrong });
+        }
+      }
       // Unlocked on another computer while this one still has the lock: say so, don't re-lock silently.
       if (snap.workspace && snap.encrypted === false && usePlannerStore.getState().lockPassphrase && !unlockWarnedRef.current) {
         unlockWarnedRef.current = true;
@@ -324,9 +355,13 @@ export function useLocalFileSync(): FileSyncControls {
         patch({ desktopMode: true });
         setState((st) => (st.status === 'unsupported' ? { ...st, status: 'unlinked' } : st));
       }
-      const [handle, place] = await Promise.all([loadRememberedHandle(), loadSyncPlace()]);
+      const [handle, place, macSeen] = await Promise.all([loadRememberedHandle(), loadSyncPlace(), loadMacSeen()]);
       if (cancelled) return;
       if (place) patch({ webPlace: place });
+      if (macSeen && !desktop) {
+        macSeenRef.current = macSeen;
+        patch({ macSeen });
+      }
       if (!handle) {
         patch({ startupDone: true });
         return;
@@ -569,6 +604,12 @@ export function useLocalFileSync(): FileSyncControls {
 
   const cancelFolderChoice = useCallback(() => patch({ folderChoice: null }), [patch]);
 
+  const dismissWrongFile = useCallback(() => {
+    macSeenRef.current = null;
+    void rememberMacSeen(null);
+    patch({ macSeen: null, maybeWrongFile: false });
+  }, [patch]);
+
   const setWebPlace = useCallback(
     (place: string | null) => {
       patch({ webPlace: place });
@@ -616,6 +657,7 @@ export function useLocalFileSync(): FileSyncControls {
       linkedApps: {},
       webPlace: null,
       folderChoice: null,
+      maybeWrongFile: false,
     });
   }, [patch]);
 
@@ -653,6 +695,7 @@ export function useLocalFileSync(): FileSyncControls {
     linkFolder,
     linkFile,
     cancelFolderChoice,
+    dismissWrongFile,
     setWebPlace,
     revealFile,
   };

@@ -19,7 +19,14 @@ import {
 } from 'lucide-react';
 import type { FileSyncControls } from '../hooks/useLocalFileSync';
 import { usePlannerStore } from '../store/usePlannerStore';
-import { describeSaver, isPhoneDevice, parseSyncFileText, SYNC_FILE_SUGGESTED_NAME } from '../services/localFileSync';
+import {
+  cloudPlaceName,
+  describeSaver,
+  googleAccount,
+  isPhoneDevice,
+  parseSyncFileText,
+  SYNC_FILE_SUGGESTED_NAME,
+} from '../services/localFileSync';
 import { AppIcon } from './SyncStatusChip';
 import { downloadBackup } from '../services/backup';
 import { asRestored, saveVersion } from '../services/savedVersions';
@@ -83,6 +90,20 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
   const view = syncLinkView(sync);
   const phone = !sync.desktopMode && isPhoneDevice();
   const here = sync.desktopMode ? 'Mac' : phone ? 'phone' : 'browser';
+  // Website/phone: the Google account (or place) the Mac app keeps the file in, when seen before.
+  const macAccount = googleAccount(sync.macSeen);
+  const macPlace = cloudPlaceName(sync.macSeen);
+  const macWhere = sync.macSeen ? sync.macSeen.split('/').slice(-2).join('/') : null;
+  const accountTip = macAccount ? (
+    <>
+      Signed in to more than one Google account? Pick <b>{macAccount}</b>: that&apos;s where your Mac app keeps it.
+    </>
+  ) : (
+    <>
+      Signed in to more than one Google account? Pick the one the Mac app names in its Sync File panel (for example
+      &ldquo;Saved to Google Drive (you@school.org)&rdquo;).
+    </>
+  );
   const linked = status === 'idle' || status === 'saving' || status === 'conflict' || status === 'error';
 
   return (
@@ -296,6 +317,9 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                     open your <span className="font-mono">MVPlanner</span> folder and pick{' '}
                     <span className="font-mono">{SYNC_FILE_SUGGESTED_NAME}</span>.
                   </li>
+                  <li>
+                    The picker lists <b>one Drive for each Google account</b>, with the account under its name. {accountTip}
+                  </li>
                   <li>Allow MVPlanner to edit the file when asked. Changes save there automatically.</li>
                   <li>Switch back to MVPlanner to load changes made on your computer or Mac.</li>
                 </ol>
@@ -329,6 +353,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                   </li>
                   <li>MVPlanner saves every change to that file automatically.</li>
                   <li>On another computer, choose &ldquo;Open existing sync file&rdquo; and pick the same file.</li>
+                  <li>{accountTip}</li>
                 </ol>
               </div>
               <div className="space-y-2">
@@ -426,7 +451,33 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
                   ))}
                 </div>
               )}
-              {view.askPlace && status !== 'conflict' && (
+              {sync.maybeWrongFile && !sync.desktopMode && status !== 'conflict' && (
+                <div role="alert" className="rounded-lg border border-amber-400 bg-amber-50 p-3 space-y-2 text-amber-900">
+                  <p className="font-bold flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 shrink-0" /> Is this the right file?
+                  </p>
+                  <p>
+                    Your Mac app keeps its sync file in <b>{macPlace ?? 'another place'}</b>
+                    {macWhere && (
+                      <>
+                        {' '}
+                        (<span className="font-mono break-all">{macWhere}</span>)
+                      </>
+                    )}
+                    , but the Mac app has never saved this one. It may be a different file, or the same name in another
+                    Google account, so your devices wouldn&apos;t see each other&apos;s changes.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={secondary} onClick={() => void sync.unlink()}>
+                      <Link2Off className="w-3.5 h-3.5" /> Unlink and pick again
+                    </button>
+                    <button type="button" className={secondary} onClick={sync.dismissWrongFile}>
+                      It&apos;s the right file
+                    </button>
+                  </div>
+                </div>
+              )}
+              {view.askPlace && !sync.maybeWrongFile && status !== 'conflict' && (
                 <div className="rounded-lg border border-blue-200 bg-white p-3 space-y-2">
                   <p className="font-bold text-slate-900">Where did you save {sync.fileName}?</p>
                   <p className="text-slate-500">

@@ -3,6 +3,7 @@ import { createInitialWorkspace } from '../../presets/demoBinder';
 import {
   cloudPlaceName,
   describeSaver,
+  googleAccount,
   isPhoneDevice,
   readSyncFile,
   savedByThis,
@@ -64,7 +65,7 @@ describe('where the file is and whether it is linked', () => {
   const base = { filePath: null, fileName: 'mvplanner-workspace.json', lastSavedBy: null, webPlace: null };
 
   it('names the cloud service from a Mac path', () => {
-    expect(cloudPlaceName(MAC)).toBe('Google Drive');
+    expect(cloudPlaceName(MAC)).toBe('Google Drive (teacher@example.com)');
     expect(cloudPlaceName('~/Library/Mobile Documents/com~apple~CloudDocs/MVPlanner/x.json')).toBe('iCloud Drive');
     expect(cloudPlaceName('~/Library/CloudStorage/OneDrive-School/MVPlanner/x.json')).toBe('OneDrive School');
     expect(cloudPlaceName('~/Documents/MVPlanner/x.json')).toBe('this Mac');
@@ -76,7 +77,7 @@ describe('where the file is and whether it is linked', () => {
       desktopMode: false,
       linkedApps: { mac: { at: '2026-12-03T12:29:00Z', path: MAC }, web: { at: '2026-12-03T12:31:00Z', browser: 'Chrome' } },
     });
-    expect(v.title).toBe('Saved to Google Drive');
+    expect(v.title).toBe('Saved to Google Drive (teacher@example.com)');
     expect(v.shortPath).toBe('MVPlanner/mvplanner-workspace.json');
     expect(v.linked).toBe(true);
     expect(v.rows.map((r) => [r.label, r.last])).toEqual([
@@ -179,5 +180,23 @@ describe('v1.19.0 phone as a third linked app', () => {
     expect(only.onlyApp).toBe('phone');
     expect(only.linkText).toBe('Only the phone uses this file');
     expect(only.missing).toEqual(['web', 'mac']);
+  });
+});
+
+describe('v1.21.1 which Google account', () => {
+  it('reads the Google account from a Google Drive for desktop path', () => {
+    expect(googleAccount(MAC)).toBe('teacher@example.com');
+    expect(googleAccount('~/Library/CloudStorage/GoogleDrive-second@school.org/My Drive/MVPlanner/x.json')).toBe('second@school.org');
+    expect(googleAccount('~/Library/CloudStorage/OneDrive-School/MVPlanner/x.json')).toBeNull();
+    expect(googleAccount(null)).toBeNull();
+    // An older Google Drive folder without an account still says Google Drive
+    expect(cloudPlaceName('~/Library/CloudStorage/GoogleDrive/My Drive/x.json')).toBe('Google Drive');
+  });
+
+  it('two Google accounts give two different places', () => {
+    const a = cloudPlaceName('~/Library/CloudStorage/GoogleDrive-home@gmail.com/My Drive/MVPlanner/mvplanner-workspace.json');
+    const b = cloudPlaceName('~/Library/CloudStorage/GoogleDrive-work@school.org/My Drive/MVPlanner/mvplanner-workspace.json');
+    expect(a).toBe('Google Drive (home@gmail.com)');
+    expect(b).toBe('Google Drive (work@school.org)');
   });
 });
