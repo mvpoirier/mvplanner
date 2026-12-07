@@ -9,3 +9,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | Date | Thread | Model | Effort | Cost (USD) | Weekly limit |
 |---|---|---|---|---|---|
 | 2026-12-06 | Improve phone layout and features (v1.20.0, PR #69) | Opus 5.5 | not shown | not shown in session | not shown |
+| 2026-12-07 | Add random number classroom tool (v1.21.0, PR #70) | Opus 5.5 | not shown | not shown in session | not shown |
