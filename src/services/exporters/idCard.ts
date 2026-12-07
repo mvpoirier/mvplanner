@@ -8,6 +8,8 @@ import { escHtml, safeColor } from '../../engine/html';
 import type { ThemeDef } from '../../themes/types';
 import { classBase, classVars, paperIsDark } from '../../themes/engine';
 import { fontChoice } from '../../themes/fonts';
+import { clockText } from '../../periods/format';
+import { isClockFormat } from '../../periods/look';
 
 export const ID_CARD_SIZES: { label: string; w: number; h: number }[] = [
   { label: '7.5 × 4.5 cm', w: 75, h: 45 },
@@ -172,7 +174,8 @@ export function buildIdCardHTML(
   const body = rows
     .map((p) => {
       const isPeriod = p.kind === 'period';
-      const times = isPeriod && opts.showTimes && p.start ? `<span class="tm">${esc(p.start)}–${esc(p.end ?? '')}</span>` : '';
+      const clock = isClockFormat(binder.clockFormat) ? binder.clockFormat : '24';
+      const times = isPeriod && opts.showTimes && p.start ? `<span class="tm">${esc(clockText(p.start, clock))}–${esc(clockText(p.end, clock))}</span>` : '';
       const side = isPeriod
         ? `<div class="c side"><b>${esc(p.label)}</b>${times}</div>`
         : `<div class="c side brk">${esc(p.label)}</div>`;
