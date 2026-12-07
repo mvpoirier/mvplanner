@@ -315,13 +315,45 @@ export function signLinkedApps(prior: SyncLinkedApps, by: SyncSavedBy, path?: st
     : { ...prior, [by.app]: { at: by.at, ...(by.browser ? { browser: by.browser } : {}) } };
 }
 
+/**
+ * The Google account a Mac path is in: Google Drive for desktop makes one folder per account,
+ * `~/Library/CloudStorage/GoogleDrive-you@school.org/…`. Null for other places.
+ */
+export function googleAccount(path: string | null | undefined): string | null {
+  const m = path?.match(/CloudStorage\/GoogleDrive-([^/]+)/);
+  return m ? m[1] : null;
+}
+
+/**
+ * Website and phone: the Mac path last seen signed into a linked sync file, kept (even after
+ * Unlink) so a newly opened file that the Mac app has never saved can be flagged as possibly
+ * the wrong file or Google account.
+ */
+const MAC_SEEN_IDB_KEY = 'mvplanner-sync-mac-seen';
+
+export async function rememberMacSeen(path: string | null): Promise<void> {
+  await (path ? idbSet(MAC_SEEN_IDB_KEY, path) : idbDel(MAC_SEEN_IDB_KEY)).catch(() => undefined);
+}
+
+export async function loadMacSeen(): Promise<string | null> {
+  try {
+    const v = (await idbGet(MAC_SEEN_IDB_KEY)) as string | undefined;
+    return typeof v === 'string' && v ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Everyday name of the cloud service a path on a Mac is in, or null. */
 export function cloudPlaceName(path: string | null | undefined): string | null {
   if (!path) return null;
   if (path.includes('com~apple~CloudDocs')) return 'iCloud Drive';
   const cs = path.match(/CloudStorage\/([^/]+)/)?.[1];
   if (cs) {
-    if (cs.startsWith('GoogleDrive')) return 'Google Drive';
+    if (cs.startsWith('GoogleDrive')) {
+      const account = googleAccount(path);
+      return account ? `Google Drive (${account})` : 'Google Drive';
+    }
     if (cs.startsWith('OneDrive')) return cs.replace(/^OneDrive-?/, 'OneDrive ').replace(/-/g, ' ').trim();
     if (cs.startsWith('Dropbox')) return 'Dropbox';
     if (cs.startsWith('Box')) return 'Box';

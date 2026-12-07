@@ -10,6 +10,12 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.21.1] — 2026-12-07
+### Fixed
+- **Which Google account is my sync file in?** Google Drive for desktop keeps one folder per Google account, and the sync file can easily end up in the wrong one, giving two separate files that never see each other's changes. The Mac app now names the account wherever it says where the file is: the Sync File panel and Synced pill (*Saved to Google Drive (you@school.org)*) and the startup check. It signs the file with this, so the website and phone show the same account once they open it.
+- **Warning for a likely wrong file:** if the website or phone opens a sync file the Mac app has never saved, although it has seen the Mac app's file before, it says so (a message, and *Is this the right file?* in the Sync File panel) and names the account the Mac app uses, with **Unlink and pick again** or **It's the right file**.
+- **Setup steps name the account:** the phone steps explain that the file picker shows one Drive per Google account and which one to pick (the Mac app's account, once known). The website's steps say the same.
+
 ## [1.21.0] — 2026-12-07
 ### Added
 - **Tools → Random:** a new tab for random choices, with **Names**, **Dice**, **Range** and **Coin** along the top. **Names** is the picker that was called Select (Quick, Wheel and Board, unchanged).

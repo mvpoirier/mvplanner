@@ -103,7 +103,9 @@ export function prettySyncPath(path: string | null): string {
     [/^~\/OneDrive/, 'OneDrive'],
     [/^~\/Documents/, 'Documents'],
   ];
-  for (const [re, label] of known) {
+  const account = p.match(/^~\/Library\/CloudStorage\/GoogleDrive-([^/]+)/)?.[1];
+  for (const [re, plain] of known) {
+    const label = plain === 'Google Drive' && account ? `Google Drive (${account})` : plain;
     if (re.test(p)) {
       p = p.replace(re, label);
       break;

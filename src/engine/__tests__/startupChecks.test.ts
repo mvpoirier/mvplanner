@@ -111,7 +111,7 @@ describe('startup check', () => {
   it('shortens sync file paths to the cloud folder', () => {
     expect(prettySyncPath('~/Library/CloudStorage/OneDrive-School/MVPlanner/mvplanner-workspace.json')).toBe('OneDrive › MVPlanner');
     expect(prettySyncPath('/Users/mike/Library/CloudStorage/GoogleDrive-a@b.c/My Drive/MVPlanner/mvplanner-workspace.json')).toBe(
-      'Google Drive › MVPlanner',
+      'Google Drive (a@b.c) › MVPlanner',
     );
     expect(prettySyncPath(null)).toBe('your sync file');
   });
