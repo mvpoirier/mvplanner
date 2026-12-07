@@ -514,7 +514,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           <MenuSection id="timetable" title="Timetable">
             <button
               type="button"
-              title="Class lists, groups, seating plan, Select (random picker) and timer (T)"
+              title="Classes, seating, groups, random (names, dice, numbers, coin) and timer (T)"
               onClick={() => {
                 onClose();
                 onOpenClassroomTools();

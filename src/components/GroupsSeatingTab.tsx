@@ -309,7 +309,7 @@ export const GroupsSeatingTab: React.FC<{
       {names.length === 0 ? (
         emptyList
       ) : (
-        <div className="grid grid-cols-[230px_1fr] gap-4 items-start">
+        <div className="grid grid-cols-1 sm:grid-cols-[230px_1fr] gap-4 items-start">
           {absentList}
           <div className="space-y-3">
             {source && (

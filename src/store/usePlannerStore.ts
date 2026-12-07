@@ -28,6 +28,7 @@ import { scheduleOn } from '../engine/scheduleChanges';
 import { todayISO } from '../engine/dateUtils';
 import { nextCellPlan } from '../engine/clearLessons';
 import { sanitizeThemeList, MAX_CUSTOM_THEMES } from '../themes/engine';
+import { mergeTimerPresets, sanitizeTimerPresets, type TimerConfig } from '../engine/testTimer';
 import { DEFAULT_PRINT_LOOK, type PrintLook, type ThemeDef } from '../themes/types';
 import { withClassTools } from '../engine/classroomTools';
 import {
@@ -105,6 +106,11 @@ interface PlannerState {
   saveCustomTheme: (theme: ThemeDef) => void;
   /** Deletes one of your own themes; timetables that used it go back to Default. */
   deleteCustomTheme: (themeId: string) => void;
+  /** Tools → Timer: save (or replace, by name) a timer setup. Synced with the workspace. */
+  saveTimerPreset: (cfg: TimerConfig) => void;
+  deleteTimerPreset: (name: string) => void;
+  /** Adds timers saved on this device before v1.21.0 (names already in the list are kept as they are). */
+  addTimerPresets: (list: TimerConfig[]) => void;
   setPrintLook: (themeId: string, patch: Partial<PrintLook>) => void;
   showToast: (msg: string) => void;
 
@@ -162,6 +168,7 @@ export function normaliseWorkspace(raw: unknown): PlannerWorkspace | null {
   const activeBinderId = ws.binders[ws.activeBinderId] ? ws.activeBinderId : ids[0];
   const out: PlannerWorkspace = { ...ws, activeBinderId };
   if (ws.customThemes !== undefined) out.customThemes = sanitizeThemeList(ws.customThemes);
+  if (ws.timerPresets !== undefined) out.timerPresets = sanitizeTimerPresets(ws.timerPresets);
   return withDemoClassLists(out);
 }
 
@@ -422,6 +429,26 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       commit({ ...ws, customThemes: next }, { history: false });
     },
 
+    saveTimerPreset: (cfg) => {
+      const ws = get().workspace;
+      const list = (ws.timerPresets ?? []).filter((p) => p.name !== cfg.name);
+      commit({ ...ws, timerPresets: sanitizeTimerPresets([...list, structuredClone(cfg)]) }, { history: false });
+    },
+
+    deleteTimerPreset: (name) => {
+      const ws = get().workspace;
+      if (!(ws.timerPresets ?? []).some((p) => p.name === name)) return;
+      commit({ ...ws, timerPresets: (ws.timerPresets ?? []).filter((p) => p.name !== name) }, { history: false });
+    },
+
+    addTimerPresets: (list) => {
+      const ws = get().workspace;
+      const cur = ws.timerPresets ?? [];
+      const next = mergeTimerPresets(cur, list);
+      if (next.length === cur.length) return;
+      commit({ ...ws, timerPresets: next }, { history: false });
+    },
+
     deleteCustomTheme: (themeId) => {
       const ws = get().workspace;
       const binders = { ...ws.binders };
@@ -679,7 +706,8 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       const sameBinder = !!active && active.id === state.workspace.activeBinderId;
       // Keeps the incoming updatedAt: it says how new this copy is (the sync file compares it).
       // Themes from a file are checked: colours and choices only, never anything else.
-      const checked = next.customThemes !== undefined ? { ...next, customThemes: sanitizeThemeList(next.customThemes) } : next;
+      let checked = next.customThemes !== undefined ? { ...next, customThemes: sanitizeThemeList(next.customThemes) } : next;
+      if (checked.timerPresets !== undefined) checked = { ...checked, timerPresets: sanitizeTimerPresets(checked.timerPresets) };
       set({
         workspace: checked,
         themePreview: null,

@@ -1,4 +1,4 @@
-// Toolbar → Tools (T): class lists, groups, seating plan, Select (random picker) and timer.
+// Toolbar → Tools (T): Classes (class lists), Seating, Groups, Random (names, dice, range, coin) and Timer.
 // Names are saved with the timetable (so they sync); absent ticks and who has been picked stay
 // on this device only and are keyed by date or class.
 
@@ -8,19 +8,22 @@ import type { AcademicYearBinder } from '../types/planner';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { parseNames, type GroupMode, type SelectSpeed } from '../engine/classroomTools';
 import { SelectTab, type SelectMode } from './SelectTab';
+import { DEFAULT_RANDOM, RandomTab, type RandomMode, type RandomSettings } from './RandomTab';
 import { GroupsSeatingTab, type BigPlan } from './GroupsSeatingTab';
 import { todayISO } from '../engine/dateUtils';
 import { TimerTab } from './TimerTool';
 import { useModal } from '../hooks/useModal';
 import { useTimerStore } from '../store/timerStore';
 
+// 'picker' is the Random tab (it was called Select before v1.21.0; the id is kept so a saved
+// choice still opens it).
 type Tab = 'lists' | 'groups' | 'seating' | 'picker' | 'timer';
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'lists', label: 'Class lists' },
+  { id: 'lists', label: 'Classes' },
+  { id: 'seating', label: 'Seating' },
   { id: 'groups', label: 'Groups' },
-  { id: 'seating', label: 'Seating plan' },
-  { id: 'picker', label: 'Select' },
+  { id: 'picker', label: 'Random' },
   { id: 'timer', label: 'Timer' },
 ];
 
@@ -55,6 +58,8 @@ interface Prefs {
   selectMode: SelectMode;
   sound: boolean;
   selectSpeed: SelectSpeed;
+  randomMode: RandomMode;
+  random: RandomSettings;
 }
 
 export const ClassroomToolsModal: React.FC<{
@@ -79,7 +84,9 @@ export const ClassroomToolsModal: React.FC<{
     selectMode: 'wheel',
     sound: true,
     selectSpeed: 'medium',
+    randomMode: 'names',
     ...readJson<Partial<Prefs>>(PREFS_KEY, {}),
+    random: { ...DEFAULT_RANDOM, ...readJson<Partial<Prefs>>(PREFS_KEY, {}).random },
   }));
   const update = (patch: Partial<Prefs>) =>
     setPrefs((p) => {
@@ -193,14 +200,14 @@ export const ClassroomToolsModal: React.FC<{
     <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-slate-500">
       No students in {course?.code ?? 'this class'} yet.{' '}
       <button type="button" className="font-semibold text-blue-700 underline cursor-pointer" onClick={() => update({ tab: 'lists' })}>
-        Add names in Class lists
+        Add names in Classes
       </button>
       .
     </div>
   );
   const absentList = (
     <div className="flex flex-col min-h-0">
-      <div className="rounded-lg border border-slate-200 overflow-y-auto max-h-[46vh]">
+      <div className="rounded-lg border border-slate-200 overflow-y-auto max-h-[24vh] sm:max-h-[46vh]">
         {names.map((n) => {
           const out = absent.includes(n);
           return (
@@ -243,7 +250,7 @@ export const ClassroomToolsModal: React.FC<{
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="flex items-end gap-1 px-5 pt-2 border-b border-slate-200" role="tablist">
+        <div className="flex items-end gap-1 px-5 pt-2 border-b border-slate-200 overflow-x-auto" role="tablist">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -251,19 +258,59 @@ export const ClassroomToolsModal: React.FC<{
               role="tab"
               aria-selected={prefs.tab === t.id}
               onClick={() => update({ tab: t.id })}
-              className={`px-3 py-2 text-[13px] font-semibold border-b-[3px] -mb-px cursor-pointer ${
+              className={`px-3 py-2 text-[13px] font-semibold whitespace-nowrap border-b-[3px] -mb-px cursor-pointer ${
                 prefs.tab === t.id ? 'text-blue-900 border-blue-900' : 'text-slate-500 border-transparent hover:text-slate-800'
               }`}
             >
               {t.label}
             </button>
           ))}
-          <span className="ml-auto pb-2 text-[11px] text-slate-500">more tools later</span>
         </div>
 
         <div className="p-5 overflow-y-auto flex-1 min-h-0">
           {prefs.tab === 'timer' ? (
             <TimerTab />
+          ) : prefs.tab === 'picker' ? (
+            <RandomTab
+              mode={prefs.randomMode}
+              onMode={(m) => update({ randomMode: m })}
+              sound={prefs.sound}
+              onSound={(v) => update({ sound: v })}
+              full={selectFull}
+              onFull={setSelectFull}
+              settings={prefs.random}
+              onSettings={(patch) => update({ random: { ...prefs.random, ...patch } })}
+              classSize={classes.length ? names.length : 0}
+              names={
+                classes.length === 0 ? (
+                  <div className="text-slate-500">This timetable has no classes yet.</div>
+                ) : (
+                  <SelectTab
+                    key={`${binder.id}-${courseId}`}
+                    classSelect={classSelect}
+                    absentList={absentList}
+                    emptyList={emptyList}
+                    names={names}
+                    present={present}
+                    picked={picked}
+                    removePicked={prefs.removePicked}
+                    onRemovePicked={(v) => update({ removePicked: v })}
+                    mode={prefs.selectMode}
+                    onMode={(m) => update({ selectMode: m })}
+                    sound={prefs.sound}
+                    onSound={(v) => update({ sound: v })}
+                    speed={prefs.selectSpeed}
+                    onSpeed={(s) => update({ selectSpeed: s })}
+                    full={selectFull}
+                    onFull={setSelectFull}
+                    onPicked={onPicked}
+                    onReset={resetPicked}
+                    title={`${course?.code ?? ''} · Random`}
+                    hideSound
+                  />
+                )
+              }
+            />
           ) : classes.length === 0 ? (
             <div className="text-slate-500">This timetable has no classes yet.</div>
           ) : prefs.tab === 'lists' ? (
@@ -314,30 +361,7 @@ export const ClassroomToolsModal: React.FC<{
               onSettings={(mode, n) => update(prefs.tab === 'groups' ? { mode, n } : { seatMode: mode, seatN: n })}
               onShowBig={setBig}
             />
-          ) : (
-            <SelectTab
-              key={`${binder.id}-${courseId}`}
-              classSelect={classSelect}
-              absentList={absentList}
-              emptyList={emptyList}
-              names={names}
-              present={present}
-              picked={picked}
-              removePicked={prefs.removePicked}
-              onRemovePicked={(v) => update({ removePicked: v })}
-              mode={prefs.selectMode}
-              onMode={(m) => update({ selectMode: m })}
-              sound={prefs.sound}
-              onSound={(v) => update({ sound: v })}
-              speed={prefs.selectSpeed}
-              onSpeed={(s) => update({ selectSpeed: s })}
-              full={selectFull}
-              onFull={setSelectFull}
-              onPicked={onPicked}
-              onReset={resetPicked}
-              title={`${course?.code ?? ''} · Select`}
-            />
-          )}
+          ) : null}
         </div>
       </div>
 

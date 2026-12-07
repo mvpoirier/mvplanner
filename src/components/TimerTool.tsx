@@ -3,7 +3,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { Maximize2, Pause, Play, Plus, RotateCcw, SkipForward, Timer, Trash2, X } from 'lucide-react';
-import { elapsedOf, quickTimer, useTimerStore } from '../store/timerStore';
+import { elapsedOf, quickTimer, takeLocalPresets, useTimerStore } from '../store/timerStore';
+import { usePlannerStore } from '../store/usePlannerStore';
 import { eventsBetween, formatClock, nextEvent, timerAt, totalMs, type TimerConfig, type TimerEvent } from '../engine/testTimer';
 import { playAlarm, playChime, playStageChime, unlockAudio } from '../services/sounds';
 import { peekDesktopApp } from '../platform/desktop';
@@ -132,9 +133,25 @@ const Clock: React.FC<{ large?: boolean }> = ({ large }) => {
   );
 };
 
+const NO_PRESETS: TimerConfig[] = [];
+
 /** The Timer tab inside Tools. */
 export const TimerTab: React.FC = () => {
-  const { config, presets, run, setConfig, savePreset, deletePreset, start } = useTimerStore();
+  const { config, run, setConfig, start } = useTimerStore();
+  const presets = usePlannerStore((s) => s.workspace.timerPresets) ?? NO_PRESETS;
+  const saveTimerPreset = usePlannerStore((s) => s.saveTimerPreset);
+  const deletePreset = usePlannerStore((s) => s.deleteTimerPreset);
+  const addTimerPresets = usePlannerStore((s) => s.addTimerPresets);
+  // Timers saved on this device before they synced join the shared list.
+  useEffect(() => {
+    const local = takeLocalPresets();
+    if (local.length) addTimerPresets(local);
+  }, [addTimerPresets]);
+  const savePreset = (name: string) => {
+    const saved = { ...config, name };
+    setConfig(saved);
+    saveTimerPreset(saved);
+  };
   const [saveName, setSaveName] = useState<string | null>(null);
   const cfg = config;
   const edit = (patch: Partial<TimerConfig>) => setConfig({ ...cfg, ...patch });
@@ -257,7 +274,7 @@ export const TimerTab: React.FC = () => {
             </button>
           </div>
           <div className="text-[11px] text-slate-500 text-center">
-            A new stage plays three rising notes, a warning two notes. The timer keeps running when you close Tools. Saved timers stay on this device.
+            A new stage plays three rising notes, a warning two notes. The timer keeps running when you close Tools. Saved timers sync with your timetables (sync file and backups).
           </div>
         </>
       )}
