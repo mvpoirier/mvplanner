@@ -15,7 +15,8 @@ import {
   type ResolvedDay,
   type ResolvedWeek,
 } from '../../engine/cycleEngine';
-import { richLineHtml } from '../../engine/richText';
+import { plainText, richLineHtml } from '../../engine/richText';
+import { eventLabel } from '../../engine/events';
 import { labelColWidths } from '../../engine/columnWidths';
 import { printHtmlDocument, type PrintOutcome } from './printHtml';
 import { escHtml, safeColor } from '../../engine/html';
@@ -114,9 +115,23 @@ function renderPrintTable(
           .map((di) => {
             const d = week.days[di];
             const slot = resolveSlot(binder, d, period);
-            if (!slot.course) return `<td class="div-cell"></td>`;
-            if (theme) return `<td class="div-cell"${clsAttrs(safeColor(slot.course.color, '#e2e4e8'), theme, 'font-weight:800')}>${esc(slot.course.code)}</td>`;
-            return `<td class="div-cell" style="background:${safeColor(slot.course.color, '#e2e4e8')};color:${safeColor(slot.course.textColor, '#1e2022')};font-weight:800">${esc(slot.course.code)}</td>`;
+            const evs = [...(slot.replacedBy ? [slot.replacedBy] : []), ...slot.events];
+            const band = evs[0];
+            const plan = blankMode ? undefined : binder.cellPlans[cellKey(d.iso, period.id)];
+            const note = plainText(plan?.text ?? '').trim().split('\n')[0] ?? '';
+            const parts = [
+              band ? `<b>${esc(eventLabel(band))}${band.place ? ` · ${esc(band.place)}` : ''}</b>` : '',
+              slot.course ? `<b>${esc(slot.course.code)}</b>` : '',
+              note ? `<span class="pt-bnote">${esc(note)}</span>` : '',
+            ].filter(Boolean);
+            const content = parts.join(' · ');
+            if (band) {
+              const c = safeColor(band.color, '#7c3aed');
+              return `<td class="div-cell pt-bev" style="background:color-mix(in srgb, ${c} 28%, #fff);color:color-mix(in srgb, ${c} 70%, #000);box-shadow:inset 0 0 0 1px ${c}">${content}</td>`;
+            }
+            if (!slot.course) return `<td class="div-cell"${note ? ' style="text-align:left"' : ''}>${content}</td>`;
+            if (theme) return `<td class="div-cell"${clsAttrs(safeColor(slot.course.color, '#e2e4e8'), theme, 'font-weight:800')}>${content}</td>`;
+            return `<td class="div-cell" style="background:${safeColor(slot.course.color, '#e2e4e8')};color:${safeColor(slot.course.textColor, '#1e2022')};font-weight:800">${content}</td>`;
           })
           .join('');
         return `<tr class="pt-brow tt-divider-row" style="height:${h}mm"><td colspan="2" class="div-cell pt-bcell">${breakLabelHtml(period, times, look, clock)}</td>${cells}</tr>`;
@@ -142,6 +157,15 @@ function renderPrintTable(
             inner = `<div class="slot-center">${esc(slot.exceptionLabel ?? '')}</div>`;
           } else if (slot.exceptionKind === 'full') {
             inner = '';
+          } else if (slot.replacedBy && slot.exceptionKind === 'blocked') {
+            const c = safeColor(slot.replacedBy.color, '#7c3aed');
+            const ev = slot.replacedBy;
+            inner = `<div class="slot-center pt-evrep" style="color:color-mix(in srgb, ${c} 72%, #000)">
+              <div style="font-weight:800;font-size:9pt">${esc(eventLabel(ev))}</div>
+              <div style="font-size:7.5pt;font-weight:600">${slot.course ? `Lesson cancelled · <s>${esc(slot.course.code)}</s>` : ''}${ev.place ? `${slot.course ? ' · ' : ''}${esc(ev.place)}` : ''}</div>
+            </div>`;
+            const bg = `background:repeating-linear-gradient(135deg,color-mix(in srgb, ${c} 20%, #fff) 0 5px,color-mix(in srgb, ${c} 10%, #fff) 5px 10px);box-shadow:inset 0 0 0 1px ${c};`;
+            return `<td class="slot-td" style="${bg}">${inner}</td>`;
           } else if (slot.exceptionKind === 'cohort' || slot.exceptionKind === 'blocked') {
             inner = `<div class="slot-inner">
               ${slot.course ? `<div class="course-tag" style="opacity:0.55;text-decoration:line-through">${esc(slot.course.code)}</div>` : ''}
@@ -166,13 +190,19 @@ function renderPrintTable(
               })
               .join('');
 
+            const chips = slot.events
+              .map((ev) => {
+                const c = safeColor(ev.color, '#7c3aed');
+                return `<div class="pt-evchip" style="background:color-mix(in srgb, ${c} 18%, #fff);color:color-mix(in srgb, ${c} 72%, #000);box-shadow:inset 2pt 0 0 ${c}">${esc(eventLabel(ev))}${ev.place ? ` · ${esc(ev.place)}` : ''}</div>`;
+              })
+              .join('');
             const headerHtml = slot.course
               ? `<div class="course-tag" style="${style.text ? `color:${style.text}` : ''}"><span>${esc(slot.course.code)}</span><span>${plan?.seq ? `<span class="seq">${esc(plan.seq)}</span>` : ''}${plan?.pinNote ? ' →' : ''}</span></div>`
-              : slot.banners.length > 0
-                ? `<div style="font-size:8pt;font-weight:800;margin-bottom:2px">${esc(slot.banners.join(' · '))}</div>`
+              : slot.notices.length > 0
+                ? `<div style="font-size:8pt;font-weight:800;margin-bottom:2px">${esc(slot.notices.join(' · '))}</div>`
                 : '';
 
-            inner = `<div class="slot-inner">${headerHtml}<div>${notesHtml}</div></div>`;
+            inner = `<div class="slot-inner">${chips}${headerHtml}<div>${notesHtml}</div></div>`;
           }
 
           if (style.cls && theme) return `<td class="slot-td"${clsAttrs(style.cls, theme)}>${inner}</td>`;
@@ -294,6 +324,9 @@ export function buildPrintSpreadHTML(
   .time-sub { background: #f4f5f6; font-size: 7pt; text-align: right; padding: 2px 3px; display: flex; flex-direction: column; justify-content: space-between; height: 100%; color: #334155; }
   .div-cell { background: #c8ccd1; font-size: 7.5pt; font-weight: 700; text-align: center; vertical-align: middle !important; white-space: nowrap; }
   .slot-inner { padding: 3px 4px; height: 100%; display: flex; flex-direction: column; }
+  .pt-evchip { font-size: 7pt; font-weight: 700; border-radius: 2pt; padding: 0.5pt 3pt 0.5pt 4pt; margin-bottom: 1.5pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .div-cell .pt-bnote { font-weight: 600; color: #1d4ed8; }
+  .div-cell { overflow: hidden; text-overflow: ellipsis; }
   .slot-center { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 8pt; padding: 2px; }
   .course-tag { font-weight: 800; font-size: 8.5pt; display: flex; justify-content: space-between; margin-bottom: 2px; }
   .seq { font-family: monospace; font-size: 7pt; padding: 0 3px; border-radius: 3px; background: rgba(255,255,255,0.75); border: 1px solid rgba(0,0,0,0.2); }

@@ -2,7 +2,7 @@
 // only the week it opens on is filled in, with lesson notes that explain how MVPlanner works.
 // Every other week is blank on purpose, so nobody starts planning for real in the demo.
 
-import { cellKey, type AcademicYearBinder, type ClassSeating, type CourseDefinition, type PlannerWorkspace, type SavedPlan } from '../types/planner';
+import { cellKey, type AcademicYearBinder, type ClassSeating, type CourseDefinition, type PlannerEvent, type PlannerWorkspace, type SavedPlan } from '../types/planner';
 import { NIST_PERIODS } from './nist2026_2027';
 import { currentSchoolYearStart, defaultYearDates } from './schoolYears';
 import { locateToday, resolveSchedule } from '../engine/cycleEngine';
@@ -38,7 +38,8 @@ const DEMO_GRID: Record<string, Record<string, string>> = {
 const DEMO_NOTES: [number, string, string, Partial<{ ink: 'pencil' | 'blue' | 'red'; star: boolean; circled: boolean }>?][] = [
   [0, 'P1', 'Double-click any lesson to write your plan.'],
   [0, 'P2', 'Notes stay with the date, even when the cycle shifts.'],
-  [0, 'P4', 'Right-click a lesson → no reminder for it.'],
+  [0, 'P4', 'Right-click a lesson: add an event there, or turn off its reminder.'],
+  [0, 'BREAK1', 'Double-click a break to jot a quick note'],
   [1, 'P1', 'Press **⌘K** to search every note in the year.'],
   [1, 'P3', '← → flip the weeks. **D** jumps back to today.'],
   [2, 'P2', 'Lost a lesson? **Bump** moves your notes along.', { ink: 'blue' }],
@@ -162,6 +163,17 @@ export function createDemoBinder(today: string = todayISO()): AcademicYearBinder
     if (!day) continue;
     binder.cellPlans[cellKey(day.iso, periodId)] = { text, ink: 'pencil', ...extra };
   }
+  // Events (v1.23.0): one that sits on top of a lesson, one that replaces a lesson, one on a break
+  const ev = (dayIdx: number, id: string, rest: Partial<PlannerEvent>): PlannerEvent | null => {
+    const day = week.days[dayIdx];
+    if (!day) return null;
+    return { id, title: '', color: '#7c3aed', repeat: 'once', start: day.iso, end: day.iso, rows: [], mode: 'keep', createdAt: binder.createdAt ?? '', ...rest };
+  };
+  binder.events = [
+    ev(1, 'demo-ev-drill', { title: 'Fire drill', icon: '🔥', color: '#dc2626', at: '10:40' }),
+    ev(3, 'demo-ev-parents', { title: 'Parents’ meeting', icon: '👪', color: '#f59e0b', rows: ['BREAK1'], place: 'Library' }),
+    ev(4, 'demo-ev-assembly', { title: 'Assembly', icon: '🎤', color: '#7c3aed', rows: ['P2'], mode: 'replace', place: 'Hall' }),
+  ].filter((e): e is PlannerEvent => !!e);
   binder.weeklyNotes[week.mondayIso] = [
     { id: 'demo-n1', text: 'Welcome! This is a demo — only this week is filled in.', ink: 'pencil' },
     { id: 'demo-n2', text: 'Start your own: ☰ → New Year Setup Wizard', ink: 'blue' },

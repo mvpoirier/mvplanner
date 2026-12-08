@@ -1,6 +1,7 @@
 // Phone view → More: search, then the same tools the binder has on a computer, so the
 // website, the Mac app and the phone can all do the same things.
 
+import { openEventsList } from '../EventEditor';
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { AcademicYearBinder } from '../../types/planner';
@@ -58,6 +59,7 @@ export const PhoneMore: React.FC<PhoneMoreProps> = (p) => (
     <div className="ph-section">PLANNING</div>
     <div className="ph-more-group">
       <Row icon="📚" title="Class View" sub="Every lesson for one class" onClick={p.onClassView} />
+      <Row icon="📅" title="Events" sub="One-off and repeating events" onClick={openEventsList} />
       <Row icon="🔔" title="Reminders" sub="A notification before each lesson" onClick={p.onReminders} />
       <Row
         icon="🗓"

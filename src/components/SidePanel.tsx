@@ -1,5 +1,6 @@
 // Option 2: Single Auto-Hide Corner Button (☰) + Clean Slide-Out Overlay Side Panel.
 
+import { openEventsList } from './EventEditor';
 import React from 'react';
 import {
   BookOpen,
@@ -19,8 +20,7 @@ import {
   Wrench,
   X,
   ChevronRight,
-  ShieldCheck,
-} from 'lucide-react';
+  ShieldCheck, CalendarDays } from 'lucide-react';
 import type {
   AcademicYearBinder,
   BinderCoverTheme,
@@ -566,7 +566,19 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-slate-600" />
-              Holidays &amp; Recurring Rules
+              Holidays &amp; Overrides
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                openEventsList();
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
+            >
+              <CalendarDays className="w-3.5 h-3.5 text-slate-600" />
+              Events (one-off and repeating)
             </button>
 
             <button

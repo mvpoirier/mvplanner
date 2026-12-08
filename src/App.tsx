@@ -13,6 +13,9 @@ import { SetupDrawer } from './components/SetupDrawer';
 import { FileSyncDrawer } from './components/FileSyncDrawer';
 import { SearchBox } from './components/SearchBox';
 import { RemindersDrawer } from './components/RemindersDrawer';
+import { EventEditor, EventsList } from './components/EventEditor';
+import { allEvents, draftEvent } from './engine/events';
+import type { PlannerEvent } from './types/planner';
 import { SequencePrompt } from './components/SequencePrompt';
 import { UnitPlannerModal } from './components/UnitPlannerModal';
 import { findSequenceStart } from './engine/richText';
@@ -104,6 +107,8 @@ export default function App() {
   const [fileSyncOpen, setFileSyncOpen] = useState(false);
   const [calendarImportOpen, setCalendarImportOpen] = useState(false);
   const [remindersOpen, setRemindersOpen] = useState(false);
+  const [eventsOpen, setEventsOpen] = useState(false);
+  const [eventEdit, setEventEdit] = useState<{ ev: PlannerEvent; isNew: boolean; onDay?: string } | null>(null);
   const [unitPlanner, setUnitPlanner] = useState<{ courseId: string; startKey: string } | null>(null);
   const [seqMake, setSeqMake] = useState(false);
   const [tool, setTool] = useState<PanelTool | null>(null);
@@ -332,6 +337,28 @@ export default function App() {
     return () => window.removeEventListener('mvp-ask-clear', onAsk);
   }, [askClear]);
 
+  // Events: open the editor (new for a slot, or an existing one) and the 📅 Events list
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const d = (e as CustomEvent<{ id?: string; date?: string; periodId?: string | null; onDay?: string }>).detail;
+      const b = usePlannerStore.getState().workspace.binders[usePlannerStore.getState().workspace.activeBinderId];
+      if (!b) return;
+      if (d.id) {
+        const ev = allEvents(b).find((x) => x.id === d.id);
+        if (ev) setEventEdit({ ev, isNew: false, onDay: d.onDay ?? d.date });
+      } else if (!b.archived && d.date) {
+        setEventEdit({ ev: draftEvent(d.date, d.periodId ?? null), isNew: true });
+      }
+    };
+    const onList = () => setEventsOpen(true);
+    window.addEventListener('mvp-event-open', onOpen);
+    window.addEventListener('mvp-events-list', onList);
+    return () => {
+      window.removeEventListener('mvp-event-open', onOpen);
+      window.removeEventListener('mvp-events-list', onList);
+    };
+  }, []);
+
   // A click anywhere outside "Clear this lesson?" closes it
   useEffect(() => {
     if (!confirmClear) return;
@@ -404,6 +431,7 @@ export default function App() {
       if (k === 'c') return setTool('class');
       if (k === 's' && !activeBinder.archived) return setTool('schedule');
       if (k === 'r') return setRemindersOpen(true);
+      if (k === 'e') return setEventsOpen(true);
       if (k === 'p' && viewMode !== 'phone') return setExportOpen(true);
       if (k === 'd') return goToToday();
       if (e.key === 'ArrowLeft') goToWeek(safeWeekIdx - 1);
@@ -684,6 +712,7 @@ export default function App() {
                 onClassView={() => setTool('class')}
                 onPrint={() => setExportOpen(true)}
                 onReminders={() => setRemindersOpen(true)}
+                onEvents={() => setEventsOpen(true)}
               />
             }
             searchSlot={<SearchBox binder={activeBinder} schedule={schedule} onPick={openSearchHit} />}
@@ -831,6 +860,9 @@ export default function App() {
         courseId={unitPlanner?.courseId ?? null}
         startKey={unitPlanner?.startKey ?? null}
       />
+
+      <EventsList open={eventsOpen} onClose={() => setEventsOpen(false)} binder={activeBinder} schedule={schedule} />
+      <EventEditor binder={activeBinder} initial={eventEdit} onClose={() => setEventEdit(null)} />
 
       <RemindersDrawer
         open={remindersOpen}

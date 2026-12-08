@@ -4,6 +4,7 @@ import type { AcademicYearBinder, PeriodRow } from '../types/planner';
 import { resolveSlot, type ResolvedSchedule } from './cycleEngine';
 import type { ReminderKind } from '../store/reminderPrefs';
 import { plainText } from './richText';
+import { eventLabel } from './events';
 
 export interface AgendaItem {
   periodId: string;
@@ -18,6 +19,10 @@ export interface AgendaItem {
   note: string | null; // first line of the lesson note
   /** Open tasks due in this lesson (Notes panel → Tasks): always get a reminder. */
   tasks?: string[];
+  /** Events on this row (titles), shown in the reminder text. */
+  events?: string[];
+  /** A break note or event with 🔔 on: always gets a reminder. */
+  force?: boolean;
 }
 
 export const toMin = (hhmm: string) => {
@@ -44,9 +49,35 @@ export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule
     const slot = resolveSlot(binder, day, period);
     if (slot.exceptionKind === 'full') return;
 
+    const cellKey = `${iso}__${period.id}`;
+    const plan = binder.cellPlans[cellKey];
+    const noteLine = plainText(plan?.text ?? '').trim().split('\n')[0] || null;
+    // Events at a clock time get their own reminder at that time.
+    const timed = slot.events.filter((e) => e.at);
+    for (const ev of timed) {
+      items.push({
+        periodId: period.id,
+        periodLabel: period.label,
+        cellKey: `${cellKey}__${ev.id}`,
+        kind: 'event',
+        start: ev.at!,
+        end: null,
+        startMin: toMin(ev.at!),
+        endMin: null,
+        title: eventLabel(ev),
+        note: ev.place ? `at ${ev.place}` : null,
+        ...(ev.remind ? { force: true } : {}),
+      });
+    }
+    const rowEvents = slot.events.filter((e) => !e.at);
+
     let kind: ReminderKind;
     let title: string;
-    if (slot.course) {
+    if (slot.exceptionKind === 'blocked' && slot.exceptionLabel) {
+      // The class doesn't happen (an event replaced it, or a partial-day block)
+      title = slot.exceptionLabel;
+      kind = 'event';
+    } else if (slot.course) {
       title = slot.course.code;
       const cat = slot.course.category;
       kind =
@@ -57,9 +88,13 @@ export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule
             : cat === 'meeting' || cat === 'advisory'
               ? 'event'
               : 'class';
-    } else if (slot.banners.length > 0) {
-      title = slot.banners[0];
+    } else if (rowEvents.length > 0 || slot.notices.length > 0) {
+      title = rowEvents.length ? eventLabel(rowEvents[0]) : slot.notices[0];
       kind = period.id === 'ECA' || /\beca\b/i.test(title) ? 'eca' : 'event';
+    } else if (period.kind === 'divider' && noteLine) {
+      // A note typed into a break ("Meet Sam re: coursework")
+      title = noteLine;
+      kind = 'event';
     } else if (period.kind === 'period' && !slot.exceptionKind) {
       title = 'Free';
       kind = 'free';
@@ -67,7 +102,8 @@ export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule
       return;
     }
 
-    const cellKey = `${iso}__${period.id}`;
+    const replaced = slot.replacedBy;
+    const others = rowEvents.map(eventLabel).filter((t) => t !== title);
     items.push({
       periodId: period.id,
       periodLabel: period.label,
@@ -78,7 +114,9 @@ export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule
       startMin: toMin(start),
       endMin: end ? toMin(end) : null,
       title,
-      note: plainText(binder.cellPlans[cellKey]?.text ?? '').trim().split('\n')[0] || null,
+      note: title === noteLine ? null : noteLine,
+      ...(others.length ? { events: others } : {}),
+      ...(plan?.remind || replaced?.remind || rowEvents.some((e) => e.remind) ? { force: true } : {}),
     });
     const due = (binder.tasks ?? []).filter((t) => !t.doneAt && t.dueKey === cellKey).map((t) => t.text);
     if (due.length) items[items.length - 1].tasks = due;
@@ -108,7 +146,7 @@ export function dueReminders(
   return items.filter((i) => {
     if (alreadySent.has(i.cellKey)) return false;
     // A lesson with a task due in it always gets its reminder.
-    if (!i.tasks?.length && (!opts.kinds[i.kind] || opts.skips.includes(i.cellKey))) return false;
+    if (!i.tasks?.length && !i.force && (!opts.kinds[i.kind] || opts.skips.includes(i.cellKey))) return false;
     const due = i.startMin - opts.leadMin;
     // From the reminder time until the item starts ("at start": its first minute)
     return nowMin >= due && nowMin < Math.max(i.startMin, due + 1);
@@ -121,5 +159,6 @@ export function reminderText(i: AgendaItem, nowMin: number, includeNote: boolean
   const what = i.kind === 'free' ? `${i.periodLabel} free period` : `${i.periodLabel} ${i.title}`;
   const note = includeNote && i.note ? ` — ${i.note}` : '';
   const tasks = i.tasks?.length ? ` · Task${i.tasks.length > 1 ? 's' : ''}: ${i.tasks.join('; ')}` : '';
-  return `${when} · ${what} at ${i.start}${tasks}${note}`.slice(0, 300);
+  const events = i.events?.length ? ` · ${i.events.join('; ')}` : '';
+  return `${when} · ${what} at ${i.start}${events}${tasks}${note}`.slice(0, 300);
 }

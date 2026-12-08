@@ -17,7 +17,8 @@ import {
   shortDate,
 } from './dateUtils';
 import { classifyDate, exceptionsOn, type DateClassification } from './exceptionResolver';
-import { recurringTextsFor } from './recurringEngine';
+import { eventLabel, eventsInSlot } from './events';
+import type { PlannerEvent } from '../types/planner';
 
 export interface ResolvedDay {
   iso: string;
@@ -64,7 +65,13 @@ export interface SlotResolution {
   course: CourseDefinition | null;
   exceptionKind: 'full' | 'blocked' | 'cohort' | null;
   exceptionLabel: string | null;
-  banners: string[]; // event banners + recurring rules for this slot
+  banners: string[]; // every banner text for this slot: events (as labels) + notices
+  /** Keep-the-lesson events on this slot (drawn as chips). */
+  events: PlannerEvent[];
+  /** A Replace event: the class doesn't happen (exceptionKind is 'blocked'). */
+  replacedBy: PlannerEvent | null;
+  /** Other banner text (skipped letter, alternate bell). */
+  notices: string[];
 }
 
 /** Schedule changes sorted by start date (oldest first). */
@@ -268,17 +275,17 @@ export function resolveSlot(
   day: ResolvedDay,
   period: PeriodRow,
 ): SlotResolution {
-  const banners: string[] = [];
-
-  // Event banners targeting this period
+  const notices: string[] = [];
+  // Skipped-letter and alternate-bell banners targeting this period
   for (const ev of day.classification.events) {
-    if (ev.periodIds.includes(period.id)) {
-      banners.push(ev.title);
-    }
+    if (ev.periodIds.includes(period.id)) notices.push(ev.title);
   }
-  // Recurring weekday rules targeting this period
-  const rec = recurringTextsFor(binder, day.iso, period.id, day.isInstructional);
-  banners.push(...rec);
+  // Events (one-off and repeating, incl. old event banners and weekday rules)
+  const here = eventsInSlot(binder, day, period.id);
+  const replacedBy = here.find((e) => e.mode === 'replace') ?? null;
+  const events = here.filter((e) => e !== replacedBy);
+  const banners = [...(replacedBy ? [eventLabel(replacedBy)] : []), ...events.map(eventLabel), ...notices];
+  const extra = { events, replacedBy, notices };
 
   // Full day pause / holiday / pre-cycle non-instructional day
   if (day.classification.pause) {
@@ -288,6 +295,9 @@ export function resolveSlot(
       exceptionKind: 'full',
       exceptionLabel: day.classification.pause.title,
       banners,
+      ...extra,
+      events: here,
+      replacedBy: null,
     };
   }
 
@@ -298,6 +308,9 @@ export function resolveSlot(
       exceptionKind: null,
       exceptionLabel: null,
       banners,
+      ...extra,
+      events: here,
+      replacedBy: null,
     };
   }
 
@@ -313,6 +326,19 @@ export function resolveSlot(
       exceptionKind: 'blocked',
       exceptionLabel: day.classification.blocked[period.id],
       banners,
+      ...extra,
+    };
+  }
+
+  // An event that replaces the lesson (assembly, trip…): the class doesn't happen
+  if (replacedBy) {
+    return {
+      courseId,
+      course,
+      exceptionKind: 'blocked',
+      exceptionLabel: eventLabel(replacedBy),
+      banners,
+      ...extra,
     };
   }
 
@@ -326,6 +352,7 @@ export function resolveSlot(
           exceptionKind: 'cohort',
           exceptionLabel: coh.label,
           banners,
+          ...extra,
         };
       }
     }
@@ -337,6 +364,7 @@ export function resolveSlot(
     exceptionKind: null,
     exceptionLabel: null,
     banners,
+    ...extra,
   };
 }
 

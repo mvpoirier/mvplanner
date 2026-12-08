@@ -116,6 +116,9 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
                     <span className="course-tag">{label}</span>
                     {plan?.text.trim() && <i className="ph-wdot" title="Has a note" />}
                     {hasTask && <i className="ph-wtask" title="Task due" />}
+                    {(slot.replacedBy ?? slot.events[0]) && (
+                      <i className="ph-wev" style={{ background: (slot.replacedBy ?? slot.events[0]).color }} title={slot.banners.join(' · ')} />
+                    )}
                     {now && <i className="ph-wnow" style={{ top: `${Math.round(now.progress * 100)}%` }} />}
                   </button>
                 );
