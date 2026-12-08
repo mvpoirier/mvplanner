@@ -160,9 +160,10 @@ export function buildIdCardHTML(
     (sideW - (L.border === 'none' ? 0.8 : 1.6)) / (chars * 0.72), // shrink long labels to fit the corner
   );
   const labelBg = L.bg ? safeColor(L.bg, '') : '';
-  const behind = labelBg || (dark ? '#000000' : '#ffffff');
+  const behind = labelBg || (/^#[0-9a-f]{3,6}$/i.test(headBg) ? headBg : dark ? '#000000' : '#ffffff');
   let labelFg = safeColor(L.color, headFg);
-  if (Math.abs(luminance(labelFg) - luminance(behind)) < 0.15) labelFg = textOn(behind); // keep it readable
+  const ratio = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+  if (ratio(labelFg, behind) < 4.5) labelFg = textOn(behind); // keep it readable
   const labelBorder = L.border === 'none' ? 'none' : `${L.border === 'thick' ? 0.5 : 0.25}mm solid ${safeColor(L.borderColor, '#1d3f7a')}`;
   const labelCell = `<div class="c lab" style="justify-content:${L.align === 'left' ? 'flex-start' : L.align === 'right' ? 'flex-end' : 'center'}">${
     opts.showLabel && L.text.trim()
@@ -221,19 +222,20 @@ export function buildIdCardHTML(
 ${head}${body}</div>`;
 }
 
-/** A4 sheet of cards with cut lines, which prints itself. */
+/** A4 or US Letter sheet of cards with cut lines, which prints itself. */
 export function buildIdCardSheetHTML(
   binder: AcademicYearBinder,
   opts: IdCardOptions,
   theme: ThemeDef | null = null,
   fontCss = '',
+  paperSize: 'A4' | 'LETTER' = 'A4',
 ): string {
   const copies = Math.max(1, Math.min(10, Math.floor(opts.copies || 1)));
   const card = buildIdCardHTML(binder, opts, todayISO(), theme);
   const cards = Array.from({ length: copies }, () => `<div class="cut">${card}</div>`).join('');
   return `<!doctype html><html><head><meta charset="utf-8"/><title>${esc(binder.title)} — ID card</title>
 <style>
-  @page { size: A4 portrait; margin: 12mm; }
+  @page { size: ${paperSize === 'LETTER' ? 'letter' : 'A4'} portrait; margin: 12mm; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   .meta { font-size: 9pt; color: #64748b; margin-bottom: 6mm; }
   .sheet { display: flex; flex-wrap: wrap; gap: 8mm; }

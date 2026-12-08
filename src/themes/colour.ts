@@ -109,3 +109,17 @@ export function brighten(hex: string): string {
   if (s < 0.04) return fromHsl(h, s, Math.max(l, 0.75));
   return fromHsl(h, Math.min(1, Math.max(s, 0.7)), Math.max(l, 0.68));
 }
+
+/**
+ * Text colour that reads on bg: the theme's own colour when it already has enough contrast
+ * (WCAG 4.5:1 by default), otherwise nudged towards black or white until it does.
+ */
+export function readable(fg: string, bg: string, min = 4.5): string {
+  if (!isHex(fg) || !isHex(bg) || contrast(fg, bg) >= min) return fg;
+  const target = readableOn(bg);
+  for (let t = 0.1; t < 1; t += 0.1) {
+    const c = mix(fg, target, t);
+    if (contrast(c, bg) >= min) return c;
+  }
+  return target;
+}

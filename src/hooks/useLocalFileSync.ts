@@ -23,6 +23,7 @@ import {
   readSyncFile,
   reconcileDecision,
   rememberSyncBase,
+  fileUnchangedSince,
   rememberHandle,
   SyncFileLockedError,
   writeSyncFile,
@@ -152,6 +153,12 @@ export function useLocalFileSync(): FileSyncControls {
   const activeRef = useRef(false); // linked + permission granted + not in conflict
   const unlockWarnedRef = useRef(false);
   const macSeenRef = useRef<string | null>(null);
+  /** The save stamp (workspace.updatedAt) of the copy this device and the file last both held. */
+  const syncedStampRef = useRef<string | null>(null);
+  const noteSynced = (stamp: string | undefined) => {
+    syncedStampRef.current = stamp ?? '';
+    void rememberSyncBase(stamp);
+  };
   const wrongWarnedRef = useRef(false); // the "never saved by the Mac app" toast was shown for this file
   const statusRef = useRef<FileSyncStatus>(state.status);
   statusRef.current = state.status;
@@ -199,7 +206,7 @@ export function useLocalFileSync(): FileSyncControls {
   const applyFileWorkspace = useCallback((ws: PlannerWorkspace) => {
     usePlannerStore.getState().replaceWorkspace(ws);
     syncedRevRef.current = usePlannerStore.getState().dirtyRevision;
-    void rememberSyncBase(ws.updatedAt);
+    noteSynced(ws.updatedAt);
   }, []);
 
   /** Before an explicit open or link replaces this device's timetables: keep them in Saved versions. */
@@ -236,7 +243,7 @@ export function useLocalFileSync(): FileSyncControls {
     knownModifiedRef.current = res.lastModified;
     linksRef.current = res.linkedApps;
     syncedRevRef.current = rev;
-    void rememberSyncBase(workspace.updatedAt);
+    noteSynced(workspace.updatedAt);
     activeRef.current = true;
     patch({
       status: 'idle',
@@ -278,8 +285,12 @@ export function useLocalFileSync(): FileSyncControls {
       if (knownModifiedRef.current !== null && current !== knownModifiedRef.current) {
         const snap = await readSyncFile(handle, passphrase());
         noteSnap(snap);
-        enterConflict(snap.workspace, snap.lastModified);
-        return;
+        if (!fileUnchangedSince(snap.workspace, syncedStampRef.current)) {
+          enterConflict(snap.workspace, snap.lastModified);
+          return;
+        }
+        // Only the file's time moved (e.g. Google Drive after an upload): nobody else saved, so save.
+        knownModifiedRef.current = snap.lastModified;
       }
       await writeNow();
     } catch (err) {
@@ -323,7 +334,7 @@ export function useLocalFileSync(): FileSyncControls {
         await writeNow();
       } else {
         syncedRevRef.current = usePlannerStore.getState().dirtyRevision;
-        void rememberSyncBase(local.updatedAt);
+        noteSynced(local.updatedAt);
         patch({ status: 'idle', error: null });
         await signIfNeeded();
       }
@@ -403,6 +414,11 @@ export function useLocalFileSync(): FileSyncControls {
         if (current === knownModifiedRef.current) return;
         const snap = await readSyncFile(handle, passphrase());
         noteSnap(snap);
+        if (fileUnchangedSince(snap.workspace, syncedStampRef.current)) {
+          // Same copy as last time, only its time moved: nothing to load, and any edits here just save.
+          knownModifiedRef.current = snap.lastModified;
+          return;
+        }
         if (hasUnsavedChanges()) {
           enterConflict(snap.workspace, snap.lastModified);
         } else {

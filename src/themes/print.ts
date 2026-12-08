@@ -53,10 +53,11 @@ export const PRINT_THEME_CSS = `
   [data-themed] .ink-blue { color: var(--th-ink-blue); }
   [data-themed] .ink-red { color: var(--th-ink-red); }
   [data-themed] .callout { border-left-color: var(--th-ink-red); }
-  [data-themed][data-th-fonts*="h"] .meta-week, [data-themed][data-th-fonts*="h"] .card-title { font-family: var(--th-font-head); }
-  [data-themed][data-th-fonts*="l"] .hdr-top, [data-themed][data-th-fonts*="l"] .hdr-date, [data-themed][data-th-fonts*="l"] .hdr-day,
-  [data-themed][data-th-fonts*="l"] .time-col, [data-themed][data-th-fonts*="l"] .time-sub, [data-themed][data-th-fonts*="l"] .div-cell,
-  [data-themed][data-th-fonts*="l"] .course-tag, [data-themed][data-th-fonts*="l"] .notes-hdr { font-family: var(--th-font-label); }
+  [data-themed][data-th-fonts*="l"] .hdr-date, [data-themed][data-th-fonts*="l"] .hdr-day,
+  [data-themed][data-th-fonts*="l"] .time-sub, [data-themed][data-th-fonts*="l"] .div-cell { font-family: var(--th-font-label); }
+  [data-themed][data-th-fonts*="h"] .meta-week, [data-themed][data-th-fonts*="h"] .card-title,
+  [data-themed][data-th-fonts*="h"] .hdr-top, [data-themed][data-th-fonts*="h"] .time-col,
+  [data-themed][data-th-fonts*="h"] .course-tag, [data-themed][data-th-fonts*="h"] .notes-hdr { font-family: var(--th-font-head); }
   [data-themed][data-th-fonts*="n"] .note-line, [data-themed][data-th-fonts*="n"] .callout { font-family: var(--th-font-notes); }
   [data-themed] [data-cls] { background: var(--cls-bg); color: var(--cls-text); }
   [data-themed] [data-cls] .ink-pencil { color: var(--cls-text); }

@@ -108,12 +108,13 @@ export function openPacingPrintView(
   binder: AcademicYearBinder,
   courseId: string,
   rows: PacingRow[],
+  paperSize: 'A4' | 'LETTER' = 'A4',
 ): Promise<PrintOutcome> {
   const course = binder.courses[courseId];
   const esc = escHtml;
   const html = `<!doctype html><html><head><meta charset="utf-8"/><title>${esc(courseId)} Pacing Sheet</title>
 <style>
-  @page { size: A4 portrait; margin: 14mm; }
+  @page { size: ${paperSize === 'LETTER' ? 'letter' : 'A4'} portrait; margin: 14mm; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; font-size: 11px; }
   h1 { font-size: 16px; margin: 0 0 4px 0; }
   .meta { color: #475569; margin-bottom: 12px; font-size: 11px; }

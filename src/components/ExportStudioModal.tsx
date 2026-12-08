@@ -68,6 +68,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
   const theme = findTheme(binder.themeId, workspace.customThemes);
   const themed = !isPlainDefault(theme);
   const look = printLookFor(theme.id, workspace.uiPreferences.printLooks);
+  const previewCardTheme = useMemo(() => (themed ? printTheme(resolveTheme(theme, mondayOf(todayISO())), look) : null), [themed, theme, look]);
   const setPrintLook = usePlannerStore((s) => s.setPrintLook);
   const coverHex = useChosenCoverHex();
   const themeFonts = async (): Promise<string> => {
@@ -122,7 +123,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
     if (format === 'id-card') {
       usePlannerStore.getState().updateActiveBinder((b) => ({ ...b, idCard }));
       const cardTheme = themed ? printTheme(resolveTheme(theme, mondayOf(todayISO())), look) : null;
-      const outcome = await printHtmlDocument(buildIdCardSheetHTML(binder, idCard, cardTheme, await themeFonts()));
+      const outcome = await printHtmlDocument(buildIdCardSheetHTML(binder, idCard, cardTheme, await themeFonts(), paperSize));
       if (outcome === 'failed') {
         showToast('The print dialog could not open. Click the window and try again.');
         return;
@@ -135,7 +136,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
     if (format === 'pacing') {
       const rows = buildCoursePacingRows(binder, pacingId, safeFrom, safeTo);
       if (pacingSubFmt === 'print') {
-        const outcome = await openPacingPrintView(binder, pacingId, rows);
+        const outcome = await openPacingPrintView(binder, pacingId, rows, paperSize);
         if (outcome === 'failed') {
           showToast('The print dialog could not open. Click the window and try again.');
           return;
@@ -358,7 +359,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
           )}
 
           {/* Contextual Sub-options */}
-          {format === 'id-card' && <IdCardPanel binder={binder} opts={idCard} onChange={setIdCard} />}
+          {format === 'id-card' && <IdCardPanel binder={binder} opts={idCard} onChange={setIdCard} theme={previewCardTheme} />}
 
           {format === 'pacing' && (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 flex flex-wrap items-center gap-3">
@@ -461,7 +462,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
               {format === 'id-card' ? (
                 <>
                   <div className="font-bold text-slate-900">
-                    {idCard.copies} card{idCard.copies === 1 ? '' : 's'} at {idCard.widthMm / 10} × {idCard.heightMm / 10} cm on one A4 sheet
+                    {idCard.copies} card{idCard.copies === 1 ? '' : 's'} at {idCard.widthMm / 10} × {idCard.heightMm / 10} cm on one {paperSize === 'LETTER' ? 'US Letter' : 'A4'} sheet
                   </div>
                   <div className="text-slate-500">Print at 100% scale (not “fit to page”) so the card matches your case.</div>
                 </>
