@@ -229,9 +229,16 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                         <>
                           <button
                             type="button"
-                            onClick={() => {
-                              deleteBinder(b.id);
+                            onClick={async () => {
                               setConfirmDeleteId(null);
+                              // A Saved version first, so it can come back even after Undo is gone.
+                              const st = usePlannerStore.getState();
+                              try {
+                                await saveVersion(st.workspace, 'before-delete', st.lockPassphrase);
+                              } catch {
+                                /* Undo still works */
+                              }
+                              deleteBinder(b.id);
                             }}
                             className="px-2 py-1 rounded-md bg-red-700 text-white font-semibold cursor-pointer hover:bg-red-800"
                           >
@@ -326,7 +333,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
               <div>
                 <div className="font-bold text-slate-800">Restore from JSON Backup</div>
                 <div className="text-[11px] text-slate-500">
-                  Opens MVPlanner `.json` backups, with or without a passphrase
+                  Opens MVPlanner .json backups, with or without a passphrase
                 </div>
               </div>
               <input

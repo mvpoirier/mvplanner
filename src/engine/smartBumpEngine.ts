@@ -25,6 +25,8 @@ export interface BumpResult {
   droppedPlan?: CellPlan;
   /** Where the dropped lesson was (the last lesson in the range). */
   droppedKey?: string;
+  /** Each lesson that moved, old key → new key (null = fell off the end), so its tasks follow. */
+  lessonMoves?: Array<[string, string | null]>;
   affectedKeys: string[];
   targetSlots: CourseSlotRef[];
 }
@@ -106,6 +108,7 @@ export function smartBumpForward(
       movedCount: 1,
       affectedKeys: [nextKey, startKey],
       targetSlots: allSlots.slice(startIdx, startIdx + 2),
+      lessonMoves: [[startKey, nextKey]],
     };
   }
 
@@ -133,6 +136,11 @@ export function smartBumpForward(
     droppedKey = allSlots[endIdx].key;
   }
 
+  // Every lesson in the range moves one place along; the last one falls off if it had a plan.
+  const lessonMoves: Array<[string, string | null]> = [];
+  for (let i = startIdx; i < endIdx; i++) lessonMoves.push([allSlots[i].key, allSlots[i + 1].key]);
+  if (droppedKey) lessonMoves.push([droppedKey, null]);
+
   // Shift backwards from endIdx down to startIdx + 1
   for (let i = endIdx; i > startIdx; i--) {
     const prevKey = allSlots[i - 1].key;
@@ -158,5 +166,6 @@ export function smartBumpForward(
     droppedKey,
     affectedKeys,
     targetSlots: allSlots.slice(startIdx, endIdx + 1),
+    lessonMoves,
   };
 }

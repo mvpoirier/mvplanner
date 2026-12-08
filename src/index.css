@@ -1583,6 +1583,11 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 .task-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .task-text { overflow-wrap: anywhere; }
 .task-edit { width: 100%; font: inherit; border: 1px solid #3b82f6; border-radius: 4px; padding: 0 3px; color: #0f172a; background: #fff; }
+.task-editor { display: flex; flex-direction: column; gap: 3px; width: 100%; }
+.task-edit-row { display: flex; gap: 4px; align-items: center; }
+.task-edit-row select, .task-edit-row input { font: 500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 5px; padding: 1px 3px; background: #fff; min-width: 0; }
+.task-edit-row select { flex: 1; }
+.task-edit-clear { border: none; background: none; color: #64748b; font-size: 14px; line-height: 1; cursor: pointer; padding: 0 2px; }
 .task-due { font-size: 9.5px; font-weight: 600; color: var(--th-muted, #64748b); }
 .task-due.late { color: #dc2626; }
 .task-grip {

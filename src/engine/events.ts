@@ -319,7 +319,7 @@ export function moveReplacedLesson(
   date: string,
   periodId: string,
   schedule?: import('./cycleEngine').ResolvedSchedule,
-): { cellPlans: AcademicYearBinder['cellPlans']; toKey: string } | null {
+): { cellPlans: AcademicYearBinder['cellPlans']; toKey: string; lessonMoves: Array<[string, string | null]> } | null {
   const key = `${date}__${periodId}`;
   const plan = binder.cellPlans[key];
   if (!plan || (!plan.text.trim() && !plan.unit)) return null;
@@ -329,11 +329,14 @@ export function moveReplacedLesson(
   const next = slots.find((s) => s.date > date || (s.date === date && order.indexOf(s.periodId) > pi));
   if (!next) return null;
   let plans = { ...binder.cellPlans };
+  let lessonMoves: Array<[string, string | null]> = [];
   const there = plans[next.key];
   if (there && (there.text.trim() || there.unit)) {
-    plans = smartBumpForward(binder, courseId, next.date, next.periodId, 'blank', schedule).nextCellPlans;
+    const bumped = smartBumpForward(binder, courseId, next.date, next.periodId, 'blank', schedule);
+    plans = bumped.nextCellPlans;
+    lessonMoves = bumped.lessonMoves ?? [];
   }
   plans[next.key] = { ...plan };
   delete plans[key];
-  return { cellPlans: plans, toKey: next.key };
+  return { cellPlans: plans, toKey: next.key, lessonMoves: [[key, next.key], ...lessonMoves] };
 }

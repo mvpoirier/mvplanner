@@ -143,3 +143,25 @@ describe('Edit schedule: new cycle from the start of the year', () => {
     expect(first.cycleLetter).toBe('1');
   });
 });
+
+describe('v1.24.2 tasks follow a schedule change (review 14)', () => {
+  it('a task tied to the n-th lesson from the date stays on the n-th lesson', () => {
+    const b = setup();
+    const slots = listValidCourseSlots(b, 'PHY10');
+    const from = slots[20].date;
+    b.tasks = [
+      { id: 't1', text: 'Collect labs', cat: 'PHY10', order: 0, due: slots[25].date, dueKey: slots[25].key, createdAt: '2026-12-02T00:00:00Z' },
+      { id: 't0', text: 'Earlier', cat: 'PHY10', order: 1, due: slots[5].date, dueKey: slots[5].key, createdAt: '2026-12-02T00:00:00Z' },
+    ];
+    const e = edit(b, from);
+    const [letter, pid] = Object.entries(e.cycleGrid).flatMap(([l, row]) => Object.entries(row).filter(([, c]) => c === 'PHY10').map(([p]) => [l, p]))[0];
+    delete e.cycleGrid[letter][pid];
+    const { next } = planScheduleChange(b, e);
+    const after = listValidCourseSlots(next, 'PHY10').filter((s) => s.date >= from);
+    const t1 = next.tasks!.find((t) => t.id === 't1')!;
+    expect(t1.dueKey).toBe(after[5].key);
+    expect(t1.due).toBe(after[5].date);
+    expect(next.tasks!.find((t) => t.id === 't0')!.dueKey).toBe(slots[5].key);
+    expect(b.tasks[0].dueKey).toBe(slots[25].key); // the preview never changes the open timetable
+  });
+});

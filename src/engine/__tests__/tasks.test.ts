@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { AcademicYearBinder } from '../../types/planner';
 import { createDemoBinder } from '../../presets/demoBinder';
 import { resolveSchedule } from '../cycleEngine';
+import { listValidCourseSlots, smartBumpForward } from '../smartBumpEngine';
+import { moveReplacedLesson } from '../events';
 import { agendaFor, dueReminders, reminderText } from '../todayAgenda';
 import { DEFAULT_REMINDER_PREFS } from '../../store/reminderPrefs';
 import {
@@ -14,11 +16,14 @@ import {
   doneTasks,
   isLate,
   lessonFor,
+  lessonTaskKey,
   moveTask,
   notesForWeek,
   openTaskCount,
   pinNote,
+  remapTaskLessons,
   restoreTask,
+  retargetTask,
   taskGroups,
   tasksByLesson,
   unpinNote,
@@ -87,7 +92,7 @@ describe('Tasks', () => {
     expect(next).toHaveLength(2);
     expect(lessonFor(b, 'PHY10', next[0].date, false, sched)).toBe(next[0].key);
     b = addTask(b, { text: 'Collect homework', cat: 'PHY10', due: next[0].date, dueKey: next[0].key });
-    expect(tasksByLesson(b).get(next[0].key)?.map((t) => t.text)).toEqual(['Collect homework']);
+    expect(tasksByLesson(b).get(lessonTaskKey(next[0].key, 'PHY10'))?.map((t) => t.text)).toEqual(['Collect homework']);
 
     const item = agendaFor(b, sched, next[0].date).find((i) => i.cellKey === next[0].key)!;
     expect(item.tasks).toEqual(['Collect homework']);
@@ -113,6 +118,87 @@ describe('Tasks', () => {
     b = moveTask(b, b.tasks![0].id, 'PHY10', 0);
     expect(b.tasks![0].dueKey).toBeUndefined();
     expect(b.tasks![0].due).toBe('2026-12-08');
+  });
+});
+
+describe('v1.24.2 tasks follow their lesson (review 14)', () => {
+  const slotsOf = (b: AcademicYearBinder, id: string) => listValidCourseSlots(b, id);
+
+  it('shows a task only on its own class’s lesson (badge and reminder)', () => {
+    const b0 = fresh();
+    const s = slotsOf(b0, 'PHY10')[3];
+    // A CHEM11 task pointing at a PHY10 lesson (for example after a schedule change elsewhere)
+    const b = addTask(addTask(b0, { text: 'Mine', cat: 'PHY10', due: s.date, dueKey: s.key }), { text: 'Not mine', cat: 'CHEM11', due: s.date, dueKey: s.key });
+    expect(tasksByLesson(b).get(lessonTaskKey(s.key, 'PHY10'))?.map((t) => t.text)).toEqual(['Mine']);
+    const item = agendaFor(b, resolveSchedule(b), s.date).find((i) => i.cellKey === s.key)!;
+    expect(item.tasks).toEqual(['Mine']);
+  });
+
+  it('moves every task one step only, keeps other classes, and unlinks a lesson that left', () => {
+    let b = fresh();
+    b = addTask(b, { text: 'A', cat: 'PHY10', due: '2026-12-08', dueKey: 'k1' });
+    b = addTask(b, { text: 'B', cat: 'PHY10', due: '2026-12-09', dueKey: 'k2' });
+    b = addTask(b, { text: 'Other', cat: 'SCI8', due: '2026-12-08', dueKey: 'k1' });
+    b = remapTaskLessons(b, 'PHY10', [
+      ['k1', '2026-12-09__P1'],
+      ['k2', null],
+    ]);
+    const by = (t: string) => b.tasks!.find((x) => x.text === t)!;
+    expect(by('A').dueKey).toBe('2026-12-09__P1');
+    expect(by('A').due).toBe('2026-12-09');
+    expect(by('B').dueKey).toBeUndefined();
+    expect(by('B').due).toBe('2026-12-09');
+    expect(by('Other').dueKey).toBe('k1');
+  });
+
+  it('a bump moves the task with its lesson (next, up to the next blank, all lessons)', () => {
+    for (const scope of ['next', 'blank', 'term'] as const) {
+      let b = fresh();
+      b.cellPlans = {};
+      const s = slotsOf(b, 'PHY10');
+      for (let i = 2; i < 6; i++) b.cellPlans[s[i].key] = { text: `L${i}`, ink: 'pencil' };
+      b = addTask(b, { text: 'T', cat: 'PHY10', due: s[3].date, dueKey: s[3].key });
+      const r = smartBumpForward(b, 'PHY10', s[3].date, s[3].periodId, scope);
+      const t = remapTaskLessons({ ...b, cellPlans: r.nextCellPlans }, 'PHY10', r.lessonMoves ?? []).tasks![0];
+      expect(t.dueKey).toBe(s[4].key);
+      expect(t.due).toBe(s[4].date);
+    }
+  });
+
+  it('“Move plan to next lesson” takes the task along, and bumps tasks further on too', () => {
+    let b = fresh();
+    b.cellPlans = {};
+    const s = slotsOf(b, 'PHY10');
+    b.cellPlans[s[3].key] = { text: 'Replaced', ink: 'pencil' };
+    b.cellPlans[s[4].key] = { text: 'Next', ink: 'pencil' };
+    b = addTask(b, { text: 'T3', cat: 'PHY10', due: s[3].date, dueKey: s[3].key });
+    b = addTask(b, { text: 'T4', cat: 'PHY10', due: s[4].date, dueKey: s[4].key });
+    const r = moveReplacedLesson(b, 'PHY10', s[3].date, s[3].periodId)!;
+    const after = remapTaskLessons({ ...b, cellPlans: r.cellPlans }, 'PHY10', r.lessonMoves);
+    const key = (t: string) => after.tasks!.find((x) => x.text === t)!.dueKey;
+    expect(key('T3')).toBe(s[4].key);
+    expect(key('T4')).toBe(s[5].key);
+  });
+
+  it('edits a task’s class and due date', () => {
+    let b = addTask(fresh(), { text: 'Kit', cat: 'PHY10' });
+    const id = b.tasks![0].id;
+    const s = slotsOf(b, 'CHEM11')[5];
+    b = retargetTask(b, id, { cat: 'CHEM11', due: s.date });
+    expect(b.tasks![0]).toMatchObject({ cat: 'CHEM11', due: s.date, dueKey: s.key });
+    b = retargetTask(b, id, { cat: 'CHEM11', due: '2026-12-12' }); // a Saturday: no lesson
+    expect(b.tasks![0].due).toBe('2026-12-12');
+    expect(b.tasks![0].dueKey).toBeUndefined();
+    b = retargetTask(b, id, { cat: 'CHEM11', due: '' });
+    expect(b.tasks![0].due).toBeUndefined();
+  });
+
+  it('unticking straight away keeps the task where it was', () => {
+    let b = fresh();
+    for (const t of ['C', 'B', 'A']) b = addTask(b, { text: t, cat: 'PHY10' });
+    const id = b.tasks!.find((t) => t.text === 'B')!.id;
+    b = restoreTask(completeTask(b, id), id, true);
+    expect(names(b, 'PHY10')).toEqual(['A', 'B', 'C']);
   });
 });
 
