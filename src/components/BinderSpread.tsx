@@ -11,6 +11,8 @@ import { useActiveTheme, useChosenCoverHex } from '../themes/useTheme';
 import { isPlainDefault, monthTabColor } from '../themes/engine';
 import { TimetableTable, WeeklyNotesPanel } from './TimetableTable';
 import { monthLabel } from '../engine/dateUtils';
+import { usePeriodLook } from '../periods/usePeriodLook';
+import { labelColPct } from '../periods/render';
 
 const TAB_COLORS = [
   { bg: '#dbeafe', text: '#1e3a8a' },
@@ -49,6 +51,8 @@ interface BinderSpreadProps {
   todayIso: string;
   searchSlot?: React.ReactNode;
   statusSlot?: React.ReactNode;
+  /** The sync pill, at the top of page 2. */
+  syncSlot?: React.ReactNode;
   /** Buttons in the strip above Notes (Tools, Class View, Reminders, Print). */
   toolbarSlot?: React.ReactNode;
   /** Demo binder: buttons on the card shown on weeks that aren't filled in. */
@@ -78,6 +82,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
   todayIso,
   searchSlot,
   statusSlot,
+  syncSlot,
   toolbarSlot,
   onStartWizard,
   onOpenSync,
@@ -100,6 +105,28 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
       ? Math.round((week.teachingWeekNumber / totalTeaching) * 100)
       : null;
 
+  // Page 2 has no period column: Thu and Fri keep page 1's day width, Notes get the rest
+  const { look } = usePeriodLook(week.mondayIso);
+  const dayShare = (2 * (100 - labelColPct(look))) / 3;
+  const rightCols = { gridTemplateColumns: `${dayShare.toFixed(2)}% ${(100 - dayShare).toFixed(2)}%` } as React.CSSProperties;
+  const weekCorner = (
+    <span title={formatWeekHeading(week)}>
+      {week.isTeachingWeek && week.teachingWeekNumber ? (
+        <>
+          <span className="wk-k">WEEK</span>
+          <span className="wk-n">{week.teachingWeekNumber}</span>
+          {totalTeaching ? <span className="wk-of">of {totalTeaching}</span> : null}
+          {progressPct !== null && (
+            <span className="wk-bar" role="progressbar" aria-label="Teaching weeks completed" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100}>
+              <span style={{ width: `${progressPct}%` }} />
+            </span>
+          )}
+        </>
+      ) : (
+        <span className="wk-k">{formatWeekCompact(week)}</span>
+      )}
+    </span>
+  );
   const theme = useActiveTheme(week.mondayIso);
   const themed = !isPlainDefault(theme);
   const chosenCover = useChosenCoverHex();
@@ -179,27 +206,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
           {canPrev && <div className="corner-hint corner-hint-prev">‹ Prev Week</div>}
 
           <div className="page-meta-bar page-meta-bar-left">
-            <span className="flex items-center gap-2 flex-none">
-              <span
-                className="font-bold text-slate-800 tracking-tight whitespace-nowrap"
-                title={formatWeekHeading(week)}
-              >
-                {formatWeekCompact(week)}
-              </span>
-              {progressPct !== null && (
-                <span
-                  className="week-progress"
-                  role="progressbar"
-                  aria-label="Teaching weeks completed"
-                  aria-valuenow={progressPct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <span style={{ width: `${progressPct}%` }} />
-                </span>
-              )}
-              {binder.archived && <span className="text-[10px] text-slate-500">Archived · Read-Only</span>}
-            </span>
+            {binder.archived && <span className="text-[10px] text-slate-500 flex-none">Archived · Read-Only</span>}
             <BinderTitle title={binder.title} readOnly={binder.archived} isDemo={!!binder.demoWeek} mondayIso={week.mondayIso} />
           </div>
           {showDemoCard && (
@@ -230,6 +237,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
               binder={binder}
               week={week}
               dayIndices={[0, 1, 2]}
+              corner={weekCorner}
               selectedCell={selectedCell}
               editingCell={editingCell}
               onSelectCell={onSelectCell}
@@ -253,20 +261,22 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
           {statusSlot && <div className="binder-status-slot">{statusSlot}</div>}
 
           {/* Same columns as the grid below, so search sits right above Friday */}
-          <div className="page-meta-bar page-meta-bar-right">
+          <div className="page-meta-bar page-meta-bar-right" style={rightCols}>
             <span className="flex items-center justify-between gap-2 min-w-0">
-              <span className="text-[10.5px] font-semibold text-slate-600 whitespace-nowrap">{week.dateRange}</span>
+              <span className="flex-none" title={week.dateRange}>
+                {syncSlot ?? <span className="text-[10.5px] font-semibold text-slate-600 whitespace-nowrap">{week.dateRange}</span>}
+              </span>
               {searchSlot}
             </span>
             {toolbarSlot ?? <span />}
           </div>
-          <div className="right-page-grid">
+          <div className="right-page-grid" style={rightCols}>
             <div className="table-fit">
               <TimetableTable
                 binder={binder}
                 week={week}
                 dayIndices={[3, 4]}
-                pageShare={0.73}
+                labels={false}
                 selectedCell={selectedCell}
                 editingCell={editingCell}
                 onSelectCell={onSelectCell}

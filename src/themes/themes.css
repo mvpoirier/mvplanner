@@ -158,12 +158,11 @@ html[data-th-corners="rounded"] .binder-title-btn { border-radius: 999px; }
 html[data-themed] .tt-hdr-top { background: var(--th-head-top); color: var(--th-head-top-text); }
 html[data-themed] .tt-hdr-date { background: var(--th-date); color: var(--th-date-text); }
 html[data-themed] .tt-hdr-day { background: var(--th-day); color: var(--th-day-text); }
-html[data-themed] .tt-hdr-top.is-today { color: var(--th-today-top, var(--th-today)) !important; }
-html[data-themed] .tt-hdr-date.is-today { color: var(--th-today-date, var(--th-today)) !important; }
+
 html[data-themed] .tt-time-col { background: var(--th-label); color: var(--th-label-text); }
 html[data-themed] .tt-time-sub { background: var(--th-label); color: var(--th-label-sub); }
 html[data-themed] .tt-divider-row td:not([data-cls]) { background: var(--th-breaks); color: var(--th-breaks-text); }
-html[data-themed] { --today-line: var(--th-today-line); --today-ink: var(--th-today); }
+html[data-themed] { --today-line: var(--th-text); --today-ink: inherit; }
 html[data-themed] .ink-pencil { color: var(--th-ink); }
 html[data-themed] .ink-blue { color: var(--th-ink-blue); }
 html[data-themed] .ink-red { color: var(--th-ink-red); }

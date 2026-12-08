@@ -598,6 +598,7 @@ export default function App() {
         coverTheme={workspace.uiPreferences.coverTheme}
         noteFont={workspace.uiPreferences.noteFont}
         viewMode={viewMode}
+        hideCornerButton={viewMode === 'binder'}
         isLockedEnabled={Boolean(lockPassphrase)}
         canUndo={canUndo}
         canRedo={canRedo}
@@ -713,9 +714,22 @@ export default function App() {
                 onPrint={() => setExportOpen(true)}
                 onReminders={() => setRemindersOpen(true)}
                 onEvents={() => setEventsOpen(true)}
+                onSettings={() => setPanelOpen(true)}
               />
             }
             searchSlot={<SearchBox binder={activeBinder} schedule={schedule} onPick={openSearchHit} />}
+            syncSlot={
+              <SyncStatusChip
+                status={fileSync.status}
+                view={syncLinkView(fileSync)}
+                lastSavedAt={fileSync.lastSavedAt}
+                localSaving={localSaveStatus === 'saving'}
+                onClick={() => {
+                  if (fileSync.status === 'needs-permission') void fileSync.reconnect();
+                  else setFileSyncOpen(true);
+                }}
+              />
+            }
             statusSlot={
               <span className="flex items-center gap-1.5">
               <button
@@ -738,16 +752,7 @@ export default function App() {
               >
                 <Redo2 className="w-3 h-3" />
               </button>
-              <SyncStatusChip
-                status={fileSync.status}
-                view={syncLinkView(fileSync)}
-                lastSavedAt={fileSync.lastSavedAt}
-                localSaving={localSaveStatus === 'saving'}
-                onClick={() => {
-                  if (fileSync.status === 'needs-permission') void fileSync.reconnect();
-                  else setFileSyncOpen(true);
-                }}
-              />
+
               </span>
             }
           />

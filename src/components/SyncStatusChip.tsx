@@ -1,4 +1,4 @@
-// "● Synced 🔗 🌐💻📱" at the bottom right of the planner (and under the phone view). One icon for
+// "● Synced 🔗 🌐💻📱" at the top of the binder's right page (and under the phone view). One icon for
 // each app that uses the file: web browser (globe), Mac app (laptop), phone. The one that saved
 // last is bright. Hover says where the file is saved and when each app last saved.
 

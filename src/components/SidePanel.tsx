@@ -119,6 +119,8 @@ interface SidePanelProps {
   coverTheme: BinderCoverTheme;
   noteFont: NoteFontMode;
   viewMode: ViewMode;
+  /** The binder has its own ⚙ button in the toolbar, so the floating ☰ isn't needed there. */
+  hideCornerButton?: boolean;
   isLockedEnabled: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -163,6 +165,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   coverTheme,
   noteFont,
   viewMode,
+  hideCornerButton = false,
   isLockedEnabled,
   canUndo,
   canRedo,
@@ -238,6 +241,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   return (
     <>
       {/* Auto-hide single corner menu button */}
+      {!hideCornerButton && (
       <button
         type="button"
         onClick={onToggle}
@@ -252,6 +256,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           />
         )}
       </button>
+      )}
 
       {/* Backdrop click closes overlay panel */}
       {open && (

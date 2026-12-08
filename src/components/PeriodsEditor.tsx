@@ -121,6 +121,9 @@ export const PeriodsEditor: React.FC<{
           <Seg<ScreenLook> label="Board" value={look.screen === 'dark' ? 'dark' : 'paper'} onChange={(screen) => set({ screen })} options={[['paper', 'Light'], ['dark', 'Dark']]} />
         </Row>
       )}
+      <Row label="Period column">
+        <Seg<'slim' | 'wide'> label="Period column" value={look.column} onChange={(column) => set({ column })} options={[['slim', 'Slim'], ['wide', 'Wide']]} />
+      </Row>
       <Row label="Period names">
         <Seg<PeriodNames> label="Period names" value={look.names} onChange={(names) => set({ names })} options={[['typed', 'As typed'], ['long', 'Period 1'], ['number', '1']]} />
       </Row>

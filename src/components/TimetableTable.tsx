@@ -20,7 +20,6 @@ import { openEventEditor } from './EventEditor';
 import { BreakNoteInput, CellMenu, EventChip, ReplacedSlot, type CellMenuState } from './EventBits';
 import { editActiveTextarea } from './FloatingEditBar';
 import { RichLine } from './RichText';
-import { labelColWidths } from '../engine/columnWidths';
 import { NotesHeading } from './NotesHeading';
 import { TasksPanel, dueLabel } from './TasksPanel';
 import { useTouchEdit } from './phone/touchEdit';
@@ -31,7 +30,7 @@ import { usePlannerStore, type SelectedCell } from '../store/usePlannerStore';
 import { useActiveTheme } from '../themes/useTheme';
 import { classVars, isPlainDefault, paperIsDark } from '../themes/engine';
 import { usePeriodLook } from '../periods/usePeriodLook';
-import { labelCells, breakLabelHtml, tableAttrs } from '../periods/render';
+import { labelCells, breakLabelHtml, tableAttrs, labelColPct, cycleColour } from '../periods/render';
 import { nowIn, rowTimes, rowWeights, parseClock } from '../periods/format';
 import { NextUpChip, NowOverlay, nowColour, useNowMinutes } from '../periods/NowMarker';
 
@@ -47,9 +46,6 @@ interface TimetableTableProps {
   binder: AcademicYearBinder;
   week: ResolvedWeek;
   dayIndices: number[];
-  /** Share of the page's width this table fills (the right page shares it with Notes), so the
-   *  period and bell-time columns come out the same width on both pages. */
-  pageShare?: number;
   selectedCell: SelectedCell | null;
   editingCell: SelectedCell | null;
   onSelectCell: (date: string, periodId: string) => void;
@@ -61,19 +57,24 @@ interface TimetableTableProps {
   onStopEdit: () => void;
   /** Tab / Shift+Tab while editing: save and open the next / previous lesson. */
   onTabEdit?: (dir: 1 | -1) => void;
+  /** Draw the period column (page 1). Page 2 leaves it out and lines up with page 1's rows. */
+  labels?: boolean;
+  /** Shown in the top-left corner above the period column (the week number). */
+  corner?: React.ReactNode;
 }
 
 export const TimetableTable: React.FC<TimetableTableProps> = ({
   binder,
   week,
   dayIndices,
-  pageShare = 1,
   selectedCell,
   editingCell,
   onSelectCell,
   onStartEdit,
   onStopEdit,
   onTabEdit,
+  labels = true,
+  corner,
 }) => {
   const updateCellPlan = usePlannerStore((s) => s.updateCellPlan);
   const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
@@ -134,8 +135,17 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
     return null;
   })();
   let labelIndex = -1;
-  // Reserve ~11.5% for the 3 header rows; distribute remaining ~88.5% proportionally across periods
-  const bodyBudgetPct = 88.5;
+  // Reserve ~7% for the header row; distribute the rest proportionally across periods
+  const bodyBudgetPct = 93;
+  // Period column: slim (one narrow column, times in the corners) or wide (name | times)
+  const slim = look.column === 'slim';
+  const labelSpan = slim ? 1 : 2;
+  const labelPct = labels ? labelColPct(look) : 0;
+  const dayPct = (100 - labelPct) / Math.max(1, dayIndices.length);
+  const colWidths = [
+    ...(labels ? (slim ? [labelPct] : [labelPct * (8 / 19), labelPct * (11 / 19)]) : []),
+    ...dayIndices.map(() => dayPct),
+  ];
 
   return (
     <>
@@ -157,64 +167,35 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
     )}
     <table className="tt-table" {...tableAttrs(look)}>
       <colgroup>
-        {labelColWidths(pageShare, dayIndices.length).map((w, i) => (
-          <col key={i} style={{ width: `${w}%` }} />
+        {colWidths.map((w, i) => (
+          <col key={i} style={{ width: `${w.toFixed(3)}%` }} />
         ))}
       </colgroup>
       <tbody>
-        <tr className="row-hdr-top">
-          <th colSpan={2} className="tt-hdr-top text-[9px]">
-            {binder.schoolLabel}
-          </th>
-          {dayIndices.map((di) => {
-            const d = week.days[di];
-            return (
-              <th key={d.iso} className={`tt-hdr-top${d.iso === today ? ' is-today today-col today-col-first' : ''}`}>
-                {d.dow}
-                {d.classification.bellLabel && (
-                  <span
-                    title={d.classification.bellLabel}
-                    className="text-[9px] text-amber-800 ml-0.5"
-                  >
-                    ⏱
-                  </span>
-                )}
-              </th>
-            );
-          })}
-        </tr>
-
-        <tr className="row-hdr-date">
-          <th colSpan={2} className="tt-hdr-date text-[9px]">
-            DATE
-          </th>
-          {dayIndices.map((di) => (
-            <th
-              key={week.days[di].iso}
-              className={`tt-hdr-date${week.days[di].iso === today ? ' is-today today-col' : ''}`}
-            >
-              {week.days[di].shortDate}
+        <tr className="row-hdr-one">
+          {labels && (
+            <th colSpan={labelSpan} className="tt-hdr-corner">
+              {corner}
             </th>
-          ))}
-        </tr>
-
-        <tr className="row-hdr-day">
-          <th colSpan={2} className="tt-hdr-day text-[9px]">
-            DAY
-          </th>
+          )}
           {dayIndices.map((di) => {
             const d = week.days[di];
             return (
-              <th key={d.iso} className={`tt-hdr-day${d.iso === today ? ' is-today today-col' : ''}`}>
-                {d.cycleLetter ? (
-                  <>
-                    {d.cycleLetter}{' '}
-                    <span className="text-[8.5px] font-normal opacity-70">
-                      ({d.occurrenceTag})
+              <th key={d.iso} className={`tt-hdr-top tt-hdr-one${d.iso === today ? ' is-today today-col today-col-first' : ''}`}>
+                <div className="tt-hdr-dd">
+                  {d.dow} {d.shortDate.replace('-', ' ')}
+                  {d.classification.bellLabel && (
+                    <span title={d.classification.bellLabel} className="text-[9px] ml-0.5">
+                      ⏱
                     </span>
-                  </>
+                  )}
+                </div>
+                {d.cycleLetter ? (
+                  <span className="tt-daypill" style={{ '--pill': cycleColour(d.cycleLetter) } as React.CSSProperties} title={`Cycle day ${d.cycleLetter} (${d.occurrenceTag})`}>
+                    Day {d.cycleLetter}
+                  </span>
                 ) : (
-                  <span className="text-[9px] text-amber-800">—</span>
+                  <span className="tt-daypill none">—</span>
                 )}
               </th>
             );
@@ -235,7 +216,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
               ) : null;
             return (
               <tr key={period.id} className="tt-divider-row" style={{ height: `${pct}%` }}>
-                <td colSpan={2} title={period.label} dangerouslySetInnerHTML={{ __html: breakLabelHtml(period, times, look, clock) }} />
+                {labels && <td colSpan={labelSpan} title={period.label} dangerouslySetInnerHTML={{ __html: breakLabelHtml(period, times, look, clock) }} />}
                 {dayIndices.map((di) => {
                   const d = week.days[di];
                   const slot = resolveSlot(binder, d, period);
@@ -344,8 +325,8 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
           const labelCls = `tt-time-col text-[10px] ${lc.cls}${nowHere && look.now.highlightLabel ? ' pt-now-hl' : ''}`;
           return (
             <tr key={period.id} style={{ height: `${pct}%` }}>
-              {lc.merged ? (
-                <td colSpan={2} className={labelCls} style={labelStyle}>
+              {!labels ? null : lc.merged ? (
+                <td colSpan={labelSpan} className={labelCls} style={labelStyle}>
                   <div dangerouslySetInnerHTML={{ __html: lc.html }} />
                   {labelNow}
                 </td>

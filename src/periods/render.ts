@@ -100,6 +100,30 @@ export interface LabelCells {
   subHtml?: string;
 }
 
+/** Width of the period column, as a share (%) of page 1's table. */
+export function labelColPct(look: PeriodLook): number {
+  if (look.column === 'wide') return 19;
+  switch (look.style) {
+    case 'digital':
+    case 'board':
+    case 'clock':
+      return 13.5;
+    case 'classic':
+    case 'timeline':
+      return 9.5;
+    default:
+      return 10.5;
+  }
+}
+
+/** A colour for each cycle day letter (A, B, C…), for the Day pills in the header. */
+export const CYCLE_COLOURS = ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#db2777', '#0891b2', '#65a30d', '#dc2626', '#4f46e5', '#0d9488'];
+export function cycleColour(letter: string | undefined): string {
+  if (!letter) return '#64748b';
+  const i = letter.toUpperCase().charCodeAt(0) - 65;
+  return i >= 0 && i < 26 ? CYCLE_COLOURS[i % CYCLE_COLOURS.length] : '#64748b';
+}
+
 /** The label (and times) cells for a period row. */
 export function labelCells(period: PeriodRow, times: RowTimes, look: PeriodLook, clock: ClockFormat, index: number): LabelCells {
   const name = esc(periodName(period.label, look.names));
@@ -112,6 +136,17 @@ export function labelCells(period: PeriodRow, times: RowTimes, look: PeriodLook,
   const lenHtml = len ? `<span class="pt-len">${len} min</span>` : '';
   const range = s && e ? `${esc(s)} – ${esc(e)}` : esc(s || e);
   const base = `pt-cell pt-${look.style}${pc ? ' pt-coloured' : ''}`;
+
+  if (look.column === 'slim' && (look.style === 'classic' || look.style === 'timeline')) {
+    // One narrow column: the name in the middle, start top right, end (and late end) bottom right
+    const endHtml = [e ? esc(e) : '', alt ? `(${esc(alt)})` : ''].filter(Boolean).join('<br/>');
+    return {
+      merged: true,
+      cls: `${base} pt-slim`,
+      style,
+      html: `${s ? `<span class="pt-cn-s">${esc(s)}</span>` : ''}<span class="pt-name">${name}</span>${lenHtml ? `<span class="pt-cn-len">${lenHtml}</span>` : ''}${endHtml ? `<span class="pt-cn-e">${endHtml}</span>` : ''}`,
+    };
+  }
 
   switch (look.style) {
     case 'classic':
@@ -225,6 +260,7 @@ export function tableAttrs(look: PeriodLook): Record<string, string> {
     'data-pt': look.style,
     'data-pt-breaks': look.breaks.style,
     'data-pt-scr': look.screen,
+    'data-pt-col': look.column,
   };
 }
 
@@ -352,4 +388,21 @@ table[data-pt="board"][data-pt-scr="dark"] .tt-divider-row td:first-child { back
 .ph-time.pt-ph-ink .pt-ph-start { color: var(--pt-c, var(--th-ink-blue, #1648a8)); }
 .ph-break-now { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ph-muted); padding: 4px 0; }
 .ph-break-now .pt-break-chip { font-size: 11px; padding: 1px 8px; }
+
+/* Slim period column: name in the middle, times in the corners */
+.pt-cell.pt-slim { position: relative; }
+.pt-slim .pt-cn-s, .pt-slim .pt-cn-e { position: absolute; right: 3px; font-size: 8.5px; font-weight: 500; line-height: 1.15; text-align: right; color: var(--th-label-sub, #2f3540); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pt-slim .pt-cn-s { top: 2px; }
+.pt-slim .pt-cn-e { bottom: 2px; }
+.pt-slim .pt-cn-len { display: block; font-size: 8px; font-weight: 500; opacity: 0.75; }
+.pt-slim.pt-timeline { box-shadow: inset 3px 0 0 var(--pt-c, var(--th-title, #1d3f7a)); }
+.pt-slim.pt-timeline .pt-cn-s { font-weight: 800; color: var(--pt-c, inherit); }
+.pt-cell.pt-slim.pt-coloured .pt-name { color: var(--pt-c); }
+/* Day pills in the header */
+.tt-daypill { display: inline-block; margin-top: 1px; padding: 0 7px; border-radius: 999px; background: var(--pill); color: #fff; font-size: 9.5px; font-weight: 800; letter-spacing: 0.02em; line-height: 1.5; }
+.tt-daypill.none { background: transparent; color: inherit; opacity: 0.6; font-weight: 600; }
+/* Slim column: a break's name with its times small underneath */
+table[data-pt-col="slim"] .tt-divider-row > td:first-child { white-space: normal; line-height: 1.05; text-align: center; padding: 1px 2px !important; overflow: hidden; }
+table[data-pt-col="slim"] .tt-divider-row > td:first-child .pt-bname { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table[data-pt-col="slim"] .tt-divider-row > td:first-child .pt-btimes { display: block; font-size: 7.5px; white-space: nowrap; }
 `;

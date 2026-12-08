@@ -45,7 +45,7 @@ const DEMO_NOTES: [number, string, string, Partial<{ ink: 'pencil' | 'blue' | 'r
   [2, 'P2', 'Lost a lesson? **Bump** moves your notes along.', { ink: 'blue' }],
   [2, 'P3', 'Type **1/3** at the start of a line and MVPlanner offers to fill in 2/3 and 3/3.'],
   [3, 'P1', 'Reminders pop up 10 min before each class.', { star: true }],
-  [3, 'P3', 'Today’s column is outlined in orange.'],
+  [3, 'P3', 'Today’s column has a dark outline.'],
   [3, 'P4', '**Unit ▾** in the editor plans a whole unit: U2 L1, L2…'],
   [4, 'P1', 'Print or export a week: ☰ → Export.'],
   [4, 'P4', 'Holidays? ☰ → Import School Calendar.', { ink: 'red', circled: true }],
@@ -177,7 +177,7 @@ export function createDemoBinder(today: string = todayISO()): AcademicYearBinder
   binder.weeklyNotes[week.mondayIso] = [
     { id: 'demo-n1', text: 'Welcome! This is a demo — only this week is filled in.', ink: 'pencil' },
     { id: 'demo-n2', text: 'Start your own: ☰ → New Year Setup Wizard', ink: 'blue' },
-    { id: 'demo-n3', text: 'Click “Not synced” (bottom right) to save to iCloud or OneDrive.', ink: 'pencil' },
+    { id: 'demo-n3', text: 'Click “Not synced” (top of the right page) to save to iCloud or OneDrive.', ink: 'pencil' },
   ];
   // Notes panel → Tasks: a few made-up to-dos, two of them due in a lesson (badge + reminder)
   const at = (dayIdx: number, periodId: string) => {
