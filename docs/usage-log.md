@@ -12,3 +12,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-07 | Add random number classroom tool (v1.21.0, PR #70) | Opus 5.5 | not shown | not shown in session | not shown |
 | 2026-12-08 | Add break notes and one-off events (v1.23.0, PR #79) | Opus 5.5 | not shown | not shown in session | not shown |
 | 2026-12-08 | Customize period and time styling (v1.22.0 PR #76, v1.22.2 PR #78, v1.24.0 PR #80) | Opus 5.5 | not shown | not shown in session | not shown |
+| 2026-12-08 | Sync Android phone with Mac and website (v1.19.0 PR #67, v1.21.1 PR #71, v1.22.1 PR #77, v1.24.1 PR #83) | Opus 5.5 | not shown | not shown in session | not shown |
