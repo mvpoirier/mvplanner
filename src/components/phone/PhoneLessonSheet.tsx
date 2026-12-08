@@ -10,7 +10,7 @@ import { phoneDayTitle } from '../../engine/phoneDay';
 import { useClockFormat } from '../../periods/usePeriodLook';
 import { clockText } from '../../periods/format';
 import { continueList, setList, toggleWrap, type WrapStyle } from '../../engine/richText';
-import { addTask, tasksByLesson } from '../../engine/tasks';
+import { addTask, lessonTaskKey, tasksByLesson } from '../../engine/tasks';
 import { usePlannerStore, type SelectedCell } from '../../store/usePlannerStore';
 import { editActiveTextarea } from '../FloatingEditBar';
 import { TaskRow, useTaskActions } from '../TasksPanel';
@@ -71,7 +71,7 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
   const hasText = !!plan?.text.trim();
   const ink = plan?.ink ?? 'pencil';
   const inkClass = ink === 'red' ? 'ink-red' : ink === 'blue' ? 'ink-blue' : 'ink-pencil';
-  const due = slot.course ? (tasksByLesson(binder).get(key) ?? []) : [];
+  const due = slot.course ? (tasksByLesson(binder).get(lessonTaskKey(key, slot.courseId!)) ?? []) : [];
   const evs = [...(slot.replacedBy ? [slot.replacedBy] : []), ...slot.events];
 
   const save = (text: string) => updateCellPlan(cell.date, cell.periodId, { text });

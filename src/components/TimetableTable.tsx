@@ -23,7 +23,7 @@ import { RichLine } from './RichText';
 import { NotesHeading } from './NotesHeading';
 import { TasksPanel, dueLabel } from './TasksPanel';
 import { useTouchEdit } from './phone/touchEdit';
-import { deletePinnedNote, isLate, notesForWeek, tasksByLesson, pinNote, unpinNote, updatePinnedNote } from '../engine/tasks';
+import { deletePinnedNote, isLate, lessonTaskKey, notesForWeek, tasksByLesson, pinNote, unpinNote, updatePinnedNote } from '../engine/tasks';
 import { removeSequenceLine } from '../engine/unitsAndSequences';
 import { UnitTag } from './UnitTag';
 import { usePlannerStore, type SelectedCell } from '../store/usePlannerStore';
@@ -549,7 +549,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                           </div>
                         )}
                         {slot.course && !isEditing && (() => {
-                          const due = lessonTasks.get(cellKey(day.iso, period.id));
+                          const due = lessonTasks.get(lessonTaskKey(cellKey(day.iso, period.id), slot.courseId!));
                           if (!due?.length) return null;
                           const late = due.some((t) => isLate(t, today));
                           return (

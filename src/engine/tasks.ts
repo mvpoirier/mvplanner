@@ -64,19 +64,54 @@ export function doneTasks(binder: AcademicYearBinder): TaskItem[] {
     .sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''));
 }
 
-/** Open tasks due in this lesson (cell key). */
-export function tasksDueIn(binder: AcademicYearBinder, key: string): TaskItem[] {
-  return tasksOf(binder).filter((t) => !t.doneAt && t.dueKey === key);
+/** Open tasks due in this lesson (cell key) of this class. */
+export function tasksDueIn(binder: AcademicYearBinder, key: string, courseId: string): TaskItem[] {
+  return tasksOf(binder).filter((t) => !t.doneAt && t.dueKey === key && t.cat === courseId);
 }
 
-/** Open tasks per lesson key, for the badges on the timetable. */
+/** The key `tasksByLesson` uses: a lesson (cell key) of one class. */
+export const lessonTaskKey = (key: string, courseId: string): string => `${key}|${courseId}`;
+
+/**
+ * Open tasks per lesson of a class, for the badges on the timetable. Look one up with
+ * `lessonTaskKey(cellKey, courseId)`, so a task only ever shows on its own class's lesson.
+ */
 export function tasksByLesson(binder: AcademicYearBinder): Map<string, TaskItem[]> {
   const m = new Map<string, TaskItem[]>();
   for (const t of tasksOf(binder)) {
     if (t.doneAt || !t.dueKey) continue;
-    m.set(t.dueKey, [...(m.get(t.dueKey) ?? []), t]);
+    const k = lessonTaskKey(t.dueKey, t.cat);
+    m.set(k, [...(m.get(k) ?? []), t]);
   }
   return m;
+}
+
+/**
+ * A class's lessons moved (bump, schedule change, "Move plan to next lesson"): its tasks linked
+ * to a moved lesson follow it, and their due date becomes the new lesson's day. `null` = the
+ * lesson left the timetable (Not placed): the task keeps its date but loses the lesson link.
+ * All moves apply at once, so a chain (A→B, B→C) moves each task one step only.
+ */
+export function remapTaskLessons(
+  binder: AcademicYearBinder,
+  courseId: string,
+  moves: ReadonlyArray<readonly [string, string | null]>,
+): AcademicYearBinder {
+  if (!moves.length || !tasksOf(binder).some((t) => t.cat === courseId && t.dueKey)) return binder;
+  const map = new Map(moves.filter(([a, b]) => a !== b));
+  let changed = false;
+  const tasks = tasksOf(binder).map((t) => {
+    if (t.cat !== courseId || !t.dueKey || !map.has(t.dueKey)) return t;
+    changed = true;
+    const to = map.get(t.dueKey)!;
+    const next: TaskItem = { ...t };
+    if (to) {
+      next.dueKey = to;
+      next.due = to.split('__')[0];
+    } else delete next.dueKey;
+    return next;
+  });
+  return changed ? { ...binder, tasks } : binder;
 }
 
 export const isLate = (t: TaskItem, todayIso: string): boolean => !t.doneAt && !!t.due && t.due < todayIso;
@@ -117,18 +152,45 @@ export function updateTask(
   };
 }
 
+/**
+ * Edit panel: a task's class or category and due date. A new class puts the task at the top of
+ * that class. A class task due on a day the class meets is tied to that lesson (badge and
+ * reminder); an unchanged class and date keep the lesson it already had.
+ */
+export function retargetTask(
+  binder: AcademicYearBinder,
+  id: string,
+  next: { cat: string; due?: string },
+  schedule?: ResolvedSchedule,
+): AcademicYearBinder {
+  const task = tasksOf(binder).find((t) => t.id === id);
+  if (!task) return binder;
+  const cat = groupIdFor(binder, next.cat);
+  let b = cat !== groupIdFor(binder, task.cat) ? moveTask(binder, id, cat, 0) : binder;
+  const cur = tasksOf(b).find((t) => t.id === id)!;
+  const due = next.due || undefined;
+  if (due === cur.due && (cur.dueKey || !due)) return b;
+  const isClass = binder.courses[cat]?.category === 'class';
+  const dueKey = due && isClass ? lessonFor(binder, cat, due, false, schedule) : undefined;
+  b = updateTask(b, id, due ? { due, dueKey } : { due: undefined });
+  return b;
+}
+
 /** Ticks a task off: it moves to the Done archive. */
 export function completeTask(binder: AcademicYearBinder, id: string, nowIso = new Date().toISOString()): AcademicYearBinder {
   return { ...binder, tasks: tasksOf(binder).map((t) => (t.id === id ? { ...t, doneAt: nowIso } : t)) };
 }
 
-/** Puts a task from the Done archive back at the top of its class or category. */
-export function restoreTask(binder: AcademicYearBinder, id: string): AcademicYearBinder {
+/**
+ * Puts a task from the Done archive back at the top of its class or category. `keepPlace`
+ * (unticked again a moment after ticking it) leaves it where it was in the list.
+ */
+export function restoreTask(binder: AcademicYearBinder, id: string, keepPlace = false): AcademicYearBinder {
   const task = tasksOf(binder).find((t) => t.id === id);
   if (!task) return binder;
   const cat = groupIdFor(binder, task.cat);
   const siblings = tasksOf(binder).filter((t) => !t.doneAt && t.id !== id && groupIdFor(binder, t.cat) === cat);
-  const order = siblings.length ? Math.min(...siblings.map((t) => t.order)) - 1 : 0;
+  const order = keepPlace ? task.order : siblings.length ? Math.min(...siblings.map((t) => t.order)) - 1 : 0;
   return {
     ...binder,
     tasks: tasksOf(binder).map((t) => {

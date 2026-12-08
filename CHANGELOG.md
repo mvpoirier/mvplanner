@@ -10,6 +10,19 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.25.0] — 2026-12-08
+### Added
+- **Edit a task's class and due date.** Double-click a task (tap on a phone) to change its words, its class or category, and its due date. A class task due on a day that class meets is tied to that lesson.
+### Fixed
+- **A task's 🔔 badge and reminder now move with its lesson.** Bumping a lesson along, ↪ moving a replaced lesson's plan to the next lesson, or editing the schedule from a date takes the task with it, and its due date changes to match. If the lesson drops off the end of the year, the task keeps its date.
+- **A task only shows on its own class's lessons**, never on another class's lesson in the same slot.
+- **Cloning to a new year starts with no tasks, pinned notes or events** (your task categories are kept). Before, last year's to-dos and pins came along.
+- **Deleting a timetable now says so, with an Undo button**, and saves a "Before a delete" copy in Saved versions first.
+- The add-task form only promises a 🔔 badge and reminder when that class has a lesson on the chosen day; otherwise it says there isn't one.
+- Unticking a task straight after ticking it leaves it where it was, instead of moving it to the top.
+- The task-done toast shows Ctrl+Z on Windows (⌘Z on a Mac).
+- Restore from JSON backup no longer shows stray backticks around ".json".
+
 ## [1.24.1] — 2026-12-08
 ### Changed
 - **Clearer sync icon on the phone:** the small dot at the top is now a cloud with a word under it: green **Synced**, amber **Saving…** or **Reconnect**, red **Check sync**, or a crossed-out **Not synced**. Tap it for the Sync File panel.

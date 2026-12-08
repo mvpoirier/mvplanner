@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { Archive, ChevronDown, ChevronUp, GripVertical, Maximize2, Plus, Trash2, Undo2 } from 'lucide-react';
 import type { AcademicYearBinder, TaskItem } from '../types/planner';
 import { usePlannerStore } from '../store/usePlannerStore';
+import { modKey } from '../platform/keys';
 import { addDays, dowLabel, mondayOf, parseISO, todayISO } from '../engine/dateUtils';
 import {
   CATEGORY_SWATCHES,
@@ -23,6 +24,7 @@ import {
   lessonFor,
   moveTask,
   restoreTask,
+  retargetTask,
   taskGroups,
   taskTargets,
   upcomingLessons,
@@ -65,14 +67,14 @@ export function useTaskActions() {
   const tick = (t: TaskItem) => {
     if (t.doneAt) {
       // Ticked again while still greyed out: undo
-      edit((b) => restoreTask(b, t.id));
+      edit((b) => restoreTask(b, t.id, true));
       setLingering((l) => l.filter((x) => x !== t.id));
       window.clearTimeout(timers.current.get(t.id));
       return;
     }
     edit((b) => completeTask(b, t.id));
     setLingering((l) => [...l, t.id]);
-    showToast(`“${t.text.slice(0, 40)}” done. Tick it again or ⌘Z to undo; it’s in Done.`);
+    showToast(`“${t.text.slice(0, 40)}” done. Tick it again or ${modKey()}Z to undo; it’s in Done.`);
     timers.current.set(
       t.id,
       window.setTimeout(() => setLingering((l) => l.filter((x) => x !== t.id)), LINGER_MS),
@@ -114,7 +116,6 @@ export const TaskRow: React.FC<{
 }> = ({ task, binder, readOnly, onTick, onDragStart, onDropBefore, card }) => {
   const edit = usePlannerStore((s) => s.editNotesAndTasks);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(task.text);
   const [over, setOver] = useState(false);
   const touchEdit = useTouchEdit();
   const late = isLate(task, todayISO());
@@ -158,35 +159,17 @@ export const TaskRow: React.FC<{
       />
       <span className="task-body">
         {editing ? (
-          <input
-            className="task-edit"
-            value={draft}
-            autoFocus
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={() => {
-              if (draft.trim() && draft.trim() !== task.text) edit((b) => updateTask(b, task.id, { text: draft }));
-              setEditing(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-              if (e.key === 'Escape') {
-                setDraft(task.text);
-                setEditing(false);
-              }
-            }}
-          />
+          <TaskEditor task={task} binder={binder} onClose={() => setEditing(false)} />
         ) : (
           <span
             className="task-text"
             onDoubleClick={() => {
               if (readOnly || task.doneAt) return;
-              setDraft(task.text);
               setEditing(true);
             }}
             onClick={() => {
               // Phones: one tap edits
               if (!touchEdit || readOnly || task.doneAt) return;
-              setDraft(task.text);
               setEditing(true);
             }}
             title={readOnly ? undefined : touchEdit ? 'Tap to edit' : 'Double-click to edit'}
@@ -214,6 +197,68 @@ export const TaskRow: React.FC<{
         </button>
       )}
     </div>
+  );
+};
+
+/**
+ * Editing one task: its words, class or category, and due date. Enter or clicking away saves,
+ * Esc cancels.
+ */
+const TaskEditor: React.FC<{ task: TaskItem; binder: AcademicYearBinder; onClose: () => void }> = ({ task, binder, onClose }) => {
+  const edit = usePlannerStore((s) => s.editNotesAndTasks);
+  const [text, setText] = useState(task.text);
+  const [cat, setCat] = useState(groupIdFor(binder, task.cat));
+  const [due, setDue] = useState(task.due ?? '');
+  const done = useRef(false);
+  const targets = taskTargets(binder);
+  const save = () => {
+    if (done.current) return;
+    done.current = true;
+    edit((b) => {
+      let next = text.trim() && text.trim() !== task.text ? updateTask(b, task.id, { text }) : b;
+      if (cat !== groupIdFor(b, task.cat) || (due || undefined) !== task.due) next = retargetTask(next, task.id, { cat, due });
+      return next;
+    });
+    onClose();
+  };
+  const cancel = () => {
+    done.current = true;
+    onClose();
+  };
+  const isClass = binder.courses[cat]?.category === 'class';
+  const noLesson = isClass && !!due && !lessonFor(binder, cat, due);
+  return (
+    <span
+      className="task-editor"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) save();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          cancel();
+        }
+        if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') save();
+      }}
+    >
+      <input className="task-edit" value={text} autoFocus onChange={(e) => setText(e.target.value)} aria-label="Task" />
+      <span className="task-edit-row">
+        <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Class or category">
+          {targets.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        <input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due date" />
+        {due && (
+          <button type="button" className="task-edit-clear" onClick={() => setDue('')} title="No due date" aria-label="Clear due date">
+            ×
+          </button>
+        )}
+      </span>
+      {noLesson && <span className="task-add-hint">No {binder.courses[cat].code} lesson that day, so no 🔔 badge or reminder.</span>}
+    </span>
   );
 };
 
@@ -310,8 +355,12 @@ export const AddTaskForm: React.FC<{
       {dueChoice === 'date' && (
         <input type="date" className="task-add-date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Due date" />
       )}
-      {isClass && dueChoice !== 'none' && (
-        <span className="task-add-hint">🔔 Shows on that lesson and adds to its reminder.</span>
+      {isClass && dueChoice !== 'none' && (dueChoice !== 'date' || date) && (
+        <span className="task-add-hint">
+          {resolveDue().dueKey
+            ? '🔔 Shows on that lesson and adds to its reminder.'
+            : `No ${binder.courses[cat].code} lesson that day, so no 🔔 badge or reminder.`}
+        </span>
       )}
       <div className="task-add-btns">
         <button type="button" className="sticky-btn" onClick={onDone}>

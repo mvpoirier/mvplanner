@@ -28,6 +28,8 @@ import { locateToday, resolveSchedule, resolveSlot } from '../engine/cycleEngine
 import { moveReplacedLesson, withEventDaySkipped, withEventSaved, withoutEvent } from '../engine/events';
 import { scheduleOn } from '../engine/scheduleChanges';
 import { todayISO } from '../engine/dateUtils';
+import { remapTaskLessons } from '../engine/tasks';
+import { modKey } from '../platform/keys';
 import { nextCellPlan } from '../engine/clearLessons';
 import { sanitizeThemeList, MAX_CUSTOM_THEMES } from '../themes/engine';
 import { mergeTimerPresets, sanitizeTimerPresets, type TimerConfig } from '../engine/testTimer';
@@ -536,7 +538,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         get().showToast('Nothing to move: no plan here, or no later lesson of this class.');
         return;
       }
-      putBinder({ ...binder, cellPlans: res.cellPlans });
+      putBinder(remapTaskLessons({ ...binder, cellPlans: res.cellPlans }, courseId!, res.lessonMoves));
       const [d] = res.toKey.split('__');
       const code = binder.courses[courseId!]?.code ?? '';
       get().showToast(`Moved the ${code} plan to its next lesson (${schedule.daysByIso[d]?.dow ?? ''} ${schedule.daysByIso[d]?.shortDate ?? d}). ⌘Z to undo.`);
@@ -555,11 +557,17 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         result.droppedPlan && result.droppedKey
           ? [{ id: `up-${Date.now()}-bump`, courseId, plan: result.droppedPlan, wasKey: result.droppedKey }]
           : [];
-      putBinder({
-        ...binder,
-        cellPlans: result.nextCellPlans,
-        ...(dropped.length ? { unplaced: [...(binder.unplaced ?? []), ...dropped] } : {}),
-      });
+      putBinder(
+        remapTaskLessons(
+          {
+            ...binder,
+            cellPlans: result.nextCellPlans,
+            ...(dropped.length ? { unplaced: [...(binder.unplaced ?? []), ...dropped] } : {}),
+          },
+          courseId,
+          result.lessonMoves ?? [],
+        ),
+      );
       const code = binder.courses[courseId]?.code ?? courseId;
       const moved =
         scope === 'next'
@@ -697,6 +705,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       delete binders[binderId];
       const activeBinderId = ws.activeBinderId === binderId ? Object.keys(binders)[0] : ws.activeBinderId;
       commit({ ...ws, activeBinderId, binders }, { extra: { ...todayNav(binders[activeBinderId]), selectedCell: null } });
+      get().showToast(`Deleted “${ws.binders[binderId].title}”. A copy is in Saved versions. ${modKey()}Z to undo.`);
     },
 
     cloneBinderToNewYear: (sourceBinderId, newTitle, startDate, endDate, firstCycleDate) => {
@@ -722,10 +731,14 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         recurringRules: [],
         cellPlans: {},
         weeklyNotes: {},
+        // Last year's to-dos, pinned notes and dated events don't carry over; your task categories do.
+        tasks: [],
+        pinnedNotes: [],
+        events: [],
         createdAt: now(),
       };
       get().addBinder(cloned, true);
-      get().showToast(`Cloned "${src.title}" → "${newTitle}" (lesson notes cleared).`);
+      get().showToast(`Cloned "${src.title}" → "${newTitle}" (lessons, tasks, notes and events cleared).`);
       return id;
     },
 

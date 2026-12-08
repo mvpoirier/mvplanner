@@ -11,7 +11,7 @@ import { classVars, isPlainDefault } from '../../themes/engine';
 import { useActiveTheme } from '../../themes/useTheme';
 import { usePeriodLook } from '../../periods/usePeriodLook';
 import { periodName } from '../../periods/format';
-import { notesForWeek, tasksByLesson } from '../../engine/tasks';
+import { lessonTaskKey, notesForWeek, tasksByLesson } from '../../engine/tasks';
 
 interface PhoneWeekViewProps {
   binder: AcademicYearBinder;
@@ -96,7 +96,7 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
                 const plan = binder.cellPlans[key];
                 const label = slot.course?.code ?? (slot.banners[0] || (slot.exceptionLabel ?? ''));
                 const now = look.now.on && d.iso === today ? nowInfo(start, end, nowMin) : null;
-                const hasTask = !!slot.course && !!lessonTasks.get(key)?.length;
+                const hasTask = !!slot.course && !!lessonTasks.get(lessonTaskKey(key, slot.courseId!))?.length;
                 const clsCell = themed && slot.course && !slot.exceptionKind;
                 const style: React.CSSProperties = clsCell
                   ? (classVars(slot.course!.color, theme) as React.CSSProperties)

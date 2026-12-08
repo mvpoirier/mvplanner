@@ -5,7 +5,7 @@ import React, { useMemo, useRef } from 'react';
 import { cellKey, type AcademicYearBinder, type PeriodRow } from '../../types/planner';
 import { resolveSlot, type ResolvedDay } from '../../engine/cycleEngine';
 import { swipeDirection } from '../../engine/phoneDay';
-import { isLate, tasksByLesson } from '../../engine/tasks';
+import { isLate, lessonTaskKey, tasksByLesson } from '../../engine/tasks';
 import { todayISO } from '../../engine/dateUtils';
 import { classVars, isPlainDefault } from '../../themes/engine';
 import { useActiveTheme } from '../../themes/useTheme';
@@ -209,7 +209,7 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                       : slot.course?.color ?? plainBg(p, slot.banners.length > 0, slot.exceptionKind),
                   color: slot.course?.textColor ?? undefined,
                 };
-          const due = slot.course ? lessonTasks.get(key) : undefined;
+          const due = slot.course ? lessonTasks.get(lessonTaskKey(key, slot.courseId!)) : undefined;
           const late = !!due?.some((t) => isLate(t, today));
 
           return (

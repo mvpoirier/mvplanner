@@ -16,6 +16,7 @@ import {
 } from '../types/planner';
 import { gridFor, resolveSchedule, sortedChanges } from './cycleEngine';
 import { listValidCourseSlots, type CourseSlotRef } from './smartBumpEngine';
+import { remapTaskLessons } from './tasks';
 
 export interface ScheduleEdit {
   from: string;
@@ -165,6 +166,14 @@ export function planScheduleChange(binder: AcademicYearBinder, edit: ScheduleEdi
     }
   }
   if (unplaced.length) next.unplaced = [...(binder.unplaced ?? []), ...unplaced];
+
+  // Tasks tied to a lesson follow it (the n-th lesson from `from` stays the n-th lesson).
+  let withTasks: AcademicYearBinder = next;
+  for (const id of courseIds) {
+    const pairs = oldSlots[id].map((s, i) => [s.key, newSlots[id][i]?.key ?? null] as [string, string | null]);
+    withTasks = remapTaskLessons(withTasks, id, pairs);
+  }
+  if (withTasks !== next) next.tasks = withTasks.tasks;
 
   // 4. Count changed grid slots (for "3 slots changed")
   let changedSlots = 0;

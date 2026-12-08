@@ -118,7 +118,7 @@ export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule
       ...(others.length ? { events: others } : {}),
       ...(plan?.remind || replaced?.remind || rowEvents.some((e) => e.remind) ? { force: true } : {}),
     });
-    const due = (binder.tasks ?? []).filter((t) => !t.doneAt && t.dueKey === cellKey).map((t) => t.text);
+    const due = (binder.tasks ?? []).filter((t) => !t.doneAt && t.dueKey === cellKey && t.cat === slot.courseId).map((t) => t.text);
     if (due.length) items[items.length - 1].tasks = due;
   });
   return items.sort((a, b) => a.startMin - b.startMin);
