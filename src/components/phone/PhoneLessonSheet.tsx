@@ -7,6 +7,8 @@ import { cellKey, type AcademicYearBinder, type InkTone } from '../../types/plan
 import { resolveSlot, type ResolvedSchedule } from '../../engine/cycleEngine';
 import { timesFor } from '../../engine/todayAgenda';
 import { phoneDayTitle } from '../../engine/phoneDay';
+import { useClockFormat } from '../../periods/usePeriodLook';
+import { clockText } from '../../periods/format';
 import { continueList, setList, toggleWrap, type WrapStyle } from '../../engine/richText';
 import { addTask, tasksByLesson } from '../../engine/tasks';
 import { usePlannerStore, type SelectedCell } from '../../store/usePlannerStore';
@@ -30,6 +32,7 @@ const INKS: [InkTone, string, string][] = [
 ];
 
 export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, schedule, cell, onDone, onPlanUnit }) => {
+  const clock = useClockFormat();
   const updateCellPlan = usePlannerStore((s) => s.updateCellPlan);
   const bumpCourseForward = usePlannerStore((s) => s.bumpCourseForward);
   const pinCellToWeeklyNotes = usePlannerStore((s) => s.pinCellToWeeklyNotes);
@@ -87,7 +90,7 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
     .join(' · ');
   const sub = [
     phoneDayTitle(day),
-    start && end ? `${start}–${end}` : start,
+    start && end ? `${clockText(start, clock)}–${clockText(end, clock)}` : start ? clockText(start, clock) : null,
     day.cycleLetter ? `Day ${day.cycleLetter} (${day.occurrenceTag})` : null,
   ]
     .filter(Boolean)

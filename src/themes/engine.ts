@@ -4,6 +4,8 @@
 import { BUILT_IN_THEMES, DEFAULT_THEME, SEASON_COLORS, builtInTheme, schoolColors, seasonOf } from './builtins';
 import { brighten, deepen, isDark, mix, normHex, readableOn, vivid } from './colour';
 import { fontChoice, isFontId } from './fonts';
+import { DEFAULT_PERIOD_LOOK, sanitizePeriodLook, type PeriodLook } from '../periods/look';
+import { periodFontIds } from '../periods/render';
 import {
   DEFAULT_PRINT_LOOK,
   type ClassStrength,
@@ -118,6 +120,7 @@ export function sanitizeTheme(raw: unknown): ThemeDef | null {
       'none',
     ),
     schoolColors: sc && sc.length === 2 ? [normHex(sc[0], '#5c1526'), normHex(sc[1], '#f5c542')] : undefined,
+    periods: sanitizePeriodLook(r.periods),
   };
 }
 
@@ -423,7 +426,12 @@ export function lightVersion(t: ThemeDef): ThemeDef {
 
 /** Font ids a theme uses (to build them into a print page). */
 export function themeFontIds(t: ThemeDef): string[] {
-  return [...new Set([t.fontHeading, t.fontLabels, t.fontNotes])].filter((id) => id !== 'auto');
+  return [...new Set([t.fontHeading, t.fontLabels, t.fontNotes, ...periodFontIds(periodLookOf(t))])].filter((id) => id !== 'auto');
+}
+
+/** The theme's period look (Quiet classic when it has none). */
+export function periodLookOf(t: ThemeDef | null | undefined): PeriodLook {
+  return t?.periods ?? DEFAULT_PERIOD_LOOK;
 }
 
 export { BUILT_IN_THEMES, DEFAULT_THEME };

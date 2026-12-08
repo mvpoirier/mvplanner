@@ -551,3 +551,9 @@ html[data-th-dark="1"] .ph-wh.on { color: #0f172a !important; }
 .ph-wc.div { font-size: 9.5px !important; white-space: nowrap; text-overflow: ellipsis; padding: 0 3px; }
 .ph-wc.div.empty { min-height: 14px; border: 0; background: none; }
 .ph-wc.div .course-tag { overflow: hidden; text-overflow: ellipsis; }
+
+/* v1.22.0: the Now marker comes from the theme's period look */
+.ph-free { position: relative; }
+.ph-card .pt-now-chip, .ph-free .pt-now-chip, .ph-card .pt-next-chip, .ph-free .pt-next-chip { font-size: 10px; top: 6px; right: 6px; }
+.ph-free .pt-now-chip, .ph-free .pt-next-chip { right: 32px; }
+.ph-card .pt-now-digital { font-size: 14px; padding: 0 6px; }

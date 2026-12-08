@@ -4,13 +4,16 @@
 import React, { useMemo, useRef } from 'react';
 import { cellKey, type AcademicYearBinder, type PeriodRow } from '../../types/planner';
 import { resolveSlot, type ResolvedDay } from '../../engine/cycleEngine';
-import { timesFor } from '../../engine/todayAgenda';
-import { nowInfo, swipeDirection } from '../../engine/phoneDay';
+import { swipeDirection } from '../../engine/phoneDay';
 import { isLate, tasksByLesson } from '../../engine/tasks';
 import { todayISO } from '../../engine/dateUtils';
 import { classVars, isPlainDefault } from '../../themes/engine';
 import { useActiveTheme } from '../../themes/useTheme';
 import { RichLine } from '../RichText';
+import { usePeriodLook } from '../../periods/usePeriodLook';
+import { nowIn, parseClock, periodName, rowTimes } from '../../periods/format';
+import { phoneTimeHtml } from '../../periods/render';
+import { NextUpChip, NowOverlay, nowColour, useNowMinutes } from '../../periods/NowMarker';
 import { UnitTag } from '../UnitTag';
 import type { SelectedCell } from '../../store/usePlannerStore';
 
@@ -49,6 +52,22 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
   const today = todayISO();
   const isToday = day.iso === today;
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const { look, clock } = usePeriodLook(mondayIso);
+  const nowOn = isToday && look.now.on && day.inBinderRange && !day.classification.pause;
+  // A countdown needs a tick every second; otherwise the app's own clock is enough.
+  const secNow = useNowMinutes(nowOn && look.now.label === 'countdown', 1);
+  const nowM = nowOn && look.now.label === 'countdown' ? secNow : nowMin;
+  const nextUp = (() => {
+    if (!nowOn || !look.now.nextUp) return null;
+    for (const p of binder.periods) {
+      if (p.kind === 'divider') continue;
+      const st = parseClock(p.start);
+      if (st === null || st <= nowM) continue;
+      if (st - nowM > 90) return null;
+      if (resolveSlot(binder, day, p).course) return { periodId: p.id, inMin: Math.ceil(st - nowM) };
+    }
+    return null;
+  })();
 
   return (
     <div
@@ -74,20 +93,39 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
       ) : (
         binder.periods.map((p, i) => {
           const slot = resolveSlot(binder, day, p);
-          const { start, end } = timesFor(binder.periods, i);
+          const times = rowTimes(binder.periods, i);
           const key = cellKey(day.iso, p.id);
           const plan = binder.cellPlans[key];
           const hasText = !!plan?.text.trim();
-          const now = isToday ? nowInfo(start, end, nowMin) : null;
+          const now = nowOn ? nowIn(times.start, times.end, nowM) : null;
+          const name = periodName(p.label, look.names);
+          const tc = phoneTimeHtml(p, times, look, clock, i);
           const timeCol = (
-            <div className={`ph-time${now ? ' now' : ''}`}>
-              {start ?? ''}
-              {end && <span>{end}</span>}
-            </div>
+            <div
+              className={`ph-time ${tc.cls}${now ? ' now' : ''}`}
+              style={tc.style ? (Object.fromEntries(tc.style.split(';').map((d) => [d.slice(0, d.indexOf(':')), d.slice(d.indexOf(':') + 1)])) as React.CSSProperties) : undefined}
+              dangerouslySetInnerHTML={{ __html: tc.html }}
+            />
           );
+          const overlay = (classColour?: string) =>
+            now ? (
+              <NowOverlay look={look} info={now} end={times.end} clock={clock} nowMin={nowM} colour={nowColour(look, now, classColour)} withLabel />
+            ) : nextUp?.periodId === p.id ? (
+              <NextUpChip inMin={nextUp.inMin} colour={nowColour(look, null)} />
+            ) : null;
 
           if (p.kind === 'divider') {
-            if (!slot.course) return null;
+            if (!slot.course) {
+              if (!now || !look.breaks.countdown) return null;
+              return (
+                <div key={p.id} className="ph-break-now">
+                  {name}
+                  <span className="pt-break-chip" style={{ '--pt-now': nowColour(look, now) } as React.CSSProperties}>
+                    {now.leftMin} min left
+                  </span>
+                </div>
+              );
+            }
             const style: React.CSSProperties = themed
               ? (classVars(slot.course.color, theme) as React.CSSProperties)
               : { backgroundColor: slot.course.color, color: slot.course.textColor ?? '#1e2022' };
@@ -101,7 +139,7 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                   style={style}
                   onClick={() => onOpenLesson(day.iso, p.id)}
                 >
-                  <span className="course-tag">{p.label}</span>
+                  <span className="course-tag">{name}</span>
                   <span>{slot.course.code}</span>
                 </button>
               </div>
@@ -120,15 +158,15 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                 {timeCol}
                 <button
                   type="button"
-                  className={`ph-free${now ? ' now' : ''}`}
+                  className="ph-free"
                   onClick={() => onOpenLesson(day.iso, p.id)}
-                  aria-label={`${p.label}: free. Add a note`}
+                  aria-label={`${name}: free. Add a note`}
                 >
                   <span>
-                    {p.label}
+                    {name}
                     {p.kind === 'period' ? ' · Free' : ''}
                   </span>
-                  {now && <span className="ph-now-chip">NOW · {now.leftMin} min left</span>}
+                  {overlay()}
                   <span className="ph-free-plus" aria-hidden>
                     ＋
                   </span>
@@ -162,17 +200,16 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                 tabIndex={0}
                 data-cell={key}
                 data-cls={clsCell ? '' : undefined}
-                className={`ph-card${now ? ' now' : ''}${isSelected ? ' selected' : ''}${slot.exceptionKind ? ' exception' : ''}`}
+                className={`ph-card${isSelected ? ' selected' : ''}${slot.exceptionKind ? ' exception' : ''}`}
                 style={style}
                 onClick={() => onOpenLesson(day.iso, p.id)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpenLesson(day.iso, p.id)}
               >
                 <div className="ph-card-title">
                   <span className="course-tag">
-                    {p.label}
+                    {name}
                     {title ? ` · ${title}` : ''}
                   </span>
-                  {now && <span className="ph-now-chip">NOW · {now.leftMin} min left</span>}
                   {plan?.unit && (
                     <span onClick={(e) => e.stopPropagation()}>
                       <UnitTag binder={binder} unit={plan.unit} />
@@ -207,11 +244,7 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                     ☑ {due.length} task{due.length > 1 ? 's' : ''} due{late ? ' · late' : ''}
                   </button>
                 )}
-                {now && (
-                  <div className="ph-progress" aria-hidden>
-                    <i style={{ width: `${Math.round(now.progress * 100)}%` }} />
-                  </div>
-                )}
+                {!slot.exceptionKind && overlay(slot.course && themed ? undefined : slot.course?.color)}
               </div>
             </div>
           );

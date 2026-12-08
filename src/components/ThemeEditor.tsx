@@ -24,6 +24,8 @@ import type {
 } from '../themes/types';
 import { downloadThemeFile } from './ThemesModal';
 import { useChosenCoverHex } from '../themes/useTheme';
+import { Row, Seg } from './themeEditorParts';
+import { PeriodsEditor } from './PeriodsEditor';
 
 type ColorKey = keyof ThemeColors;
 
@@ -53,38 +55,6 @@ const MORE_COLORS: [ColorKey, string][] = [
   ['sticky', 'Sticky notes'],
   ['stickyText', 'Sticky note text'],
 ];
-
-function Seg<T extends string>({
-  value,
-  options,
-  onChange,
-  label,
-}: {
-  value: T;
-  options: [T, string][];
-  onChange: (v: T) => void;
-  label: string;
-}) {
-  return (
-    <div className="th-seg" role="radiogroup" aria-label={label}>
-      {options.map(([v, l]) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
-          {l}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-const Row: React.FC<{ label: string; changed?: boolean; children: React.ReactNode }> = ({ label, changed, children }) => (
-  <div className="th-row">
-    <span>
-      {label}
-      {changed && <b className="th-changed">changed</b>}
-    </span>
-    {children}
-  </div>
-);
 
 export const ThemeEditor: React.FC<{
   /** The theme to edit (a built-in theme is copied first). Null = closed. */
@@ -289,6 +259,8 @@ export const ThemeEditor: React.FC<{
         {fontSelect('fontHeading', 'Headings')}
         {fontSelect('fontLabels', 'Dates and times')}
         {fontSelect('fontNotes', 'Lesson notes')}
+
+        <PeriodsEditor look={draft.periods} onChange={(periods) => set({ periods })} changed={changed('periods')} />
 
         <div className="th-sec">Shape</div>
         <Row label="Corners" changed={changed('corners')}>
