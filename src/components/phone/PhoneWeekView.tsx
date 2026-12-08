@@ -9,6 +9,8 @@ import { nowInfo, swipeDirection } from '../../engine/phoneDay';
 import { todayISO } from '../../engine/dateUtils';
 import { classVars, isPlainDefault } from '../../themes/engine';
 import { useActiveTheme } from '../../themes/useTheme';
+import { usePeriodLook } from '../../periods/usePeriodLook';
+import { periodName } from '../../periods/format';
 import { notesForWeek, tasksByLesson } from '../../engine/tasks';
 
 interface PhoneWeekViewProps {
@@ -33,6 +35,7 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
   onOpenNotes,
 }) => {
   const theme = useActiveTheme(week.mondayIso);
+  const { look } = usePeriodLook(week.mondayIso);
   const themed = !isPlainDefault(theme);
   const lessonTasks = useMemo(() => tasksByLesson(binder), [binder]);
   const today = todayISO();
@@ -71,7 +74,7 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
           const { start, end } = timesFor(binder.periods, pi);
           return (
             <React.Fragment key={p.id}>
-              <div className={`ph-wp${p.kind === 'divider' ? ' div' : ''}`}>{p.label}</div>
+              <div className={`ph-wp${p.kind === 'divider' ? ' div' : ''}`}>{periodName(p.label, look.names)}</div>
               {week.days.map((d, di) => {
                 if (d.classification.pause || !d.inBinderRange) {
                   // One tall cell for a day with no lessons
@@ -92,7 +95,7 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
                 const key = cellKey(d.iso, p.id);
                 const plan = binder.cellPlans[key];
                 const label = slot.course?.code ?? (slot.banners[0] || (slot.exceptionLabel ?? ''));
-                const now = d.iso === today ? nowInfo(start, end, nowMin) : null;
+                const now = look.now.on && d.iso === today ? nowInfo(start, end, nowMin) : null;
                 const hasTask = !!slot.course && !!lessonTasks.get(key)?.length;
                 const clsCell = themed && slot.course && !slot.exceptionKind;
                 const style: React.CSSProperties = clsCell

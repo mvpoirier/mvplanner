@@ -175,6 +175,32 @@ export function labelCells(period: PeriodRow, times: RowTimes, look: PeriodLook,
   }
 }
 
+/** The time column on the phone's Day view (same look, sized for a narrow column). */
+export function phoneTimeHtml(period: PeriodRow, times: RowTimes, look: PeriodLook, clock: ClockFormat, index: number): { cls: string; style: string; html: string } {
+  const pc = periodColour(look, period, index);
+  const style = pc ? `--pt-c:${pc.fg};--pt-cbg:${pc.bg}` : '';
+  const s = look.showStart ? t(times.start, look, clock) : '';
+  const e = look.showEnd ? t(times.end, look, clock) : '';
+  const name = esc(periodName(period.label, look.names));
+  const cls = `pt-ph pt-ph-${look.style}${pc ? ' pt-coloured' : ''}${look.style === 'digital' || look.style === 'board' ? ` pt-scr-${look.screen}` : ''}`;
+  const start = esc(s.replace(/ (am|pm)$/, ''));
+  const ap = / (am|pm)$/.exec(s)?.[1];
+  const sm = ap ? `<small> ${ap}</small>` : '';
+  const end = e ? `<span class="pt-ph-end">${esc(e)}</span>` : '';
+  switch (look.style) {
+    case 'badge':
+      return { cls, style, html: `<span class="pt-badge${name.length <= 3 ? '' : ' wide'}">${name}</span><b class="pt-ph-start">${start}${sm}</b>${end}` };
+    case 'digital':
+      return { cls, style, html: `<span class="pt-ph-name">${name}</span><b class="pt-ph-start">${start}</b>${end}` };
+    case 'board':
+      return { cls, style, html: `${s ? flaps(s.replace(/ (am|pm)$/, '').slice(0, 6), 'st') : ''}${e ? flaps(e.replace(/ (am|pm)$/, '').slice(0, 6), 'en') : ''}` };
+    case 'clock':
+      return { cls, style, html: `${clockFaceSvg(times.start, times.end, pc?.fg ?? 'var(--th-title, #1d3f7a)', 30)}<b class="pt-ph-start">${start}${sm}</b>` };
+    default:
+      return { cls, style, html: `<b class="pt-ph-start">${start}${sm}</b>${end}` };
+  }
+}
+
 /** The text in a break or lunch row's label cell. */
 export function breakLabelHtml(period: PeriodRow, times: RowTimes, look: PeriodLook, clock: ClockFormat): string {
   const label = period.label;
@@ -299,4 +325,31 @@ table[data-pt="ink"] .tt-divider-row td:first-child, table[data-pt="ink"] .div-c
 table[data-pt="digital"][data-pt-scr="dark"] .tt-divider-row td:first-child { background: #0b0f14 !important; color: #4ade80 !important; }
 table[data-pt="digital"][data-pt-scr="watch"] .tt-divider-row td:first-child { background: #cfd9c0 !important; color: #1f2d1f !important; }
 table[data-pt="board"][data-pt-scr="dark"] .tt-divider-row td:first-child { background: #15171a !important; color: #facc15 !important; }
+
+
+/* Phone: Day view time column */
+.ph-time.pt-ph { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.pt-ph .pt-ph-start { font-weight: 700; color: var(--pt-c, inherit); }
+.pt-ph .pt-ph-start small { font-weight: 500; opacity: 0.7; }
+.pt-ph .pt-ph-end { opacity: 0.65; }
+.ph-time.pt-ph.pt-coloured { border-right: 3px solid var(--pt-c); padding-right: 5px; }
+.ph-time.pt-ph-badge, .ph-time.pt-ph-clock, .ph-time.pt-ph-digital, .ph-time.pt-ph-board { width: 56px; align-items: center; text-align: center; }
+.ph-time.pt-ph-badge .pt-badge { font-size: 12px; }
+.ph-time.pt-ph-badge.pt-coloured { border-right: 0; padding-right: 0; }
+.ph-time.pt-ph-timeline { border-right: 2px solid var(--pt-c, var(--ph-line, #cbd5e1)); padding-right: 6px; }
+.ph-time.pt-ph-timeline .pt-ph-start { background: var(--pt-c, var(--th-text, #1e293b)); color: var(--th-paper, #fff); border-radius: 3px; padding: 0 3px; }
+.ph-time.pt-ph-digital { font-family: "MVP Orbitron", ui-monospace, monospace; border-radius: 10px; padding: 6px 2px; color: var(--pt-c, var(--th-title, #1d3f7a)); background: color-mix(in srgb, var(--th-title, #1d3f7a) 7%, transparent); }
+.ph-time.pt-ph-digital .pt-ph-name { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; opacity: 0.8; }
+.ph-time.pt-ph-digital .pt-ph-start { font-size: 14px; letter-spacing: 0.04em; }
+.ph-time.pt-ph-digital .pt-ph-end { font-size: 9.5px; }
+.ph-time.pt-ph-digital.pt-scr-watch { background: linear-gradient(#dfe7d2, #cfd9c0); color: #1f2d1f; box-shadow: inset 0 0 0 2px #b9c4aa; }
+.ph-time.pt-ph-digital.pt-scr-dark { background: #0b0f14; color: #4ade80; }
+.ph-time.pt-ph-board { gap: 3px; font-size: 11px; }
+.ph-time.pt-ph-board.pt-scr-dark { background: #15171a; border-radius: 8px; padding: 6px 2px; }
+.ph-time.pt-ph-board.pt-scr-dark .pt-flaps b { background: #26292e; border-color: #000; color: #facc15; }
+.ph-time.pt-ph-clock { gap: 2px; color: var(--ph-text, #1f242b); }
+.ph-time.pt-ph-ink { font-family: "MVP Caveat", cursive; font-size: 16px; line-height: 1.05; }
+.ph-time.pt-ph-ink .pt-ph-start { color: var(--pt-c, var(--th-ink-blue, #1648a8)); }
+.ph-break-now { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ph-muted); padding: 4px 0; }
+.ph-break-now .pt-break-chip { font-size: 11px; padding: 1px 8px; }
 `;
