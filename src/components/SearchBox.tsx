@@ -95,7 +95,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ binder, schedule, onPick, 
           aria-label="Search the binder"
           className="binder-search-input"
         />
-        <kbd className="binder-search-kbd">{isMac() ? '⌘K' : 'Ctrl K'}</kbd>
+        <kbd className="binder-search-kbd">{isMac() ? '⌘K' : 'Ctrl+K'}</kbd>
       </label>
 
       {showList && (

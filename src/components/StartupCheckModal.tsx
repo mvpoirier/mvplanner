@@ -70,6 +70,8 @@ const ICON: Record<CheckState, { box: string; node: React.ReactNode }> = {
 
 interface Props {
   open: boolean;
+  /** Opened by itself at launch: closes by itself when everything passes. From the menu it stays open. */
+  autoClose?: boolean;
   onClose: () => void;
   binder: AcademicYearBinder;
   schedule: ResolvedSchedule;
@@ -82,6 +84,7 @@ interface Props {
 
 export const StartupCheckModal: React.FC<Props> = ({
   open,
+  autoClose = false,
   onClose,
   binder,
   schedule,
@@ -192,14 +195,14 @@ export const StartupCheckModal: React.FC<Props> = ({
 
   // Everything passed: close by itself after a few seconds (unless a button was used meanwhile).
   useEffect(() => {
-    if (!open || !sum.allOk || touched.current) {
+    if (!open || !autoClose || !sum.allOk || touched.current) {
       setCountdown(null);
       return;
     }
     setCountdown(AUTO_CLOSE_S);
     const t = window.setInterval(() => setCountdown((c) => (c === null ? null : c - 1)), 1000);
     return () => window.clearInterval(t);
-  }, [open, sum.allOk]);
+  }, [open, autoClose, sum.allOk]);
   useEffect(() => {
     if (countdown !== null && countdown <= 0) onClose();
   }, [countdown, onClose]);
@@ -294,7 +297,7 @@ export const StartupCheckModal: React.FC<Props> = ({
       ? countdown !== null
         ? `Everything is working. Closing in ${Math.max(countdown, 0)} s…`
         : 'Everything is working.'
-      : 'Checking your Mac settings before you start';
+      : 'A few settings need a look before you start';
   const needClick = sum.problems.length;
 
   return (
@@ -440,7 +443,7 @@ export const StartupCheckModal: React.FC<Props> = ({
                   onClick={() => void allowAll()}
                   className="rounded-lg px-3 py-1.5 text-[13px] font-semibold bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-60 cursor-pointer"
                 >
-                  Allow all ({sum.allowable.length})
+                  Allow all ({sum.allowCount})
                 </button>
               )}
             </>

@@ -9,7 +9,7 @@ import { resolveSlot, type ResolvedSchedule, type ResolvedWeek } from '../engine
 import { usePlannerStore } from '../store/usePlannerStore';
 import type { BumpScope } from '../engine/smartBumpEngine';
 import { insertLink, setList, toggleWrap, type EditResult, type WrapStyle } from '../engine/richText';
-import { modKey, withShift } from '../platform/keys';
+import { backspaceKey, enterKey, modKey, withShift } from '../platform/keys';
 
 export interface ActiveEditTarget {
   date: string;
@@ -367,7 +367,7 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
         type="button"
         onClick={onDone}
         aria-label="Done"
-        title={`Done: keeps your changes (Esc or ${mod}↵)`}
+        title={`Done: keeps your changes (Esc or ${mod}${enterKey()})`}
         className="inline-flex items-center justify-center h-7 w-8 rounded-md bg-green-600 hover:bg-green-700 border border-green-700 text-white cursor-pointer"
       >
         <Check className="w-4 h-4" strokeWidth={3} />
@@ -377,7 +377,7 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
           type="button"
           onClick={() => toggle('clear')}
           aria-label="Clear this lesson"
-          title={`Clear this lesson (${mod}⌫). Undo brings it back.`}
+          title={`Clear this lesson (${mod}${backspaceKey()}). Undo brings it back.`}
           disabled={!hasText}
           className="inline-flex items-center justify-center h-7 w-8 rounded-md bg-white hover:bg-red-50 border border-red-200 text-red-600 cursor-pointer disabled:opacity-40 disabled:cursor-default"
         >

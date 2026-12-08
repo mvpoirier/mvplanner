@@ -1,4 +1,4 @@
-// What the Synced pill and the Sync File panel say about the linked file: where it is saved and
+// What the Synced pill and the Sync file panel say about the linked file: where it is saved and
 // which of the web browser, Mac app and phone use it.
 
 import { cloudPlaceName, SYNC_APPS, type SyncApp, type SyncLinkedApps, type SyncSavedBy } from './localFileSync';

@@ -10,6 +10,17 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.25.1] — 2026-12-08
+### Changed
+- **Clearer wording everywhere.** Menus use sentence case (*Edit schedule*, *Import school calendar*, *Binder cover*), while names like **Class View** keep their capitals; the sync panel is the **Sync file** panel everywhere. No more "AES-256-GCM" on screen (the passphrase lock just says it locks your timetables), "teaching weeks" in full, and "an MVPlanner tab".
+- **Shortcuts match your computer.** Every "… to undo" message and the Undo / Redo buttons show Ctrl+Z and Ctrl+Y on Windows (⌘Z and ⌘⇧Z on a Mac). The editor's tooltips say Ctrl+Enter and Ctrl+Backspace on Windows, and search shows Ctrl+K.
+- **Demo Timetable help notes** point to where things are now: Extras ▾ → Plan a unit, P to print, and ⚙ Settings for the school calendar and the setup wizard.
+- The sync hint names Google Drive alongside iCloud, OneDrive and Dropbox.
+- README brought up to date (7-format print and export studio, bindings and title styles, Bump's three choices, plain words instead of technical ones).
+### Fixed
+- **Startup check (Mac app):** opened from the menu, it stays open until you close it (only the launch check closes itself). **Allow all** counts the sync file and file access as one, and the heading no longer says "Checking…" once the checks have finished.
+- **Mac app:** the sync file in your cloud folder's MVPlanner folder is always found, even with dozens of other .json files there.
+
 ## [1.25.0] — 2026-12-08
 ### Added
 - **Edit a task's class and due date.** Double-click a task (tap on a phone) to change its words, its class or category, and its due date. A class task due on a day that class meets is tied to that lesson.

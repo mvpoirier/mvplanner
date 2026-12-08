@@ -100,7 +100,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
     </>
   ) : (
     <>
-      Signed in to more than one Google account? Pick the one the Mac app names in its Sync File panel (for example
+      Signed in to more than one Google account? Pick the one the Mac app names in its Sync file panel (for example
       &ldquo;Saved to Google Drive (you@school.org)&rdquo;).
     </>
   );
@@ -113,7 +113,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
           <div className="flex items-center gap-2">
             <FolderSync className="w-4 h-4 text-blue-700" />
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Sync File</h2>
+              <h2 className="text-sm font-bold text-slate-900">Sync file</h2>
               <p className="text-[11px] text-slate-500">
                 {phone
                   ? 'No sign-in · Uses the Google Drive, OneDrive or Dropbox app on this phone'
@@ -506,12 +506,12 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
               </p>
               {view.missing.includes('web') && !phone && sync.desktopMode && (
                 <p className="text-slate-500">
-                  To share it with the website (Chrome or Edge): open Sync File there, choose “Open existing sync file” and pick this file.
+                  To share it with the website (Chrome or Edge): open Sync file there, choose “Open existing sync file” and pick this file.
                 </p>
               )}
               {view.missing.includes('mac') && !sync.desktopMode && (
                 <p className="text-slate-500">
-                  To share it with the Mac app: open Sync File there and pick the cloud folder this file is in. The Mac app lists it so you can choose it.
+                  To share it with the Mac app: open Sync file there and pick the cloud folder this file is in. The Mac app lists it so you can choose it.
                 </p>
               )}
               {view.missing.includes('phone') && !phone && (

@@ -80,9 +80,9 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
         <div className="flex border-b border-slate-200 text-xs font-semibold">
           {(
             [
-              ['exceptions', 'Holidays & Overrides'],
+              ['exceptions', 'Holidays & overrides'],
               ['recurring', 'Events'],
-              ['grid', 'Cycle Info'],
+              ['grid', 'Cycle info'],
             ] as const
           ).map(([id, lbl]) => (
             <button

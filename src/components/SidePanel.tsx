@@ -29,6 +29,7 @@ import type {
   ViewMode,
 } from '../types/planner';
 import { drawAppIcon } from '../platform/appIcon';
+import { modKey, redoKeys } from '../platform/keys';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { downloadBackup } from '../services/backup';
 
@@ -140,7 +141,7 @@ interface SidePanelProps {
   onPhoneLayout: (l: PhoneLayout) => void;
   onOpenSetup: () => void;
   onOpenCalendarImport: () => void;
-  /** Class view, Edit schedule, Saved versions, Clear lessons, and the Your data actions. */
+  /** Class View, Edit schedule, Saved versions, Clear lessons, and the Your data actions. */
   onOpenTool: (tool: PanelTool) => void;
   onOpenExport: () => void;
   /** ☰ → Look → Themes… */
@@ -246,8 +247,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
         type="button"
         onClick={onToggle}
         className={`corner-menu-btn ${open ? 'active' : ''}`}
-        title="Open MVPlanner Menu, Settings & Sync"
-        aria-label="Toggle MVPlanner Menu"
+        title="Open the MVPlanner menu, settings and sync"
+        aria-label="Toggle the MVPlanner menu"
       >
         {open ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
         {syncDot && (
@@ -297,7 +298,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               disabled={!canUndo}
               onClick={onUndo}
               className="p-1.5 rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-              title="Undo (Ctrl/Cmd+Z)"
+              title={`Undo (${modKey()}Z)`}
             >
               <Undo2 className="w-3.5 h-3.5" />
             </button>
@@ -306,7 +307,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               disabled={!canRedo}
               onClick={onRedo}
               className="p-1.5 rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-              title="Redo (Ctrl/Cmd+Shift+Z)"
+              title={`Redo (${redoKeys()})`}
             >
               <Redo2 className="w-3.5 h-3.5" />
             </button>
@@ -318,7 +319,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           {/* Active Binder & Shelf */}
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-              Active Binder
+              Active binder
             </div>
             <button
               type="button"
@@ -347,7 +348,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1">
               <span className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">
-                Jump to Week
+                Jump to week
               </span>
               <button
                 type="button"
@@ -451,7 +452,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             {/* Cover Swatches & Font */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-600">Binder Cover</span>
+                <span className="font-semibold text-slate-600">Binder cover</span>
                 <div className="flex items-center gap-1.5">
                   {COVERS.map((c) => (
                     <button
@@ -490,7 +491,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-600">Note Font</span>
+                <span className="font-semibold text-slate-600">Note font</span>
                 <button
                   type="button"
                   onClick={onToggleFont}
@@ -559,7 +560,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-blue-700" />
-              New Year Setup Wizard
+              New year setup wizard
             </button>
 
             <button
@@ -571,7 +572,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-slate-600" />
-              Holidays &amp; Overrides
+              Holidays &amp; overrides
             </button>
 
             <button
@@ -595,7 +596,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
             >
               <CalendarPlus className="w-3.5 h-3.5 text-slate-600" />
-              Import School Calendar (.ics / .csv)
+              Import school calendar (.ics / .csv)
             </button>
 
             {([
@@ -627,7 +628,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-700 text-white hover:bg-blue-800 font-semibold cursor-pointer shadow-xs"
             >
               <Download className="w-3.5 h-3.5" />
-              Export / Duplex Print Studio
+              Export / duplex print studio
             </button>
           </MenuSection>
 
@@ -709,7 +710,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             </button>
           </MenuSection>
 
-          <MenuSection id="app" title="App" hint="reminders, Mac app">
+          <MenuSection id="app" title="App" hint={desktopApp.isApp || desktopApp.installState === 'available' ? 'reminders, Mac app' : 'reminders'}>
             <button
               type="button"
               onClick={() => {

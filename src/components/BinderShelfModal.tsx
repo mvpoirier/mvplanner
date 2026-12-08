@@ -192,7 +192,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                         )}
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5">
-                        {b.startDate} → {b.endDate} · {sched.summary.totalTeachingWeeks} teaching wks ·{' '}
+                        {b.startDate} → {b.endDate} · {sched.summary.totalTeachingWeeks} teaching weeks ·{' '}
                         {sched.summary.totalInstructionalDays} days · {planCount} saved notes
                       </div>
                     </div>
@@ -293,7 +293,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-slate-500">
-              Encrypts your IndexedDB workspace on this browser with Web Crypto AES-256-GCM (useful on shared classroom computers).
+              Locks your timetables on this browser with a passphrase (useful on shared classroom computers).
             </p>
             {lockPassphrase ? (
               <button

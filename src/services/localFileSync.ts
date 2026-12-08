@@ -540,14 +540,22 @@ export async function findSyncFiles(d: DesktopApi, folder: string): Promise<Sync
     for (const e of entries) {
       if (e.name.startsWith('.')) continue;
       if (e.isDirectory) {
-        if (dir.where === '') dirs.push({ path: `${dir.path}/${e.name}`, where: e.name });
+        // The MVPlanner folder is looked in first, so other folders can't crowd it out.
+        if (dir.where === '') {
+          const sub = { path: `${dir.path}/${e.name}`, where: e.name };
+          if (/^mvplanner$/i.test(e.name)) dirs.splice(1, 0, sub);
+          else dirs.push(sub);
+        }
       } else if (/\.json$/i.test(e.name)) {
         jsonFiles.push({ path: `${dir.path}/${e.name}`, name: e.name, where: dir.where });
       }
     }
   }
   const out: SyncFileCandidate[] = [];
-  for (const f of jsonFiles.slice(0, MAX_SCAN_FILES)) {
+  // Likely sync files first (in an MVPlanner folder, or named mvplanner…), then the rest.
+  const rank = (f: { name: string; where: string }) => (/^mvplanner$/i.test(f.where) ? 0 : /^mvplanner/i.test(f.name) ? 1 : 2);
+  const ordered = jsonFiles.map((f, i) => ({ f, i })).sort((a, b) => rank(a.f) - rank(b.f) || a.i - b.i).map((x) => x.f);
+  for (const f of ordered.slice(0, MAX_SCAN_FILES)) {
     try {
       const data: unknown = JSON.parse(await fs.readFile(f.path, 'utf8'));
       const locked = isEncryptedEnvelope(data);

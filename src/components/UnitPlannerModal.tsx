@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import type { AcademicYearBinder } from '../types/planner';
+import { modKey } from '../platform/keys';
 import type { ResolvedSchedule } from '../engine/cycleEngine';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { listValidCourseSlots } from '../engine/smartBumpEngine';
@@ -75,7 +76,7 @@ const UnitPlannerInner: React.FC<{
       createdAt: new Date().toISOString(),
     };
     updateActiveBinder((b) => applyUnit(b, unit, rows, titles, addTitles));
-    showToast(`Unit ${unit.number} added to ${lessons.length} ${binder.courses[course]?.code ?? ''} lessons. ⌘Z to undo.`);
+    showToast(`Unit ${unit.number} added to ${lessons.length} ${binder.courses[course]?.code ?? ''} lessons. ${modKey()}Z to undo.`);
     onClose();
   };
 

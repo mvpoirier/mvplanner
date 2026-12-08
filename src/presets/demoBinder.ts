@@ -40,15 +40,15 @@ const DEMO_NOTES: [number, string, string, Partial<{ ink: 'pencil' | 'blue' | 'r
   [0, 'P2', 'Notes stay with the date, even when the cycle shifts.'],
   [0, 'P4', 'Right-click a lesson: add an event there, or turn off its reminder.'],
   [0, 'BREAK1', 'Double-click a break: quick note'],
-  [1, 'P1', 'Press **⌘K** to search every note in the year.'],
+  [1, 'P1', 'Press **⌘K** (**Ctrl+K** on Windows) to search every note in the year.'],
   [1, 'P3', '← → flip the weeks. **D** jumps back to today.'],
   [2, 'P2', 'Lost a lesson? **Bump** moves your notes along.', { ink: 'blue' }],
   [2, 'P3', 'Type **1/3** at the start of a line and MVPlanner offers to fill in 2/3 and 3/3.'],
   [3, 'P1', 'Reminders pop up 10 min before each class.', { star: true }],
   [3, 'P3', 'Today’s column has a dark outline.'],
-  [3, 'P4', '**Unit ▾** in the editor plans a whole unit: U2 L1, L2…'],
-  [4, 'P1', 'Print or export a week: ☰ → Export.'],
-  [4, 'P4', 'Holidays? ☰ → Import School Calendar.', { ink: 'red', circled: true }],
+  [3, 'P4', '**Extras ▾ → Plan a unit** in the editor plans a whole unit: U2 L1, L2…'],
+  [4, 'P1', 'Print or export a week: **P**, or Print / Export in the toolbar.'],
+  [4, 'P4', 'Holidays? ⚙ Settings → Import school calendar.', { ink: 'red', circled: true }],
 ];
 
 /** The Demo Timetable's id. It always stays in MVPlanner (it can't be deleted). */
@@ -176,7 +176,7 @@ export function createDemoBinder(today: string = todayISO()): AcademicYearBinder
   ].filter((e): e is PlannerEvent => !!e);
   binder.weeklyNotes[week.mondayIso] = [
     { id: 'demo-n1', text: 'Welcome! This is a demo — only this week is filled in.', ink: 'pencil' },
-    { id: 'demo-n2', text: 'Start your own: ☰ → New Year Setup Wizard', ink: 'blue' },
+    { id: 'demo-n2', text: 'Start your own: ⚙ Settings → New year setup wizard', ink: 'blue' },
     { id: 'demo-n3', text: 'Click “Not synced” (top of the right page) to save to iCloud or OneDrive.', ink: 'pencil' },
   ];
   // Notes panel → Tasks: a few made-up to-dos, two of them due in a lesson (badge + reminder)

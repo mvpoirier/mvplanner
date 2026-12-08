@@ -160,7 +160,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
     const undoKey = `${modKey()}Z`;
     const lost = plan.unplaced.length;
     showToast(
-      `New schedule from ${fmt(from)}.${lost ? ` ${lost} lesson${lost === 1 ? '' : 's'} moved to Not placed in Class view.` : ''} Press ${undoKey} to undo.`,
+      `New schedule from ${fmt(from)}.${lost ? ` ${lost} lesson${lost === 1 ? '' : 's'} moved to Not placed in Class View.` : ''} Press ${undoKey} to undo.`,
     );
     setBusy(false);
     onClose();
@@ -376,7 +376,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                   </button>
                   <p className="text-[11.5px] text-slate-500 leading-relaxed">
                     New classes are placed with the Cycle grid tab. Renaming or recolouring a class changes it for the whole year. Taking a class off the timetable
-                    removes it from the start date; its planned lessons from then on go to “Not placed” in Class view, so nothing is lost.
+                    removes it from the start date; its planned lessons from then on go to “Not placed” in Class View, so nothing is lost.
                   </p>
                 </div>
               )}
@@ -417,8 +417,8 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                   )}
                   <p className="col-span-2 text-[11.5px] text-slate-500 leading-relaxed">
                     The first day of the year can't change, because earlier weeks keep their schedule. A new cycle restarts its days on the start date; each day keeps the
-                    classes of the old day in the same position, which you can then change in the Cycle grid tab. Holidays stay in ☰ → Holidays &amp;
-                    Overrides, and events in 📅 Events.
+                    classes of the old day in the same position, which you can then change in the Cycle grid tab. Holidays stay in ⚙ Settings → Holidays &amp;
+                    overrides, and events in 📅 Events.
                   </p>
                 </div>
               )}
@@ -497,7 +497,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                   <strong>
                     {plan.unplaced.length} lesson{plan.unplaced.length === 1 ? '' : 's'} no longer fit{plan.unplaced.length === 1 ? 's' : ''}.
                   </strong>{' '}
-                  They go to a “Not placed” list at the top of Class view, where you can put each one in a free lesson or delete it. Nothing is thrown away.
+                  They go to a “Not placed” list at the top of Class View, where you can put each one in a free lesson or delete it. Nothing is thrown away.
                 </div>
               )}
               <div className="px-3.5 py-2.5 rounded-xl bg-green-50 border border-green-200 text-[13px] text-green-900 leading-relaxed">
