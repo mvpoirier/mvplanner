@@ -475,6 +475,15 @@ export function reconcileDecision(
   return newer;
 }
 
+/**
+ * The file's "last changed" time moved, but is its content still the copy this device last saved
+ * or loaded? Cloud apps (Google Drive on Android especially) can touch a file's time after an
+ * upload without changing it, so the save stamp inside the file decides, not the time.
+ */
+export function fileUnchangedSince(file: PlannerWorkspace | null, syncedStamp: string | null): boolean {
+  return !!file && syncedStamp !== null && (file.updatedAt ?? '') === syncedStamp;
+}
+
 const ts = (iso?: string) => (iso ? Date.parse(iso) || 0 : 0);
 
 /**

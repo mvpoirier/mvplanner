@@ -12,6 +12,8 @@ import {
   findSyncFiles,
   assertSyncFileExists,
   readSyncFile,
+  writeSyncFile,
+  fileUnchangedSince,
   type SyncFileHandle,
 } from '../../services/localFileSync';
 import type { DesktopApi } from '../../platform/desktop';
@@ -166,5 +168,60 @@ describe('v1.16.1 sync file safety', () => {
     expect((await readSyncFile(fake(JSON.stringify(ws), 5), 'pass')).encrypted).toBe(false);
     const locked = JSON.stringify(await encryptJSON(ws, 'pass'));
     expect((await readSyncFile(fake(locked, 5), 'pass')).encrypted).toBe(true);
+  });
+});
+
+describe('v1.22.1 file time moved but nobody else saved', () => {
+  // A file whose "last changed" time a cloud app can bump on its own, like Google Drive on Android.
+  const driveFile = () => {
+    const f = {
+      kind: 'handle' as const,
+      name: 'mvplanner-workspace.json',
+      text: '',
+      mtime: 1000,
+      queryPermission: async () => 'granted' as PermissionState,
+      requestPermission: async () => 'granted' as PermissionState,
+      lastModified: async () => f.mtime,
+      readText: async () => f.text,
+      writeText: async (t: string) => {
+        f.text = t;
+        f.mtime += 1;
+      },
+      persisted: () => null,
+    };
+    return f;
+  };
+
+  it('treats the same copy with a new time as unchanged, so the phone just saves', async () => {
+    const file = driveFile();
+    const mine = at('2026-12-08T03:19:00Z');
+    const written = await writeSyncFile(file, mine, null);
+    file.mtime += 5000; // Drive uploads the file and touches its time
+    expect(await file.lastModified()).not.toBe(written.lastModified);
+    const snap = await readSyncFile(file, null);
+    expect(fileUnchangedSince(snap.workspace, mine.updatedAt!)).toBe(true);
+  });
+
+  it('still spots a real change from another device', async () => {
+    const file = driveFile();
+    const mine = at('2026-12-08T03:19:00Z');
+    await writeSyncFile(file, mine, null);
+    await writeSyncFile(file, at('2026-12-08T03:25:00Z'), null); // the Mac app saves its own edit
+    const snap = await readSyncFile(file, null);
+    expect(fileUnchangedSince(snap.workspace, mine.updatedAt!)).toBe(false);
+  });
+
+  it('never calls an empty file or an unknown last copy unchanged', () => {
+    expect(fileUnchangedSince(null, '2026-12-08T03:19:00Z')).toBe(false);
+    expect(fileUnchangedSince(at('2026-12-08T03:19:00Z'), null)).toBe(false);
+  });
+
+  it('works for a passphrase-locked file too', async () => {
+    const file = driveFile();
+    const mine = at('2026-12-08T03:19:00Z');
+    await writeSyncFile(file, mine, 'hunter2');
+    file.mtime += 5000;
+    const snap = await readSyncFile(file, 'hunter2');
+    expect(fileUnchangedSince(snap.workspace, mine.updatedAt!)).toBe(true);
   });
 });

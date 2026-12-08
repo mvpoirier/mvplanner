@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.22.1] — 2026-12-08
+### Fixed
+- **No more false "Conflict" on the phone.** Adding things on a phone could show the sync warning even though no other device had changed the file, because Google Drive changes the file's "last changed" time by itself after it uploads. MVPlanner now looks at the save stamp inside the file: if it's still the copy this device last saved or loaded, it just saves. You're only asked which copy to keep when another device really did change the file. This applies to the website and Mac app too.
+
 ## [1.22.0] — 2026-12-08
 ### Added
 - **Periods & times** in the theme editor (☰ → Look → Themes… → Edit): choose how the period column, bell times, breaks and the *Now* marker look. Every part can be switched on or off.
