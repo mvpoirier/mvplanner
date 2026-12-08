@@ -15,6 +15,9 @@ import { nowIn, parseClock, periodName, rowTimes } from '../../periods/format';
 import { phoneTimeHtml } from '../../periods/render';
 import { NextUpChip, NowOverlay, nowColour, useNowMinutes } from '../../periods/NowMarker';
 import { UnitTag } from '../UnitTag';
+import { EventChip } from '../EventBits';
+import { eventLabel } from '../../engine/events';
+import { plainText } from '../../engine/richText';
 import type { SelectedCell } from '../../store/usePlannerStore';
 
 interface PhoneDayViewProps {
@@ -115,43 +118,60 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
             ) : null;
 
           if (p.kind === 'divider') {
-            if (!slot.course) {
-              if (!now || !look.breaks.countdown) return null;
-              return (
-                <div key={p.id} className="ph-break-now">
-                  {name}
-                  <span className="pt-break-chip" style={{ '--pt-now': nowColour(look, now) } as React.CSSProperties}>
-                    {now.leftMin} min left
-                  </span>
-                </div>
-              );
-            }
-            const style: React.CSSProperties = themed
-              ? (classVars(slot.course.color, theme) as React.CSSProperties)
-              : { backgroundColor: slot.course.color, color: slot.course.textColor ?? '#1e2022' };
+            const evs = [...(slot.replacedBy ? [slot.replacedBy] : []), ...slot.events];
+            const band = evs[0];
+            const note = plainText(plan?.text ?? '').trim().split('\n')[0] ?? '';
+            const breakNow =
+              now && look.breaks.countdown ? (
+                <span className="pt-break-chip" style={{ '--pt-now': nowColour(look, now) } as React.CSSProperties}>
+                  {now.leftMin} min left
+                </span>
+              ) : null;
+            const style: React.CSSProperties | undefined = band
+              ? ({ '--ev': band.color } as React.CSSProperties)
+              : slot.course
+                ? themed
+                  ? (classVars(slot.course.color, theme) as React.CSSProperties)
+                  : { backgroundColor: slot.course.color, color: slot.course.textColor ?? '#1e2022' }
+                : undefined;
             return (
               <div key={p.id} className="ph-row">
                 {timeCol}
                 <button
                   type="button"
-                  className="ph-divider"
-                  data-cls={themed ? '' : undefined}
+                  className={`ph-divider ph-break${band ? ` ev${band.mode === 'replace' ? ' replace' : ''}` : ''}${!slot.course && !band ? ' plain' : ''}`}
+                  data-cls={themed && slot.course && !band ? '' : undefined}
                   style={style}
                   onClick={() => onOpenLesson(day.iso, p.id)}
+                  aria-label={`${name}${note ? `: ${note}` : ': add a note'}`}
                 >
                   <span className="course-tag">{name}</span>
-                  <span>{slot.course.code}</span>
+                  <span className="ph-break-what">
+                    {band && (
+                      <b>
+                        {eventLabel(band)}
+                        {band.place ? ` · ${band.place}` : ''}
+                        {evs.length > 1 ? ` +${evs.length - 1}` : ''}
+                      </b>
+                    )}
+                    {slot.course && <b>{slot.course.code}</b>}
+                    {note ? (
+                      <span className="ph-break-note">
+                        {plan?.remind ? '🔔 ' : ''}
+                        {note}
+                      </span>
+                    ) : !band && !slot.course ? (
+                      <span className="ph-break-add">＋ note</span>
+                    ) : null}
+                  </span>
+                  {breakNow}
                 </button>
               </div>
             );
           }
 
-          const title = slot.course
-            ? slot.course.code
-            : slot.banners.length > 0
-              ? slot.banners.join(' · ')
-              : '';
-          const quiet = !slot.course && !slot.banners.length && !hasText && !slot.exceptionLabel;
+          const title = slot.course ? slot.course.code : slot.notices.join(' · ');
+          const quiet = !slot.course && !slot.events.length && !slot.notices.length && !hasText && !slot.exceptionLabel;
           if (quiet) {
             return (
               <div key={p.id} className="ph-row">
@@ -216,7 +236,20 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                     </span>
                   )}
                 </div>
-                {slot.exceptionLabel ? (
+                {slot.events.length > 0 && (
+                  <div className="ph-card-events">
+                    {slot.events.map((ev) => (
+                      <EventChip key={ev.id} ev={ev} onDay={day.iso} className="ph-ev-chip" />
+                    ))}
+                  </div>
+                )}
+                {slot.replacedBy && slot.exceptionKind === 'blocked' ? (
+                  <div className="ph-card-exception ph-ev-replaced" style={{ '--ev': slot.replacedBy.color } as React.CSSProperties}>
+                    {eventLabel(slot.replacedBy)}
+                    {slot.replacedBy.place ? ` · ${slot.replacedBy.place}` : ''}
+                    {slot.course ? ' · lesson cancelled' : ''}
+                  </div>
+                ) : slot.exceptionLabel ? (
                   <div className="ph-card-exception">{slot.exceptionLabel}</div>
                 ) : (
                   hasText && (

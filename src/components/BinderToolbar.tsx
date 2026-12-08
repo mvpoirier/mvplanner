@@ -1,8 +1,8 @@
-// The toolbar in the strip above Notes on the right page: Tools, Class View, Reminders and
+// The toolbar in the strip above Notes on the right page: Tools, Class View, Events, Reminders and
 // Print / Export. Each button's tooltip gives its name and shortcut.
 
 import React from 'react';
-import { Bell, ListChecks, Printer, Wrench } from 'lucide-react';
+import { Bell, CalendarDays, ListChecks, Printer, Wrench } from 'lucide-react';
 
 
 export const BinderToolbar: React.FC<{
@@ -10,10 +10,12 @@ export const BinderToolbar: React.FC<{
   onClassView: () => void;
   onPrint: () => void;
   onReminders: () => void;
-}> = ({ onTools, onClassView, onPrint, onReminders }) => {
+  onEvents: () => void;
+}> = ({ onTools, onClassView, onPrint, onReminders, onEvents }) => {
   const items: { label: string; key: string; Icon: typeof Bell; onClick: () => void; hidden?: boolean }[] = [
     { label: 'Tools', key: 'T', Icon: Wrench, onClick: onTools },
     { label: 'Class View', key: 'C', Icon: ListChecks, onClick: onClassView },
+    { label: 'Events', key: 'E', Icon: CalendarDays, onClick: onEvents },
     { label: 'Reminders', key: 'R', Icon: Bell, onClick: onReminders },
     { label: 'Print / Export', key: 'P', Icon: Printer, onClick: onPrint },
   ];

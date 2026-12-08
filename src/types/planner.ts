@@ -66,6 +66,52 @@ export interface RecurringWeekdayRule {
   skipHolidays: boolean;
 }
 
+/** How an event repeats (Events, v1.23.0). */
+export type EventRepeat = 'once' | 'dates' | 'weekly' | 'cycle';
+
+/**
+ * A one-off or repeating event placed on rows of the day (periods, breaks, the whole day or a
+ * clock time). Not tied to a class: it lands on whatever is in that slot that day.
+ */
+export interface PlannerEvent {
+  id: string;
+  title: string;
+  /** One emoji, optional. */
+  icon?: string;
+  /** Hex colour of the chip. */
+  color: string;
+  /** Where it happens (optional), e.g. "Hall". */
+  place?: string;
+  repeat: EventRepeat;
+  /** once: the first day; weekly / cycle: the first day it can happen. */
+  start: string;
+  /** once: the last day (same as start for one day); weekly / cycle: the last day it can happen. */
+  end: string;
+  /** repeat 'dates': the chosen days. */
+  dates?: string[];
+  /** repeat 'weekly': 1 = Monday … 5 = Friday. */
+  weekdays?: number[];
+  /** repeat 'weekly': every N weeks (1 = every week), counted from the week of `start`. */
+  everyWeeks?: number;
+  /** repeat 'cycle': the cycle days (letters) it happens on. */
+  cycleDays?: string[];
+  /** Only on school days (weekly and cycle always skip holidays; once / dates show on any day). */
+  skipHolidays?: boolean;
+  /** The rows it sits on (period ids). Empty with `wholeDay` or `at`. */
+  rows: string[];
+  /** The whole day: a chip on the first row (Keep), or every row (Replace). */
+  wholeDay?: boolean;
+  /** A clock time ('10:40'): it lands on the row that covers that time. */
+  at?: string;
+  /** Keep the lesson underneath (chip on top) or replace it (the class doesn't happen). */
+  mode: 'keep' | 'replace';
+  /** Always remind me (10 min before, or your reminder lead time), even if that kind is off. */
+  remind?: boolean;
+  /** Days taken out of a repeating event ("Delete just this day"). */
+  skip?: string[];
+  createdAt: string;
+}
+
 export interface CellPlan {
   text: string;
   ink: InkTone;
@@ -81,6 +127,8 @@ export interface CellPlan {
   /** Line added automatically by a 1/3-style sequence started in this cell (cell key). */
   seqFrom?: string;
   updatedAt?: string;
+  /** Break notes: remind me when the break starts. */
+  remind?: boolean;
 }
 
 export interface UnitPlan {
@@ -272,7 +320,10 @@ export interface AcademicYearBinder {
   courses: Record<string, CourseDefinition>;
   cycleGrid: Record<string, Record<string, string>>; // cycleLetter -> periodId -> courseId
   exceptions: CalendarException[];
+  /** @deprecated shown as Events (see events.ts); kept so older copies of the app still see them. */
   recurringRules: RecurringWeekdayRule[];
+  /** One-off and repeating events (v1.23.0). Old event banners and weekday rules show here too. */
+  events?: PlannerEvent[];
   cellPlans: Record<string, CellPlan>; // `${date}__${periodId}` -> CellPlan
   weeklyNotes: Record<string, WeeklyNoteItem[]>; // `${mondayIsoDate}` -> notes
   /** Notes pinned to every week from their `since` Monday on. */

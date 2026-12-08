@@ -16,6 +16,8 @@ import { editActiveTextarea } from '../FloatingEditBar';
 import { TaskRow, useTaskActions } from '../TasksPanel';
 import type { BumpScope } from '../../engine/smartBumpEngine';
 import { useModal } from '../../hooks/useModal';
+import { EventChip } from '../EventBits';
+import { openEventEditor } from '../EventEditor';
 
 interface PhoneLessonSheetProps {
   binder: AcademicYearBinder;
@@ -35,6 +37,7 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
   const clock = useClockFormat();
   const updateCellPlan = usePlannerStore((s) => s.updateCellPlan);
   const bumpCourseForward = usePlannerStore((s) => s.bumpCourseForward);
+  const moveReplaced = usePlannerStore((s) => s.moveReplacedLesson);
   const pinCellToWeeklyNotes = usePlannerStore((s) => s.pinCellToWeeklyNotes);
   const undo = usePlannerStore((s) => s.undo);
   const redo = usePlannerStore((s) => s.redo);
@@ -69,6 +72,7 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
   const ink = plan?.ink ?? 'pencil';
   const inkClass = ink === 'red' ? 'ink-red' : ink === 'blue' ? 'ink-blue' : 'ink-pencil';
   const due = slot.course ? (tasksByLesson(binder).get(key) ?? []) : [];
+  const evs = [...(slot.replacedBy ? [slot.replacedBy] : []), ...slot.events];
 
   const save = (text: string) => updateCellPlan(cell.date, cell.periodId, { text });
   const wrap = (style: WrapStyle) => editActiveTextarea((v, s, e) => toggleWrap(v, s, e, style), save);
@@ -84,7 +88,7 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
 
   const title = [
     period.label,
-    slot.course?.code ?? (slot.banners.length ? slot.banners.join(' · ') : period.kind === 'period' ? 'Free' : ''),
+    slot.course?.code ?? (slot.notices.length ? slot.notices.join(' · ') : period.kind === 'period' ? 'Free' : ''),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -132,12 +136,30 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
           </div>
         )}
 
+        {(evs.length > 0 || (!binder.archived && slot.exceptionKind !== 'full')) && (
+          <div className="ph-sheet-events">
+            {evs.map((ev) => (
+              <EventChip key={ev.id} ev={ev} onDay={cell.date} className="ph-ev-chip" />
+            ))}
+            {slot.replacedBy && slot.course && !binder.archived && (plan?.text.trim() || plan?.unit) && (
+              <button type="button" className="ph-ev-add" onClick={() => moveReplaced(cell.date, cell.periodId)}>
+                ↪ Move plan to next {slot.course.code} lesson
+              </button>
+            )}
+            {!binder.archived && slot.exceptionKind !== 'full' && (
+              <button type="button" className="ph-ev-add" onClick={() => openEventEditor({ date: cell.date, periodId: cell.periodId })}>
+                📅 Add event here
+              </button>
+            )}
+          </div>
+        )}
+
         <textarea
           ref={taRef}
           className={`inline-cell-editor ph-sheet-text ${inkClass}`}
           value={plan?.text ?? ''}
           readOnly={readOnly}
-          placeholder={readOnly ? '' : 'Lesson note…'}
+          placeholder={readOnly ? '' : period.kind === 'divider' ? 'Quick note, e.g. Meet Sam re: coursework' : 'Lesson note…'}
           onChange={(e) => save(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -338,6 +360,16 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
             <button type="button" onClick={redo} disabled={!canRedo} aria-label="Redo">
               <Redo2 className="w-4 h-4" />
             </button>
+            {period.kind === 'divider' && (
+              <button
+                type="button"
+                aria-pressed={!!plan?.remind}
+                disabled={!hasText}
+                onClick={() => updateCellPlan(cell.date, cell.periodId, { remind: !plan?.remind })}
+              >
+                {plan?.remind ? '🔔 Reminder on' : '🔕 Remind me'}
+              </button>
+            )}
             <button type="button" className="done" onClick={onDone}>
               <Check className="w-4 h-4" strokeWidth={3} /> Done
             </button>

@@ -417,8 +417,8 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                   )}
                   <p className="col-span-2 text-[11.5px] text-slate-500 leading-relaxed">
                     The first day of the year can't change, because earlier weeks keep their schedule. A new cycle restarts its days on the start date; each day keeps the
-                    classes of the old day in the same position, which you can then change in the Cycle grid tab. Holidays and recurring rules stay in ☰ → Holidays &amp;
-                    Recurring Rules.
+                    classes of the old day in the same position, which you can then change in the Cycle grid tab. Holidays stay in ☰ → Holidays &amp;
+                    Overrides, and events in 📅 Events.
                   </p>
                 </div>
               )}

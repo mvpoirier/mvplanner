@@ -20,10 +20,12 @@ import {
   type TitleLook,
   DEFAULT_TITLE_LOOK,
   type ClassSeating,
+  type PlannerEvent,
 } from '../types/planner';
 import { createDemoBinder, createInitialWorkspace, DEMO_BINDER_ID, withDemoClassLists } from '../presets/demoBinder';
 import { smartBumpForward, type BumpScope } from '../engine/smartBumpEngine';
-import { locateToday, resolveSchedule } from '../engine/cycleEngine';
+import { locateToday, resolveSchedule, resolveSlot } from '../engine/cycleEngine';
+import { moveReplacedLesson, withEventDaySkipped, withEventSaved, withoutEvent } from '../engine/events';
 import { scheduleOn } from '../engine/scheduleChanges';
 import { todayISO } from '../engine/dateUtils';
 import { nextCellPlan } from '../engine/clearLessons';
@@ -120,6 +122,12 @@ interface PlannerState {
   /** Editing a lesson finished: the next change starts a new undo step. */
   endEditGroup: () => void;
   bumpCourseForward: (courseId: string, date: string, periodId: string, scope: BumpScope) => number;
+  /** Events: add or update one (an old banner or weekday rule becomes an event when edited). */
+  saveEvent: (ev: PlannerEvent) => void;
+  /** Events: delete one, or with `onlyIso` just that day of a repeating one. */
+  deleteEvent: (ev: PlannerEvent, onlyIso?: string) => void;
+  /** An event replaced this lesson: move its plan to the class's next lesson. */
+  moveReplacedLesson: (date: string, periodId: string) => void;
   addWeeklyNote: (mondayIso: string, text: string, ink?: InkTone, sourceCellKey?: string) => void;
   updateWeeklyNote: (mondayIso: string, noteId: string, text: string, ink?: InkTone) => void;
   deleteWeeklyNote: (mondayIso: string, noteId: string) => void;
@@ -491,6 +499,37 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     },
 
     endEditGroup: () => set({ editGroup: null }),
+
+    saveEvent: (ev) => {
+      const binder = editable();
+      if (!binder) return;
+      putBinder(withEventSaved(binder, ev, now()));
+    },
+
+    deleteEvent: (ev, onlyIso) => {
+      const binder = editable();
+      if (!binder) return;
+      putBinder(onlyIso ? withEventDaySkipped(binder, ev, onlyIso, now()) : withoutEvent(binder, ev.id));
+      get().showToast(onlyIso ? `“${ev.title}” taken off that day. ⌘Z to undo.` : `“${ev.title}” deleted. ⌘Z to undo.`);
+    },
+
+    moveReplacedLesson: (date, periodId) => {
+      const binder = editable();
+      if (!binder) return;
+      const schedule = resolveSchedule(binder);
+      const day = schedule.daysByIso[date];
+      const period = binder.periods.find((p) => p.id === periodId);
+      const courseId = day && period ? resolveSlot(binder, day, period).courseId : null;
+      const res = courseId ? moveReplacedLesson(binder, courseId, date, periodId, schedule) : null;
+      if (!res) {
+        get().showToast('Nothing to move: no plan here, or no later lesson of this class.');
+        return;
+      }
+      putBinder({ ...binder, cellPlans: res.cellPlans });
+      const [d] = res.toKey.split('__');
+      const code = binder.courses[courseId!]?.code ?? '';
+      get().showToast(`Moved the ${code} plan to its next lesson (${schedule.daysByIso[d]?.dow ?? ''} ${schedule.daysByIso[d]?.shortDate ?? d}). ⌘Z to undo.`);
+    },
 
     bumpCourseForward: (courseId, date, periodId, scope) => {
       const binder = editable();

@@ -10,6 +10,23 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.23.0] — 2026-12-08
+### Added
+- **Notes in breaks and lunch.** Double-click a break or lunch on the timetable and type a quick reminder, such as "Meet Sam re: coursework". Enter saves it and Esc cancels. Tap 🔔 in the box to be reminded when the break starts, even if that kind of reminder is off. If you have a duty there, the note sits beside it. Long notes are cut short with "…": hover to read all of it. On the phone, break rows now always show, so you can tap one to write a note.
+- **Events.** Right-click any lesson, free period or break and pick **📅 Add event here…**. Events aren't tied to a class: each one lands on whatever is in that slot that day.
+  - **Repeats:** Once (one day or a few days in a row), Pick dates, Weekly (chosen weekdays, every 1–4 weeks) or Cycle day (for example every B and F day). Weekly and cycle-day events skip holidays.
+  - **Where in the day:** one or more periods or breaks, the whole day, or a clock time (it lands on the row covering that time, for example "🔥 Fire drill 10:40" in P2).
+  - **The lesson underneath:** *Keep it* shows a coloured chip on top of the lesson. *Replace it* means the class doesn't happen: the slot is hatched in the event's colour, the lesson's plan is kept, **↪ Move plan to next lesson** moves it on, and Bump skips that slot.
+  - **Details:** an icon, a colour, an optional place, and **🔔 Always remind me**. An event at a clock time gets its own reminder at that time.
+- **📅 Events list** (toolbar button next to the bell, key **E**, ☰ → Events, or phone → More → Events): every event, soonest first, with Coming up and Past. Click one to edit it, or delete it. For a repeating event you can delete **just that day** or all of it.
+- Events and break notes print, show in search, and appear in the phone's Day view, lesson sheet and Week view (a coloured dot).
+- The Demo Timetable shows a break note, a fire drill, a parents' meeting on a break and an assembly that replaces a lesson.
+
+### Changed
+- **Old event banners and weekday rules are now Events.** Your "Event banner" holidays and recurring weekday rules show in the 📅 Events list with everything else, and are no longer added from ☰ → Holidays & Overrides, which now opens Events for these. They stay as they were until you edit one, so older copies of the app still see them. Editing one turns it into a normal event.
+- **Right-click on a lesson** now opens a small menu: add an event, edit the events there, write or remind a break note, and **🔕 No reminder here** (what right-click used to do straight away).
+- A lesson cancelled by an event or a partial-day block no longer sends a reminder for the class: it reminds you of the event instead.
+
 ## [1.22.2] — 2026-12-08
 ### Fixed
 Fixes from the themes playtest (reviewer report 13):

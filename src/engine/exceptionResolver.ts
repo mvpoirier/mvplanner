@@ -44,7 +44,7 @@ export function classifyDate(exs: CalendarException[]): DateClassification {
         out.cohorts.push({ yearGroups: e.yearGroups ?? [], label: e.title });
         break;
       case 'event':
-        out.events.push({ title: e.title, periodIds: e.periodIds?.length ? e.periodIds : ['AM'] });
+        // Shown as an Event (engine/events.ts), so it isn't listed twice.
         break;
     }
   }

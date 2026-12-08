@@ -3,7 +3,7 @@
 //  • Esc closes the top window only
 //  • Tab stays inside the window
 //  • the cursor goes back where it was when the window closes
-//  • App shortcuts (arrows, T, C, R, P, D, Backspace) pause while any window is open
+//  • App shortcuts (arrows, T, C, E, R, P, D, Backspace) pause while any window is open
 
 import { useEffect, useRef } from 'react';
 

@@ -14,7 +14,10 @@ import {
 import { resolveSlot, type ResolvedWeek } from '../engine/cycleEngine';
 import { todayISO } from '../engine/dateUtils';
 import { toggleReminderSkip, useReminderPrefs } from '../store/reminderPrefs';
-import { continueList, toggleWrap } from '../engine/richText';
+import { continueList, plainText, toggleWrap } from '../engine/richText';
+import { eventLabel } from '../engine/events';
+import { openEventEditor } from './EventEditor';
+import { BreakNoteInput, CellMenu, EventChip, ReplacedSlot, type CellMenuState } from './EventBits';
 import { editActiveTextarea } from './FloatingEditBar';
 import { RichLine } from './RichText';
 import { labelColWidths } from '../engine/columnWidths';
@@ -97,6 +100,10 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   const lastPeriodId = binder.periods[binder.periods.length - 1]?.id;
   const reminderSkips = useReminderPrefs().skips;
   const showToast = usePlannerStore((st) => st.showToast);
+  const moveReplaced = usePlannerStore((st) => st.moveReplacedLesson);
+  /** Break note being typed (cell key). */
+  const [breakEdit, setBreakEdit] = useState<string | null>(null);
+  const [menu, setMenu] = useState<CellMenuState | null>(null);
   /** Outline today's whole column (screen only). */
   const todayCol = (iso: string, periodId?: string) =>
     iso === today ? ` today-col${periodId === lastPeriodId ? ' today-col-last' : ''}` : '';
@@ -131,6 +138,23 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   const bodyBudgetPct = 88.5;
 
   return (
+    <>
+    {menu && (
+      <CellMenu
+        menu={menu}
+        binder={binder}
+        week={week}
+        onClose={() => setMenu(null)}
+        onWriteBreak={(key) => setBreakEdit(key)}
+        reminderSkips={reminderSkips}
+        onToggleSkip={(key, label) => {
+          const nowSkipped = toggleReminderSkip(key);
+          showToast(nowSkipped ? `No reminder for ${label}.` : `Reminder back on for ${label}.`);
+        }}
+        onMove={(date, periodId) => moveReplaced(date, periodId)}
+        onBreakBell={(date, periodId, on) => updateCellPlan(date, periodId, { remind: on })}
+      />
+    )}
     <table className="tt-table" {...tableAttrs(look)}>
       <colgroup>
         {labelColWidths(pageShare, dayIndices.length).map((w, i) => (
@@ -216,23 +240,78 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                   const d = week.days[di];
                   const slot = resolveSlot(binder, d, period);
                   const chip = d.iso === today ? breakChip : null;
-                  if (!slot.course) return <td key={d.iso} className={todayCol(d.iso, period.id)}>{chip}</td>;
+                  const key = cellKey(d.iso, period.id);
+                  const plan = binder.cellPlans[key];
+                  const note = plainText(plan?.text ?? '').trim().split('\n')[0] ?? '';
+                  const evs = [...(slot.replacedBy ? [slot.replacedBy] : []), ...slot.events];
+                  const band = evs[0];
+                  const canWrite = !binder.archived && slot.exceptionKind !== 'full';
+                  const editing = breakEdit === key;
+                  const filled = !!note || evs.length > 0 || editing;
+                  const cls = `${todayCol(d.iso, period.id)}${filled ? ' has-break' : ''}${band ? ` ev-band${band.mode === 'replace' ? ' replace' : ''}` : ''}`;
+                  const courseStyle: React.CSSProperties | undefined = slot.course
+                    ? themed
+                      ? { ...clsStyle(slot.course.color), fontWeight: 800 }
+                      : { backgroundColor: slot.course.color, color: slot.course.textColor ?? '#1e2022', fontWeight: 800 }
+                    : undefined;
+                  const style = band ? ({ '--ev': band.color } as React.CSSProperties) : courseStyle;
+                  const tip = [...evs.map((e) => `${eventLabel(e)}${e.place ? ` · ${e.place}` : ''}`), slot.course?.code, plainText(plan?.text ?? '').trim()]
+                    .filter(Boolean)
+                    .join(' · ');
                   return (
                     <td
                       key={d.iso}
-                      className={todayCol(d.iso, period.id)}
-                      data-cls={themed ? '' : undefined}
-                      style={
-                        themed
-                          ? { ...clsStyle(slot.course.color), fontWeight: 800 }
-                          : {
-                              backgroundColor: slot.course.color,
-                              color: slot.course.textColor ?? '#1e2022',
-                              fontWeight: 800,
-                            }
-                      }
+                      className={cls}
+                      data-cls={slot.course && themed && !band ? '' : undefined}
+                      data-cell={key}
+                      style={style}
+                      title={tip || undefined}
+                      onDoubleClick={(e) => {
+                        if (!canWrite) return;
+                        e.stopPropagation();
+                        setBreakEdit(key);
+                      }}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        setMenu({ x: e.clientX, y: e.clientY, date: d.iso, periodId: period.id });
+                      }}
                     >
-                      {slot.course.code}
+                      {editing ? (
+                        <BreakNoteInput
+                          initial={plan?.text ?? ''}
+                          remind={!!plan?.remind}
+                          onSave={(text, remind) => {
+                            if (text !== (plan?.text ?? '') || remind !== !!plan?.remind)
+                              updateCellPlan(d.iso, period.id, { text, remind: remind || undefined });
+                            setBreakEdit(null);
+                          }}
+                          onCancel={() => setBreakEdit(null)}
+                        />
+                      ) : (
+                        <span className={`tt-break-line${filled && !band && !slot.course ? ' lead' : ''}`}>
+                          {band && (
+                            <span
+                              className="tt-break-ev"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEventEditor({ id: band.id, onDay: d.iso });
+                              }}
+                            >
+                              {eventLabel(band)}
+                              {band.place ? ` · ${band.place}` : ''}
+                              {evs.length > 1 ? ` +${evs.length - 1}` : ''}
+                            </span>
+                          )}
+                          {slot.course && <span>{slot.course.code}</span>}
+                          {note && (
+                            <span className="tt-break-note">
+                              {(slot.course || band) && '· '}
+                              {plan?.remind && <span className="bell">🔔</span>}
+                              {note}
+                            </span>
+                          )}
+                        </span>
+                      )}
                       {chip}
                     </td>
                   );
@@ -327,19 +406,13 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                     className={`tt-slot ${extraClass} ${isSelected ? 'selected' : ''} ${
                       isEditing ? 'editing' : ''
                     }${todayCol(day.iso, period.id)}${reminderSkips.includes(cellKey(day.iso, period.id)) ? ' no-reminder' : ''}`}
-                    style={bgStyle}
+                    style={slot.replacedBy && slot.exceptionKind === 'blocked' ? { ...bgStyle, position: 'relative' } : bgStyle}
                     data-cls={clsCell ? '' : undefined}
                     data-cell={cellKey(day.iso, period.id)}
                     onClick={() => onSelectCell(day.iso, period.id)}
                     onContextMenu={(e) => {
-                      if (slot.exceptionKind === 'full' || (!slot.course && period.kind !== 'period' && slot.banners.length === 0)) return;
                       e.preventDefault();
-                      const nowSkipped = toggleReminderSkip(cellKey(day.iso, period.id));
-                      showToast(
-                        nowSkipped
-                          ? `No reminder for ${period.label} on ${day.dow} ${day.shortDate}.`
-                          : `Reminder back on for ${period.label} on ${day.dow} ${day.shortDate}.`,
-                      );
+                      setMenu({ x: e.clientX, y: e.clientY, date: day.iso, periodId: period.id });
                     }}
                     onDoubleClick={(e) => {
                       if (!canEdit) return;
@@ -361,6 +434,15 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                       </div>
                     ) : slot.exceptionKind === 'full' ? (
                       <div className="slot-inner opacity-35" />
+                    ) : slot.replacedBy && slot.exceptionKind === 'blocked' ? (
+                      <ReplacedSlot
+                        ev={slot.replacedBy}
+                        code={slot.course?.code ?? null}
+                        planLine={plainText(plan?.text ?? '').trim().split('\n')[0] ?? ''}
+                        canMove={!binder.archived && !!slot.course && !!(plan?.text.trim() || plan?.unit)}
+                        onOpen={() => openEventEditor({ id: slot.replacedBy!.id, onDay: day.iso })}
+                        onMove={() => moveReplaced(day.iso, period.id)}
+                      />
                     ) : slot.exceptionKind === 'cohort' || slot.exceptionKind === 'blocked' ? (
                       <div className="slot-inner">
                         {slot.course && (
@@ -374,6 +456,9 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                       </div>
                     ) : (
                       <div className="slot-inner">
+                        {slot.events.map((ev) => (
+                          <EventChip key={ev.id} ev={ev} onDay={day.iso} />
+                        ))}
                         {slot.course ? (
                           <div
                             className="course-tag"
@@ -404,9 +489,9 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                               )}
                             </span>
                           </div>
-                        ) : slot.banners.length > 0 ? (
+                        ) : slot.notices.length > 0 ? (
                           <div className="text-[9.5px] font-extrabold text-[#1f2937] leading-tight mb-0.5">
-                            {slot.banners.join(' · ')}
+                            {slot.notices.join(' · ')}
                           </div>
                         ) : null}
 
@@ -544,6 +629,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
         })}
       </tbody>
     </table>
+    </>
   );
 };
 

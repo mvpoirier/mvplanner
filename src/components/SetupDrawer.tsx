@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { Calendar, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import type { AcademicYearBinder, CalendarException } from '../types/planner';
 import { BEHAVIOR_LABELS } from '../engine/exceptionResolver';
+import { openEventsList } from './EventEditor';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { useModal } from '../hooks/useModal';
 
@@ -26,9 +27,6 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
   const [yearGroup, setYearGroup] = useState('Y13');
   const [periodId, setPeriodId] = useState('P1');
 
-  const [recDay, setRecDay] = useState<1 | 2 | 3 | 4 | 5>(2);
-  const [recPer, setRecPer] = useState('AM');
-  const [recText, setRecText] = useState('');
 
   const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
@@ -83,7 +81,7 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
           {(
             [
               ['exceptions', 'Holidays & Overrides'],
-              ['recurring', 'Recurring Rules'],
+              ['recurring', 'Events'],
               ['grid', 'Cycle Info'],
             ] as const
           ).map(([id, lbl]) => (
@@ -146,7 +144,7 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
                     onChange={(e) => setBehavior(e.target.value as CalendarException['behavior'])}
                     className="w-full rounded border border-slate-300 bg-white px-2 py-1.5"
                   >
-                    {Object.entries(BEHAVIOR_LABELS).map(([k, lbl]) => (
+                    {Object.entries(BEHAVIOR_LABELS).filter(([k]) => k !== 'event').map(([k, lbl]) => (
                       <option key={k} value={k}>
                         {lbl}
                       </option>
@@ -190,9 +188,9 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
 
               <div className="space-y-1.5">
                 <div className="font-bold text-slate-700">
-                  Exceptions ({binder.exceptions.length})
+                  Exceptions ({binder.exceptions.filter((ex) => ex.behavior !== 'event').length})
                 </div>
-                {binder.exceptions.map((ex) => (
+                {binder.exceptions.filter((ex) => ex.behavior !== 'event').map((ex) => (
                   <div
                     key={ex.id}
                     className="flex items-start justify-between gap-2 p-2 rounded-lg border border-slate-200 bg-white"
@@ -225,97 +223,23 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
           )}
 
           {tab === 'recurring' && (
-            <>
-              {!binder.archived && (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
-                  <div className="font-bold text-slate-800">Add Recurring Weekday Rule</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <select
-                      value={recDay}
-                      onChange={(e) => setRecDay(Number(e.target.value) as 1 | 2 | 3 | 4 | 5)}
-                      className="rounded border border-slate-300 bg-white px-2 py-1"
-                    >
-                      <option value={1}>Mondays</option>
-                      <option value={2}>Tuesdays</option>
-                      <option value={3}>Wednesdays</option>
-                      <option value={4}>Thursdays</option>
-                      <option value={5}>Fridays</option>
-                    </select>
-                    <select
-                      value={recPer}
-                      onChange={(e) => setRecPer(e.target.value)}
-                      className="rounded border border-slate-300 bg-white px-2 py-1"
-                    >
-                      {binder.periods.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <input
-                    type="text"
-                    value={recText}
-                    onChange={(e) => setRecText(e.target.value)}
-                    placeholder="e.g. 8:05 - Morning Meeting"
-                    className="w-full rounded border border-slate-300 bg-white px-2 py-1.5"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!recText.trim()) return;
-                      updateActiveBinder((b) => {
-                        b.recurringRules.push({
-                          id: `rec-${Date.now()}`,
-                          weekday: recDay,
-                          periodId: recPer,
-                          text: recText.trim(),
-                          start: b.startDate,
-                          end: b.endDate,
-                          skipHolidays: true,
-                        });
-                        return b;
-                      });
-                      setRecText('');
-                    }}
-                    className="w-full py-1.5 rounded-lg bg-blue-700 text-white font-semibold hover:bg-blue-800 cursor-pointer"
-                  >
-                    + Add Rule
-                  </button>
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                {binder.recurringRules.map((r) => (
-                  <div
-                    key={r.id}
-                    className="flex items-center justify-between p-2 rounded-lg border border-slate-200"
-                  >
-                    <div>
-                      <div className="font-semibold text-slate-900">{r.text}</div>
-                      <div className="text-[10.5px] text-slate-500">
-                        {['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'][r.weekday]} · {r.periodId} ·{' '}
-                        {r.start} → {r.end}
-                      </div>
-                    </div>
-                    {!binder.archived && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateActiveBinder((b) => {
-                            b.recurringRules = b.recurringRules.filter((x) => x.id !== r.id);
-                            return b;
-                          })
-                        }
-                        className="text-slate-500 hover:text-red-600 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <div className="font-bold text-slate-800">Weekday rules and event banners are now Events</div>
+              <p className="text-slate-600 leading-relaxed">
+                Events can repeat every week, every few weeks, on cycle days or on picked dates, sit on any period or
+                break, and keep or replace the lesson. Your old rules and banners are listed there too.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  openEventsList();
+                }}
+                className="w-full py-1.5 rounded-lg bg-blue-700 text-white font-semibold hover:bg-blue-800 cursor-pointer"
+              >
+                Open 📅 Events
+              </button>
+            </div>
           )}
 
           {tab === 'grid' && (
