@@ -2,7 +2,7 @@
 // CSS variables and data attributes. Pure functions (tested in themes.test.ts).
 
 import { BUILT_IN_THEMES, DEFAULT_THEME, SEASON_COLORS, builtInTheme, schoolColors, seasonOf } from './builtins';
-import { brighten, deepen, isDark, mix, normHex, readable, readableOn, vivid } from './colour';
+import { brighten, contrast, deepen, isDark, mix, normHex, readable, readableOn, vivid } from './colour';
 import { fontChoice, isFontId } from './fonts';
 import { DEFAULT_PERIOD_LOOK, sanitizePeriodLook, type PeriodLook } from '../periods/look';
 import { periodFontIds } from '../periods/render';
@@ -198,6 +198,11 @@ export function coverOf(t: ThemeDef, chosenCoverHex: string): string {
 }
 
 /** CSS variables for the page (set on <html>). */
+/** Today's colour on a header row; when it doesn't show, plain black or white so it still stands out. */
+function todayOn(today: string, bg: string): string {
+  return contrast(today, bg) >= 4.5 ? today : readableOn(bg);
+}
+
 export function themeVars(t: ThemeDef, chosenCoverHex: string): Record<string, string> {
   const c = t.colors;
   const dark = paperIsDark(t);
@@ -234,8 +239,8 @@ export function themeVars(t: ThemeDef, chosenCoverHex: string): Record<string, s
     '--th-ink-red': c.inkRed,
     '--th-today': c.today,
     // Today's day name and date, readable on their own header rows (13.5)
-    '--th-today-top': readable(c.today, c.headTop),
-    '--th-today-date': readable(c.today, c.dateRow),
+    '--th-today-top': todayOn(c.today, c.headTop),
+    '--th-today-date': todayOn(c.today, c.dateRow),
     '--th-today-line': `color-mix(in srgb, ${c.today} 60%, transparent)`,
     '--th-surface': mix(c.paper, dark ? '#ffffff' : '#000000', dark ? 0.08 : 0.03),
     '--th-surface-line': mix(c.paper, c.text, dark ? 0.28 : 0.2),
