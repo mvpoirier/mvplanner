@@ -104,3 +104,29 @@ describe('print uses the clock format', () => {
     expect(html).toContain('data-pt=');
   });
 });
+
+describe('v1.24.0 binder layout', () => {
+  it('slim column puts times in the corners and is narrower than wide', async () => {
+    const { labelColPct, cycleColour } = await import('../../periods/render');
+    const slim = { ...DEFAULT_PERIOD_LOOK, column: 'slim' as const };
+    const wide = { ...DEFAULT_PERIOD_LOOK, column: 'wide' as const };
+    expect(labelColPct(slim)).toBeLessThan(labelColPct(wide));
+    const c = labelCells(P('P1', 'P1', '8:50', '10:05'), { start: '8:50', end: '10:05', alt: '10:10' }, slim, '24', 0);
+    expect(c.merged).toBe(true);
+    expect(c.html).toContain('pt-cn-s">8:50');
+    expect(c.html).toContain('10:05<br/>(10:10)');
+    expect(labelCells(P('P1', 'P1', '8:50', '10:05'), { start: '8:50', end: '10:05' }, wide, '24', 0).merged).toBe(false);
+    expect(cycleColour('A')).not.toBe(cycleColour('B'));
+  });
+
+  it('prints one header row with Day pills, and page 2 without the period column', () => {
+    const html = buildPrintSpreadHTML(createDemoBinder(), 11, 11, { paperSize: 'A4', noteFont: 'sans', blankMode: false });
+    expect(html).toContain('class="tt-daypill"');
+    expect(html).not.toContain('>DATE<');
+    expect(html).toContain('class="hdr-corner"');
+    const tables = html.split('<table').slice(1);
+    expect(tables.length).toBeGreaterThanOrEqual(2);
+    expect(tables[0]).toContain('time-col');
+    expect(tables[1]).not.toContain('time-col');
+  });
+});

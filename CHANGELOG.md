@@ -10,6 +10,15 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.24.0] — 2026-12-08
+### Changed
+- **Slimmer binder pages.** The period column on the left page is now one slim column: the period name in the middle, the start time top right and the end time bottom right (with a second, bracketed end time underneath for a different bell schedule). Choose **Period column: Slim / Wide** in the theme editor's Periods & times to go back to the old two columns.
+- **The right page has no period column.** Thursday and Friday are now exactly as wide as Monday to Wednesday, and Notes and Tasks get the space it frees.
+- **One header row.** Each day shows its date with a coloured **Day A / B / C** pill underneath. The DEMO, DATE and DAY labels and the (A17) counts are gone, and the week number (*Week 17 of 44*, with its progress bar) sits in the top-left corner.
+- **Today's column** has a thick dark outline instead of the orange one (a light one on dark themes).
+- **Title, sync and settings.** The timetable's title moves to the top left. The sync pill sits at the top of the right page, and **⚙ Settings** at the end of the toolbar opens the menu, so the floating ☰ button is gone in the binder view. Undo and redo stay at the bottom right.
+- Printed binder pages use the same layout.
+
 ## [1.23.0] — 2026-12-08
 ### Added
 - **Notes in breaks and lunch.** Double-click a break or lunch on the timetable and type a quick reminder, such as "Meet Sam re: coursework". Enter saves it and Esc cancels. Tap 🔔 in the box to be reminded when the break starts, even if that kind of reminder is off. If you have a duty there, the note sits beside it. Long notes are cut short with "…": hover to read all of it. On the phone, break rows now always show, so you can tap one to write a note.

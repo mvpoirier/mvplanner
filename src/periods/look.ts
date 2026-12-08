@@ -58,6 +58,8 @@ export interface PeriodLook {
   /** Period id → colour, for colours = custom. */
   customColours: Record<string, string>;
   rowHeights: 'fixed' | 'length';
+  /** Slim: one narrow column with the times in its corners. Wide: name and times side by side. */
+  column: 'slim' | 'wide';
   breaks: BreakLook;
   now: NowLook;
 }
@@ -89,6 +91,7 @@ const BASE: PeriodLook = {
   colours: 'off',
   customColours: {},
   rowHeights: 'fixed',
+  column: 'slim',
   breaks: { style: 'striped', times: true, icons: false, countdown: true },
   now: NOW_BASE,
 };
@@ -237,6 +240,7 @@ export function sanitizePeriodLook(raw: unknown): PeriodLook | undefined {
     colours: oneOf(r.colours, ['off', 'theme', 'rainbow', 'cover', 'custom'] as const, base.colours),
     customColours: custom,
     rowHeights: oneOf(r.rowHeights, ['fixed', 'length'] as const, base.rowHeights),
+    column: oneOf(r.column, ['slim', 'wide'] as const, base.column),
     breaks: {
       style: oneOf(b.style, ['band', 'striped', 'dashed', 'line'] as const, base.breaks.style),
       times: bool(b.times, base.breaks.times),

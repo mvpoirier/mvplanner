@@ -17,14 +17,13 @@ import {
 } from '../../engine/cycleEngine';
 import { plainText, richLineHtml } from '../../engine/richText';
 import { eventLabel } from '../../engine/events';
-import { labelColWidths } from '../../engine/columnWidths';
 import { printHtmlDocument, type PrintOutcome } from './printHtml';
 import { escHtml, safeColor } from '../../engine/html';
 import type { PrintLook, ThemeDef } from '../../themes/types';
 import { clsAttrs, pageAttrs, PRINT_THEME_CSS, softBg, weekTheme } from '../../themes/print';
 import { periodLookOf } from '../../themes/engine';
 import { DEFAULT_PERIOD_LOOK, isClockFormat, type ClockFormat, type PeriodLook } from '../../periods/look';
-import { breakLabelHtml, labelCells, PERIODS_CSS, tableAttrs } from '../../periods/render';
+import { breakLabelHtml, cycleColour, labelCells, labelColPct, PERIODS_CSS, tableAttrs } from '../../periods/render';
 import { rowTimes, rowWeights } from '../../periods/format';
 
 const esc = escHtml;
@@ -70,39 +69,34 @@ function renderPrintTable(
   theme: ThemeDef | null = null,
   look: PeriodLook = DEFAULT_PERIOD_LOOK,
   clock: ClockFormat = '24',
+  /** Page 1 draws the period column; page 2 leaves it out. */
+  labels = true,
+  corner = '',
 ): string {
   // Row heights: the fixed heights fill the page; "by lesson length" shares the same total.
   const fixedMm = binder.periods.map((p) => getRowHeightMm(p.kind));
   const totalMm = fixedMm.reduce((a, b) => a + b, 0);
   const w = rowWeights(binder.periods, look, (p) => getRowHeightMm(p.kind));
   const wSum = w.reduce((a, b) => a + b, 0) || 1;
-  const rowMm = look.rowHeights === 'length' ? w.map((x) => (x / wSum) * totalMm) : fixedMm;
+  // One header row (12 mm) instead of three (22.5 mm): the rows share the space it frees
+  const bodyMm = totalMm + 10.5;
+  const rowMm = (look.rowHeights === 'length' ? w.map((x) => (x / wSum) * totalMm) : fixedMm).map((mm) => (mm * bodyMm) / totalMm);
   let labelIndex = -1;
-  // The right page's table fills 73% of the page (Notes take the rest), so its label columns are
-  // scaled up to match the left page's exactly.
-  const cols = `<colgroup>${labelColWidths(dayIndices.length === 3 ? 1 : 0.73, dayIndices.length)
-    .map((w) => `<col style="width:${w}%"/>`)
-    .join('')}</colgroup>`;
+  const slim = look.column === 'slim';
+  const span = slim ? 1 : 2;
+  const labelPct = labels ? labelColPct(look) : 0;
+  const dayPct = (100 - labelPct) / Math.max(1, dayIndices.length);
+  const widths = [...(labels ? (slim ? [labelPct] : [labelPct * (8 / 19), labelPct * (11 / 19)]) : []), ...dayIndices.map(() => dayPct)];
+  const cols = `<colgroup>${widths.map((x) => `<col style="width:${x.toFixed(3)}%"/>`).join('')}</colgroup>`;
 
-  const hdrTop = `<tr style="height:8.5mm"><th colspan="2" class="hdr-top">${esc(binder.schoolLabel)}</th>${dayIndices
+  const hdrOne = `<tr style="height:12mm">${labels ? `<th colspan="${span}" class="hdr-corner">${corner}</th>` : ''}${dayIndices
     .map((di) => {
       const d = week.days[di];
       const bell = d.classification.bellLabel ? ' ⏱' : '';
-      return `<th class="hdr-top">${esc(d.dow)}${bell}</th>`;
-    })
-    .join('')}</tr>`;
-
-  const hdrDate = `<tr style="height:7mm"><th colspan="2" class="hdr-date">DATE</th>${dayIndices
-    .map((di) => `<th class="hdr-date">${esc(week.days[di].shortDate)}</th>`)
-    .join('')}</tr>`;
-
-  const hdrDay = `<tr style="height:7mm"><th colspan="2" class="hdr-day">DAY</th>${dayIndices
-    .map((di) => {
-      const d = week.days[di];
-      const lbl = d.cycleLetter
-        ? `${esc(d.cycleLetter)} <span style="font-weight:400;font-size:8pt;opacity:0.75">(${esc(d.occurrenceTag ?? '')})</span>`
-        : '—';
-      return `<th class="hdr-day">${lbl}</th>`;
+      const pill = d.cycleLetter
+        ? `<span class="tt-daypill" style="--pill:${cycleColour(d.cycleLetter)}">Day ${esc(d.cycleLetter)}</span>`
+        : '<span class="tt-daypill none">—</span>';
+      return `<th class="hdr-top hdr-one"><div class="hdr-dd">${esc(d.dow)} ${esc(d.shortDate.replace('-', ' '))}${bell}</div>${pill}</th>`;
     })
     .join('')}</tr>`;
 
@@ -134,13 +128,15 @@ function renderPrintTable(
             return `<td class="div-cell" style="background:${safeColor(slot.course.color, '#e2e4e8')};color:${safeColor(slot.course.textColor, '#1e2022')};font-weight:800">${content}</td>`;
           })
           .join('');
-        return `<tr class="pt-brow tt-divider-row" style="height:${h}mm"><td colspan="2" class="div-cell pt-bcell">${breakLabelHtml(period, times, look, clock)}</td>${cells}</tr>`;
+        return `<tr class="pt-brow tt-divider-row" style="height:${h}mm">${labels ? `<td colspan="${span}" class="div-cell pt-bcell">${breakLabelHtml(period, times, look, clock)}</td>` : ''}${cells}</tr>`;
       }
 
       labelIndex++;
       const lc = labelCells(period, times, look, clock, labelIndex);
-      const labelTds = lc.merged
-        ? `<td colspan="2" class="time-col ${lc.cls}" style="${lc.style}">${lc.html}</td>`
+      const labelTds = !labels
+        ? ''
+        : lc.merged
+        ? `<td colspan="${span}" class="time-col ${lc.cls}" style="${lc.style}">${lc.html}</td>`
         : `<td class="time-col ${lc.cls}" style="${lc.style}">${lc.html}</td><td style="padding:0;vertical-align:stretch">${lc.subHtml ?? ''}</td>`;
 
       const cells = dayIndices
@@ -217,7 +213,7 @@ function renderPrintTable(
   const attrs = Object.entries(tableAttrs(look))
     .map(([k, v]) => ` ${k}="${esc(v)}"`)
     .join('');
-  return `<table class="tt-table"${attrs}>${cols}<tbody>${hdrTop}${hdrDate}${hdrDay}${bodyRows}</tbody></table>`;
+  return `<table class="tt-table"${attrs}>${cols}<tbody>${hdrOne}${bodyRows}</tbody></table>`;
 }
 
 export function buildPrintSpreadHTML(
@@ -249,11 +245,18 @@ export function buildPrintSpreadHTML(
   // print light unless the page prints "As on screen".
   let pLook = options.theme && options.look && options.look.look !== 'default' ? periodLookOf(options.theme) : DEFAULT_PERIOD_LOOK;
   if (pLook.screen === 'dark' && options.look?.look !== 'screen') pLook = { ...pLook, screen: 'paper' };
+  // Page 2 has no period column: Thu and Fri keep page 1's day width, Notes get the rest
+  const rightShare = (2 * (100 - labelColPct(pLook))) / 3;
   const clock: ClockFormat = isClockFormat(binder.clockFormat) ? binder.clockFormat : '24';
 
   const pagesHtml = slice
     .map((week) => {
       const heading = formatWeekHeading(week);
+      const total = schedule.summary.totalTeachingWeeks;
+      const weekCorner = (w: typeof week) =>
+        w.isTeachingWeek && w.teachingWeekNumber
+          ? `<span class="wk-k">WEEK</span><span class="wk-n">${w.teachingWeekNumber}</span>${total ? `<span class="wk-of">of ${total}</span>` : ''}`
+          : `<span class="wk-k">${esc(w.nonTeachingLabel ?? '')}</span>`;
       const wt = weekTheme(options.theme, options.look, week.mondayIso);
       const themeAttr = wt ? pageAttrs(wt, options.coverHex ?? '#1d3f7a') : '';
       const notes = options.blankMode ? [] : binder.weeklyNotes[week.mondayIso] ?? [];
@@ -270,15 +273,15 @@ export function buildPrintSpreadHTML(
             <span class="meta-week">${esc(heading)}</span>
             <span class="meta-sub">${esc(binder.title)} · Mon–Wed</span>
           </div>
-          ${renderPrintTable(binder, week, [0, 1, 2], options.blankMode, wt, pLook, clock)}
+          ${renderPrintTable(binder, week, [0, 1, 2], options.blankMode, wt, pLook, clock, true, weekCorner(week))}
         </section>
         <section class="print-page recto"${themeAttr}>
           <div class="meta-bar">
             <span class="meta-sub">${esc(week.dateRange)}</span>
             <span class="meta-sub">${schedule.summary.totalTeachingWeeks} Teaching Weeks Total</span>
           </div>
-          <div class="right-grid">
-            <div>${renderPrintTable(binder, week, [3, 4], options.blankMode, wt, pLook, clock)}</div>
+          <div class="right-grid" style="grid-template-columns:${rightShare.toFixed(2)}% ${(100 - rightShare).toFixed(2)}%">
+            <div>${renderPrintTable(binder, week, [3, 4], options.blankMode, wt, pLook, clock, false)}</div>
             <div class="notes-panel">
               <div class="notes-hdr">NOTES</div>
               <div class="notes-body">${notesHtml}</div>
@@ -317,6 +320,12 @@ export function buildPrintSpreadHTML(
   .right-grid { display: grid; grid-template-columns: 73% 27%; align-items: stretch; }
   .tt-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5pt; border: 1.5px solid #2b2f36; }
   .tt-table th, .tt-table td { border: 0.8px solid #484e57; padding: 0; vertical-align: top; overflow: hidden; }
+  .hdr-one { line-height: 1.15; }
+  .hdr-dd { font-size: 10.5pt; font-weight: 800; white-space: nowrap; }
+  .hdr-corner { background: transparent !important; text-align: center; vertical-align: middle !important; line-height: 1; padding: 0 !important; }
+  .hdr-corner .wk-k { display: block; font-size: 6pt; font-weight: 700; letter-spacing: 0.1em; color: #64748b; white-space: normal; }
+  .hdr-corner .wk-n { display: block; font-size: 14pt; font-weight: 800; color: #1d3f7a; }
+  .hdr-corner .wk-of { display: block; font-size: 6pt; color: #64748b; }
   .hdr-top { background: #e8eaed; font-weight: 700; text-align: center; vertical-align: middle !important; white-space: nowrap; }
   .hdr-date { background: #c9d5c5; font-weight: 600; text-align: center; vertical-align: middle !important; white-space: nowrap; }
   .hdr-day { background: #e6d8b9; font-weight: 700; text-align: center; vertical-align: middle !important; white-space: nowrap; }

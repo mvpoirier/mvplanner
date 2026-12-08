@@ -43,6 +43,8 @@ export const PRINT_THEME_CSS = `
   [data-themed][data-th-grid="bold"] .tt-table th, [data-themed][data-th-grid="bold"] .tt-table td { border-width: 1.4px; }
   [data-themed][data-th-grid="none"] .tt-table th, [data-themed][data-th-grid="none"] .tt-table td { border-color: color-mix(in srgb, var(--th-grid) 30%, var(--th-paper)); }
   [data-themed] .hdr-top, [data-themed] .notes-hdr { background: var(--th-head-top); color: var(--th-head-top-text); }
+  [data-themed] .hdr-corner .wk-n { color: var(--th-title); }
+  [data-themed] .hdr-corner .wk-k, [data-themed] .hdr-corner .wk-of { color: var(--th-muted); }
   [data-themed] .hdr-date { background: var(--th-date); color: var(--th-date-text); }
   [data-themed] .hdr-day { background: var(--th-day); color: var(--th-day-text); }
   [data-themed] .time-col { background: var(--th-label); color: var(--th-label-text); }
