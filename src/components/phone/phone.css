@@ -556,3 +556,4 @@ html[data-th-dark="1"] .ph-wh.on { color: #0f172a !important; }
 .ph-free { position: relative; }
 .ph-card .pt-now-chip, .ph-free .pt-now-chip, .ph-card .pt-next-chip, .ph-free .pt-next-chip { font-size: 10px; top: 6px; right: 6px; }
 .ph-free .pt-now-chip, .ph-free .pt-next-chip { right: 32px; }
+.ph-card .pt-now-digital { font-size: 14px; padding: 0 6px; }

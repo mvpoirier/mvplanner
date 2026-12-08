@@ -10,6 +10,21 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.22.0] — 2026-12-08
+### Added
+- **Periods & times** in the theme editor (☰ → Look → Themes… → Edit): choose how the period column, bell times, breaks and the *Now* marker look. Every part can be switched on or off.
+- **Eight quick picks** to start from, then change anything: **Quiet classic** (the default), **Clear & friendly**, **Bold badges**, **Digital clock**, **Timeline**, **Departure board**, **Clockwork** and **Planner ink**.
+- **Label styles:** Classic, Name + times, Badge, Timeline, Digital clock (Paper, Watch or Dark screen), Departure board (light or dark), Clock face and Planner ink (handwritten).
+- **Period names** as typed, *Period 1* or just *1*. Show or hide start, end, late finish (the time in brackets) and length; leading zero (08:50).
+- **Period colours:** off, theme, rainbow, cover colour or your own colour for each period. **Row heights by period length** (longer lessons get taller rows, same page size).
+- **Breaks:** band, striped, dashed or line, with their times, ☕ 🍎 icons and a countdown during the break.
+- **Now marker** (screen only): outline (solid, dashed, glow, pulse), time label (minutes left, ends at, or a mm:ss countdown) as a chip, ribbon, digital clock or handwritten note, in the lesson or the period label, a progress bar, ring, sweep or line, colour (theme, red, class or your own), amber in the last 5 minutes, and **Next up** on the next lesson.
+- **Three new built-in themes:** **Digital Clock**, **Departure Board** and **Clockwork** (18 in all).
+- **Clock format** (Edit schedule → Clock): **13:45**, **1:45** or **1:45 pm**, for each timetable. Used by every theme, on screen, on the phone, in print and on the ID card.
+### Changed
+- The default look (Quiet classic) shows breaks striped with their times, and marks the lesson happening now by outlining its period label with the minutes left. Pick another quick pick, or switch parts off, to change it.
+- The phone view uses the same period styles, names, clock format and Now marker, so the website, Mac app and phone match. Printing uses the label style and clock format too (dark screens print on paper unless you print *As on screen*).
+
 ## [1.21.1] — 2026-12-07
 ### Fixed
 - **Which Google account is my sync file in?** Google Drive for desktop keeps one folder per Google account, and the sync file can easily end up in the wrong one, giving two separate files that never see each other's changes. The Mac app now names the account wherever it says where the file is: the Sync File panel and Synced pill (*Saved to Google Drive (you@school.org)*) and the startup check. It signs the file with this, so the website and phone show the same account once they open it.
