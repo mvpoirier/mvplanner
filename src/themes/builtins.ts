@@ -1,6 +1,9 @@
 // The built-in themes. "default" is the original MVPlanner look and is never changed by a theme.
 
 import type { ThemeColors, ThemeDef } from './types';
+import { periodPreset } from '../periods/look';
+
+const look = (id: string) => structuredClone(periodPreset(id)!.look);
 
 const DEFAULT_COLORS: ThemeColors = {
   desk: '#eef2f7',
@@ -253,6 +256,45 @@ export const BUILT_IN_THEMES: ThemeDef[] = [
     },
     fontHeading: 'courier-prime', fontLabels: 'courier-prime', fontNotes: 'patrick-hand',
     classStrength: 'soft', sticky: 'pinned', deskPattern: 'cork', flair: 'cork',
+  }),
+  make('digitalclock', 'Digital Clock', 'Clock digits and a 34:59 countdown', {
+    colors: {
+      desk: '#e8eef5', cover: '#1e3a8a', paper: '#fbfcfe', text: '#1e293b',
+      headTop: '#e6ecf5', headTopText: '#1e3a8a', dateRow: '#f1f5fb', dateRowText: '#334155',
+      dayRow: '#eef2f8', dayRowText: '#1e3a8a', label: '#f4f6fa', labelText: '#1e3a8a',
+      breaks: '#e2e8f0', breaksText: '#1e3a8a', empty: '#f8fafc', grid: '#cbd5e1', title: '#1e3a8a',
+      today: '#2563eb',
+    },
+    fontHeading: 'orbitron', fontLabels: 'inter',
+    classStyle: 'bar', corners: 'rounded', deskPattern: 'grid',
+    tabs: { colours: 'one', color: '#dbeafe', today: '#2563eb', shape: 'slim' },
+    periods: look('digital'),
+  }),
+  make('departures', 'Departure Board', 'Flip-board times, bell in 35 min', {
+    colors: {
+      desk: '#d9dde3', cover: '#1f2937', paper: '#f8f9fb', text: '#111827',
+      headTop: '#1f2937', headTopText: '#facc15', dateRow: '#eef0f3', dateRowText: '#1f2937',
+      dayRow: '#fef9c3', dayRowText: '#1f2937', label: '#eef1f5', labelText: '#1e3a8a',
+      breaks: '#e2e8f0', breaksText: '#1e3a8a', empty: '#f3f4f6', grid: '#9ca3af', title: '#1f2937',
+      today: '#ca8a04',
+    },
+    fontHeading: 'share-tech-mono', fontLabels: 'share-tech-mono',
+    classStyle: 'bar', deskPattern: 'none',
+    tabs: { colours: 'one', color: '#fef9c3', today: '#facc15', shape: 'square' },
+    periods: look('board'),
+  }),
+  make('clockwork', 'Clockwork', 'Clock faces and brass', {
+    colors: {
+      desk: '#e9dfcc', cover: '#6b4f2a', paper: '#fdfaf3', text: '#2f2416',
+      headTop: '#efe4cc', headTopText: '#4a3518', dateRow: '#f7f0e0', dateRowText: '#6b4f2a',
+      dayRow: '#f3e9d2', dayRowText: '#4a3518', label: '#fbf6ea', labelText: '#2f2416',
+      breaks: '#efe6d3', breaksText: '#6b4f2a', empty: '#fdfaf3', grid: '#c8b48e', title: '#8a6a2f',
+      today: '#b45309',
+    },
+    fontHeading: 'fraunces', fontLabels: 'source-sans',
+    classStrength: 'soft', corners: 'rounded', deskPattern: 'wood',
+    tabs: { colours: 'one', color: '#f3e9d2', today: '#b45309', shape: 'rounded' },
+    periods: look('clockwork'),
   }),
 ];
 

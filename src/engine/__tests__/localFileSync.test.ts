@@ -171,7 +171,7 @@ describe('v1.16.1 sync file safety', () => {
   });
 });
 
-describe('v1.21.2 file time moved but nobody else saved', () => {
+describe('v1.22.1 file time moved but nobody else saved', () => {
   // A file whose "last changed" time a cloud app can bump on its own, like Google Drive on Android.
   const driveFile = () => {
     const f = {

@@ -213,6 +213,40 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                   {fromOk ? `${fmt(from)}. Weeks before this keep the schedule they have now.` : 'Pick a date inside the school year.'}
                 </span>
               </div>
+              <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                <span className="font-bold text-slate-700">Clock</span>
+                <span role="radiogroup" aria-label="Clock format" className="inline-flex bg-slate-100 rounded-lg p-0.5 gap-0.5">
+                  {(
+                    [
+                      ['24', '13:45'],
+                      ['12', '1:45'],
+                      ['12ap', '1:45 pm'],
+                    ] as const
+                  ).map(([v, l]) => {
+                    const on = (binder.clockFormat ?? '24') === v;
+                    return (
+                      <button
+                        key={v}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() =>
+                          updateActiveBinder((b) => {
+                            const next = { ...b };
+                            if (v === '24') delete next.clockFormat;
+                            else next.clockFormat = v;
+                            return next;
+                          })
+                        }
+                        className={`px-2.5 py-1 rounded-md text-[12.5px] font-semibold cursor-pointer ${on ? 'bg-white text-[#1d3f7a] shadow-sm' : 'text-slate-600'}`}
+                      >
+                        {l}
+                      </button>
+                    );
+                  })}
+                </span>
+                <span className="text-slate-500 text-[12px]">How bell times show on screen, on the phone and in print. Changes right away, for the whole year.</span>
+              </div>
               <div role="tablist" className="flex gap-1 border-b border-slate-200">
                 {tabBtn('grid', 'Cycle grid')}
                 {tabBtn('classes', 'Classes')}

@@ -21,6 +21,10 @@ import { printHtmlDocument, type PrintOutcome } from './printHtml';
 import { escHtml, safeColor } from '../../engine/html';
 import type { PrintLook, ThemeDef } from '../../themes/types';
 import { clsAttrs, pageAttrs, PRINT_THEME_CSS, softBg, weekTheme } from '../../themes/print';
+import { periodLookOf } from '../../themes/engine';
+import { DEFAULT_PERIOD_LOOK, isClockFormat, type ClockFormat, type PeriodLook } from '../../periods/look';
+import { breakLabelHtml, labelCells, PERIODS_CSS, tableAttrs } from '../../periods/render';
+import { rowTimes, rowWeights } from '../../periods/format';
 
 const esc = escHtml;
 
@@ -63,7 +67,16 @@ function renderPrintTable(
   dayIndices: number[],
   blankMode: boolean,
   theme: ThemeDef | null = null,
+  look: PeriodLook = DEFAULT_PERIOD_LOOK,
+  clock: ClockFormat = '24',
 ): string {
+  // Row heights: the fixed heights fill the page; "by lesson length" shares the same total.
+  const fixedMm = binder.periods.map((p) => getRowHeightMm(p.kind));
+  const totalMm = fixedMm.reduce((a, b) => a + b, 0);
+  const w = rowWeights(binder.periods, look, (p) => getRowHeightMm(p.kind));
+  const wSum = w.reduce((a, b) => a + b, 0) || 1;
+  const rowMm = look.rowHeights === 'length' ? w.map((x) => (x / wSum) * totalMm) : fixedMm;
+  let labelIndex = -1;
   // The right page's table fills 73% of the page (Notes take the rest), so its label columns are
   // scaled up to match the left page's exactly.
   const cols = `<colgroup>${labelColWidths(dayIndices.length === 3 ? 1 : 0.73, dayIndices.length)
@@ -93,8 +106,9 @@ function renderPrintTable(
     .join('')}</tr>`;
 
   const bodyRows = binder.periods
-    .map((period) => {
-      const h = getRowHeightMm(period.kind);
+    .map((period, pi) => {
+      const h = rowMm[pi].toFixed(2);
+      const times = rowTimes(binder.periods, pi);
       if (period.kind === 'divider') {
         const cells = dayIndices
           .map((di) => {
@@ -105,10 +119,14 @@ function renderPrintTable(
             return `<td class="div-cell" style="background:${safeColor(slot.course.color, '#e2e4e8')};color:${safeColor(slot.course.textColor, '#1e2022')};font-weight:800">${esc(slot.course.code)}</td>`;
           })
           .join('');
-        return `<tr style="height:${h}mm"><td colspan="2" class="div-cell">${esc(period.label)}</td>${cells}</tr>`;
+        return `<tr class="pt-brow tt-divider-row" style="height:${h}mm"><td colspan="2" class="div-cell pt-bcell">${breakLabelHtml(period, times, look, clock)}</td>${cells}</tr>`;
       }
 
-      const timeSub = `<div class="time-sub"><span>${esc(period.start ?? '')}</span><span>${esc(period.end ?? '')}${period.endAlt ? `<br/>(${esc(period.endAlt)})` : ''}</span></div>`;
+      labelIndex++;
+      const lc = labelCells(period, times, look, clock, labelIndex);
+      const labelTds = lc.merged
+        ? `<td colspan="2" class="time-col ${lc.cls}" style="${lc.style}">${lc.html}</td>`
+        : `<td class="time-col ${lc.cls}" style="${lc.style}">${lc.html}</td><td style="padding:0;vertical-align:stretch">${lc.subHtml ?? ''}</td>`;
 
       const cells = dayIndices
         .map((di) => {
@@ -162,11 +180,14 @@ function renderPrintTable(
         })
         .join('');
 
-      return `<tr style="height:${h}mm"><td class="time-col">${esc(period.label)}</td><td style="padding:0;vertical-align:stretch">${timeSub}</td>${cells}</tr>`;
+      return `<tr style="height:${h}mm">${labelTds}${cells}</tr>`;
     })
     .join('');
 
-  return `<table class="tt-table">${cols}<tbody>${hdrTop}${hdrDate}${hdrDay}${bodyRows}</tbody></table>`;
+  const attrs = Object.entries(tableAttrs(look))
+    .map(([k, v]) => ` ${k}="${esc(v)}"`)
+    .join('');
+  return `<table class="tt-table"${attrs}>${cols}<tbody>${hdrTop}${hdrDate}${hdrDay}${bodyRows}</tbody></table>`;
 }
 
 export function buildPrintSpreadHTML(
@@ -194,6 +215,11 @@ export function buildPrintSpreadHTML(
   const pageSizeCss = options.paperSize === 'LETTER' ? 'letter portrait' : 'A4 portrait';
   const pageWidth = options.paperSize === 'LETTER' ? '8.5in' : '210mm';
   const pageHeight = options.paperSize === 'LETTER' ? '11in' : '297mm';
+  // Periods and times: the theme's look (Default look prints Quiet classic). Dark clock screens
+  // print light unless the page prints "As on screen".
+  let pLook = options.theme && options.look && options.look.look !== 'default' ? periodLookOf(options.theme) : DEFAULT_PERIOD_LOOK;
+  if (pLook.screen === 'dark' && options.look?.look !== 'screen') pLook = { ...pLook, screen: 'paper' };
+  const clock: ClockFormat = isClockFormat(binder.clockFormat) ? binder.clockFormat : '24';
 
   const pagesHtml = slice
     .map((week) => {
@@ -214,7 +240,7 @@ export function buildPrintSpreadHTML(
             <span class="meta-week">${esc(heading)}</span>
             <span class="meta-sub">${esc(binder.title)} · Mon–Wed</span>
           </div>
-          ${renderPrintTable(binder, week, [0, 1, 2], options.blankMode, wt)}
+          ${renderPrintTable(binder, week, [0, 1, 2], options.blankMode, wt, pLook, clock)}
         </section>
         <section class="print-page recto"${themeAttr}>
           <div class="meta-bar">
@@ -222,7 +248,7 @@ export function buildPrintSpreadHTML(
             <span class="meta-sub">${schedule.summary.totalTeachingWeeks} Teaching Weeks Total</span>
           </div>
           <div class="right-grid">
-            <div>${renderPrintTable(binder, week, [3, 4], options.blankMode, wt)}</div>
+            <div>${renderPrintTable(binder, week, [3, 4], options.blankMode, wt, pLook, clock)}</div>
             <div class="notes-panel">
               <div class="notes-hdr">NOTES</div>
               <div class="notes-body">${notesHtml}</div>
@@ -286,6 +312,8 @@ export function buildPrintSpreadHTML(
   .callout { font-size: 8pt; border-left: 2px solid #c02323; background: rgba(192,35,35,0.05); padding: 3px 5px; margin-bottom: 5px; ${options.noteFont === 'handwritten' ? 'font-family: "Comic Sans MS", "Bradley Hand", cursive, sans-serif;' : ''} }
   ${options.theme ? `${options.fontCss ?? ''}
 ${PRINT_THEME_CSS}` : ''}
+  ${PERIODS_CSS}
+  .time-col.pt-cell { font-size: 8.5pt; }
   @media print {
     body { background: #fff; }
     .print-page { margin: 0; box-shadow: none; }

@@ -1,6 +1,8 @@
 // Timetable themes: how the binder looks. A theme changes colours, fonts and shapes only;
 // lessons, notes, class colours and settings never change.
 
+import type { PeriodLook } from '../periods/look';
+
 /** Every colour a theme sets. Hex colours only (#rrggbb), so imported themes can't inject CSS. */
 export interface ThemeColors {
   /** Behind the binder. */
@@ -92,6 +94,8 @@ export interface ThemeDef {
   flair: ThemeFlair;
   /** School Colours: the two colours the palette is built from. */
   schoolColors?: [string, string];
+  /** Period labels, bell times, breaks and the Now marker. Missing = Quiet classic. */
+  periods?: PeriodLook;
 }
 
 /** How a theme prints (Print / Export and ID cards). Remembered per theme. */

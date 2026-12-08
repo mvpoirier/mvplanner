@@ -21,6 +21,8 @@ import vt323Url from '@fontsource/vt323/files/vt323-latin-400-normal.woff2?url';
 import courier400Url from '@fontsource/courier-prime/files/courier-prime-latin-400-normal.woff2?url';
 import courier700Url from '@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2?url';
 import atkinson400Url from '@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2?url';
+import orbitronUrl from '@fontsource-variable/orbitron/files/orbitron-latin-wght-normal.woff2?url';
+import shareTechMonoUrl from '@fontsource/share-tech-mono/files/share-tech-mono-latin-400-normal.woff2?url';
 import atkinson700Url from '@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2?url';
 
 interface FontFile {
@@ -64,6 +66,8 @@ export const FONT_CHOICES: FontChoice[] = [
   { id: 'special-elite', label: 'Special Elite (typewriter)', family: '"MVP Special Elite", "Courier New", monospace', kind: 'Mono', files: [{ url: specialEliteUrl, weight: '400' }] },
   { id: 'courier-prime', label: 'Courier Prime', family: '"MVP Courier Prime", "Courier New", monospace', kind: 'Mono', files: [{ url: courier400Url, weight: '400' }, { url: courier700Url, weight: '700' }] },
   { id: 'plex-mono', label: 'IBM Plex Mono', family: '"MVP Plex Mono", ui-monospace, monospace', kind: 'Mono', files: [{ url: plexMono400Url, weight: '400' }, { url: plexMono600Url, weight: '600' }] },
+  { id: 'orbitron', label: 'Orbitron (digital clock)', family: '"MVP Orbitron", ui-monospace, monospace', kind: 'Display', files: [{ url: orbitronUrl, weight: '400 900' }] },
+  { id: 'share-tech-mono', label: 'Share Tech Mono (flip board)', family: '"MVP Share Tech Mono", ui-monospace, monospace', kind: 'Mono', files: [{ url: shareTechMonoUrl, weight: '400' }] },
   { id: 'vt323', label: 'VT323 (retro screen)', family: '"MVP VT323", ui-monospace, monospace', kind: 'Mono', files: [{ url: vt323Url, weight: '400' }], scale: 1.4 },
 ];
 

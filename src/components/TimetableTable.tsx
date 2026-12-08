@@ -27,6 +27,10 @@ import { UnitTag } from './UnitTag';
 import { usePlannerStore, type SelectedCell } from '../store/usePlannerStore';
 import { useActiveTheme } from '../themes/useTheme';
 import { classVars, isPlainDefault, paperIsDark } from '../themes/engine';
+import { usePeriodLook } from '../periods/usePeriodLook';
+import { labelCells, breakLabelHtml, tableAttrs } from '../periods/render';
+import { nowIn, rowTimes, rowWeights, parseClock } from '../periods/format';
+import { NextUpChip, NowOverlay, nowColour, useNowMinutes } from '../periods/NowMarker';
 
 function getRowWeight(period: PeriodRow): number {
   if (period.height) return period.height;
@@ -96,12 +100,38 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   /** Outline today's whole column (screen only). */
   const todayCol = (iso: string, periodId?: string) =>
     iso === today ? ` today-col${periodId === lastPeriodId ? ' today-col-last' : ''}` : '';
-  const totalWeight = binder.periods.reduce((acc, p) => acc + getRowWeight(p), 0) || 1;
+  const { look, clock } = usePeriodLook(week.mondayIso);
+  const weights = rowWeights(binder.periods, look, getRowWeight);
+  const totalWeight = weights.reduce((acc, w) => acc + w, 0) || 1;
+  // Now marker: only while today is on this page and it is a school day.
+  const todayDay = dayIndices.map((di) => week.days[di]).find((d) => d.iso === today && d.inBinderRange && !d.classification.pause);
+  const needSeconds = look.now.label === 'countdown';
+  const nowMin = useNowMinutes(!!todayDay && look.now.on, needSeconds ? 1 : 15);
+  const nowOn = !!todayDay && look.now.on;
+  const nowRows = binder.periods.map((p, i) => {
+    if (!nowOn) return null;
+    const tm = rowTimes(binder.periods, i);
+    return nowIn(tm.start, tm.end, nowMin);
+  });
+  // Next up: the next lesson today with a class, within 90 minutes.
+  const nextUp = (() => {
+    if (!nowOn || !todayDay || !look.now.nextUp) return null;
+    for (let i = 0; i < binder.periods.length; i++) {
+      const p = binder.periods[i];
+      if (p.kind === 'divider') continue;
+      const st = parseClock(p.start);
+      if (st === null || st <= nowMin) continue;
+      if (st - nowMin > 90) return null;
+      if (resolveSlot(binder, todayDay, p).course) return { periodId: p.id, inMin: Math.ceil(st - nowMin) };
+    }
+    return null;
+  })();
+  let labelIndex = -1;
   // Reserve ~11.5% for the 3 header rows; distribute remaining ~88.5% proportionally across periods
   const bodyBudgetPct = 88.5;
 
   return (
-    <table className="tt-table">
+    <table className="tt-table" {...tableAttrs(look)}>
       <colgroup>
         {labelColWidths(pageShare, dayIndices.length).map((w, i) => (
           <col key={i} style={{ width: `${w}%` }} />
@@ -167,17 +197,26 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
           })}
         </tr>
 
-        {binder.periods.map((period) => {
-          const pct = ((getRowWeight(period) / totalWeight) * bodyBudgetPct).toFixed(3);
+        {binder.periods.map((period, pi) => {
+          const pct = ((weights[pi] / totalWeight) * bodyBudgetPct).toFixed(3);
+          const times = rowTimes(binder.periods, pi);
+          const nowHere = nowRows[pi];
 
           if (period.kind === 'divider') {
+            const breakChip =
+              nowHere && look.breaks.countdown ? (
+                <span className="pt-break-chip" style={{ '--pt-now': nowColour(look, nowHere) } as React.CSSProperties}>
+                  {nowHere.leftMin} min left
+                </span>
+              ) : null;
             return (
               <tr key={period.id} className="tt-divider-row" style={{ height: `${pct}%` }}>
-                <td colSpan={2}>{period.label}</td>
+                <td colSpan={2} title={period.label} dangerouslySetInnerHTML={{ __html: breakLabelHtml(period, times, look, clock) }} />
                 {dayIndices.map((di) => {
                   const d = week.days[di];
                   const slot = resolveSlot(binder, d, period);
-                  if (!slot.course) return <td key={d.iso} className={todayCol(d.iso, period.id)} />;
+                  const chip = d.iso === today ? breakChip : null;
+                  if (!slot.course) return <td key={d.iso} className={todayCol(d.iso, period.id)}>{chip}</td>;
                   return (
                     <td
                       key={d.iso}
@@ -194,6 +233,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                       }
                     >
                       {slot.course.code}
+                      {chip}
                     </td>
                   );
                 })}
@@ -201,22 +241,44 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
             );
           }
 
+          labelIndex++;
+          const lc = labelCells(period, times, look, clock, labelIndex);
+          const nowCol = nowHere ? nowColour(look, nowHere) : '';
+          const labelStyle: React.CSSProperties = Object.fromEntries(
+            lc.style.split(';').filter(Boolean).map((kv) => kv.split(':') as [string, string]),
+          );
+          if (nowHere) {
+            (labelStyle as Record<string, string>)['--pt-now'] = nowCol;
+            if (look.now.fillLabel)
+              labelStyle.backgroundImage = `linear-gradient(color-mix(in srgb, ${nowCol} 22%, transparent) 0 ${(nowHere.progress * 100).toFixed(1)}%, transparent ${(nowHere.progress * 100).toFixed(1)}%)`;
+          }
+          const labelNow =
+            nowHere && look.now.labelPlace === 'period' && look.now.label !== 'off' ? (
+              <div>
+                <span className="pt-label-now">
+                  {look.now.label === 'countdown'
+                    ? `${Math.floor(nowHere.leftSec / 60)}:${String(nowHere.leftSec % 60).padStart(2, '0')}`
+                    : `${nowHere.leftMin} min`}
+                </span>
+              </div>
+            ) : null;
+          const labelCls = `tt-time-col text-[10px] ${lc.cls}${nowHere && look.now.highlightLabel ? ' pt-now-hl' : ''}`;
           return (
             <tr key={period.id} style={{ height: `${pct}%` }}>
-              <td className="tt-time-col text-[10px]">{period.label}</td>
-              <td style={{ padding: 0, verticalAlign: 'stretch' }}>
-                <div className="tt-time-sub">
-                  <span>{period.start ?? ''}</span>
-                  <span>
-                    {period.end ?? ''}
-                    {period.endAlt && (
-                      <>
-                        <br />({period.endAlt})
-                      </>
-                    )}
-                  </span>
-                </div>
-              </td>
+              {lc.merged ? (
+                <td colSpan={2} className={labelCls} style={labelStyle}>
+                  <div dangerouslySetInnerHTML={{ __html: lc.html }} />
+                  {labelNow}
+                </td>
+              ) : (
+                <>
+                  <td className={labelCls} style={labelStyle}>
+                    <div dangerouslySetInnerHTML={{ __html: lc.html }} />
+                    {labelNow}
+                  </td>
+                  <td style={{ padding: 0, verticalAlign: 'stretch' }} dangerouslySetInnerHTML={{ __html: lc.subHtml ?? '' }} />
+                </>
+              )}
               {dayIndices.map((di) => {
                 const day = week.days[di];
                 const slot = resolveSlot(binder, day, period);
@@ -459,6 +521,20 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                       >
                         <Trash2 className="w-3 h-3" strokeWidth={2.2} />
                       </button>
+                    )}
+                    {nowHere && day.iso === today && !slot.exceptionKind && (
+                      <NowOverlay
+                        look={look}
+                        info={nowHere}
+                        end={times.end}
+                        clock={clock}
+                        nowMin={nowMin}
+                        colour={nowColour(look, nowHere, slot.course && themed ? undefined : slot.course?.color)}
+                        withLabel={look.now.labelPlace === 'lesson'}
+                      />
+                    )}
+                    {nextUp && nextUp.periodId === period.id && day.iso === today && (
+                      <NextUpChip inMin={nextUp.inMin} colour={nowColour(look, null)} />
                     )}
                   </td>
                 );

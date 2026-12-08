@@ -301,6 +301,8 @@ export interface AcademicYearBinder {
   createdAt?: string;
   /** Theme (look only): a built-in theme id or one of workspace.customThemes. Missing = Default. */
   themeId?: string;
+  /** How bell times show everywhere: 13:45 (default), 1:45 or 1:45 pm. */
+  clockFormat?: '24' | '12' | '12ap';
 }
 
 export interface PlannerWorkspace {

@@ -41,12 +41,13 @@ import { normaliseWorkspace, usePlannerStore } from '../../store/usePlannerStore
 const byId = (id: string) => BUILT_IN_THEMES.find((t) => t.id === id)!;
 
 describe('built-in themes', () => {
-  it('has the 15 agreed themes, Default first', () => {
+  it('has the 18 agreed themes, Default first', () => {
     expect(BUILT_IN_THEMES.map((t) => t.id)).toEqual([
       'default', 'clean', 'midnight', 'fieldnotes', 'chalkboard', 'pop', 'seasons', 'school',
       'contrast', 'sunset', 'blueprint', 'bujo', 'watercolour', 'terminal', 'cork',
+      'digitalclock', 'departures', 'clockwork',
     ]);
-    expect(new Set(BUILT_IN_THEMES.map((t) => t.name)).size).toBe(15);
+    expect(new Set(BUILT_IN_THEMES.map((t) => t.name)).size).toBe(18);
   });
 
   it('every built-in theme passes its own safety check unchanged (apart from its id)', () => {

@@ -75,3 +75,20 @@
   .theme-card-actions { opacity: 1; }
   .theme-editor { top: auto; height: 62vh; width: 100vw; border-radius: 16px 16px 0 0; }
 }
+
+/* Theme editor → Periods & times */
+.th-sub { font-size: 11px; font-weight: 700; color: #475569; margin: 12px 0 2px; }
+.th-check.compact { margin: 3px 0; font-size: 12px; align-items: center; }
+.th-check.compact input { margin-top: 0; }
+.pt-picks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 4px 0 8px; }
+.pt-pick { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 5px; border: 1.5px solid #e2e8f0; border-radius: 9px; background: #fff; cursor: pointer; text-align: left; }
+.pt-pick:hover { border-color: #93c5fd; }
+.pt-pick.on { border-color: #2563eb; background: #eff6ff; }
+.pt-pick-name { font-size: 11px; font-weight: 700; color: #334155; padding: 0 2px; }
+.pt-pick.on .pt-pick-name { color: #1d4ed8; }
+.pt-sample { display: flex; height: 54px; border: 1px solid #cbd5e1; border-radius: 5px; overflow: hidden; background: #f8fafc; font-size: 8px; }
+.pt-sample > .tt-time-col { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 8px !important; padding: 2px; color: #1f242b; background: #eceef0; }
+.pt-sample-sub { flex: 1; display: flex; }
+.pt-sample-sub .tt-time-sub { flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; padding: 2px 4px; font-size: 8px; background: #f4f5f6; }
+.pt-sample .pt-face { width: 26px; height: 26px; }
+.pt-now-opts { margin-left: 4px; padding-left: 10px; border-left: 2px solid #e2e8f0; }
