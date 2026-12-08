@@ -215,6 +215,17 @@ function todayNav(binder: AcademicYearBinder): { weekIndex: number; phoneDayInde
 const NAV_ZERO = { weekIndex: 0, phoneDayIndex: 0 };
 const now = () => new Date().toISOString();
 
+/**
+ * The save stamp for a new edit: now, but never older than the copy it was made on. A computer
+ * whose clock runs a little behind another's would otherwise stamp its edit "older" than the copy
+ * it loaded, and the sync file would see a false "older copy".
+ */
+export function editStamp(previous: string | undefined, at: string = now()): string {
+  const prev = previous ? Date.parse(previous) : NaN;
+  if (Number.isNaN(prev) || Date.parse(at) > prev) return at;
+  return new Date(prev + 1).toISOString();
+}
+
 const initialWorkspace = createInitialWorkspace();
 
 export const usePlannerStore = create<PlannerState>((set, get) => {
@@ -254,7 +265,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     const history = opts.history ?? true;
     const joinsGroup = history && !!opts.group && opts.group === state.editGroup;
     set({
-      workspace: { ...nextWs, updatedAt: now() },
+      workspace: { ...nextWs, updatedAt: editStamp(state.workspace.updatedAt) },
       ...(history && !joinsGroup
         ? { past: [...state.past.slice(-(MAX_HISTORY - 1)), state.workspace.binders], future: [] }
         : {}),

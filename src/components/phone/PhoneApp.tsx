@@ -70,13 +70,40 @@ interface PhoneAppProps {
   onThemes: () => void;
 }
 
-const SYNC_DOT: Partial<Record<FileSyncStatus, [string, string]>> = {
-  idle: ['#22c55e', 'Synced'],
-  saving: ['#f59e0b', 'Saving to your sync file'],
-  'needs-permission': ['#f59e0b', 'Sync paused: tap to reconnect'],
-  conflict: ['#ef4444', 'Sync conflict: tap to choose'],
-  error: ['#ef4444', 'Sync problem: tap for details'],
+/** The header's sync button: a cloud showing the state, with a word under it (v1.24.1). */
+const SYNC_STATE: Record<FileSyncStatus, { color: string | null; word: string; label: string; glyph: 'check' | 'up' | 'alert' | 'off' }> = {
+  idle: { color: '#22c55e', word: 'Synced', label: 'Synced: tap for sync settings', glyph: 'check' },
+  saving: { color: '#f59e0b', word: 'Saving…', label: 'Saving to your sync file', glyph: 'up' },
+  'needs-permission': { color: '#f59e0b', word: 'Reconnect', label: 'Sync paused: tap to reconnect', glyph: 'up' },
+  conflict: { color: '#ef4444', word: 'Check sync', label: 'Sync conflict: tap to choose which copy to keep', glyph: 'alert' },
+  error: { color: '#ef4444', word: 'Check sync', label: 'Sync problem: tap for details', glyph: 'alert' },
+  unlinked: { color: null, word: 'Not synced', label: 'Not synced: tap to set up a sync file', glyph: 'off' },
+  unsupported: { color: null, word: 'Not synced', label: 'Not synced: tap to save or open a copy', glyph: 'off' },
 };
+
+const GLYPHS = {
+  check: <path d="m9 14 2 2 4-4" />,
+  up: (
+    <>
+      <path d="M12 12v6" />
+      <path d="m9 15 3-3 3 3" />
+    </>
+  ),
+  alert: (
+    <>
+      <path d="M12 11v3" />
+      <path d="M12 17h.01" />
+    </>
+  ),
+  off: <path d="m2 2 20 20" />,
+};
+
+const SyncCloud: React.FC<{ glyph: keyof typeof GLYPHS }> = ({ glyph }) => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+    {GLYPHS[glyph]}
+  </svg>
+);
 
 export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
   const { binder, schedule, week, weekIndex } = p;
@@ -215,7 +242,7 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
     }
   })();
 
-  const dot = SYNC_DOT[p.syncStatus];
+  const sync = SYNC_STATE[p.syncStatus] ?? SYNC_STATE.unlinked;
 
   return (
     <TouchEditContext.Provider value={true}>
@@ -234,12 +261,15 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
             </div>
             <button
               type="button"
-              className="ph-hbtn ph-sync"
+              className={`ph-sync${sync.color ? '' : ' ph-sync-off'}`}
               onClick={p.onSync}
-              aria-label={dot ? dot[1] : 'Not synced: tap to set up a sync file'}
-              title={dot ? dot[1] : 'Not synced'}
+              aria-label={sync.label}
+              title={sync.label}
             >
-              <i style={{ background: dot ? dot[0] : 'transparent', borderColor: dot ? 'transparent' : 'currentColor' }} />
+              <span className="ph-sync-icon" style={sync.color ? { color: sync.color } : undefined}>
+                <SyncCloud glyph={sync.glyph} />
+              </span>
+              <span className="ph-sync-word">{sync.word}</span>
             </button>
             <button type="button" className="ph-today-btn" onClick={() => {
               p.onToday();

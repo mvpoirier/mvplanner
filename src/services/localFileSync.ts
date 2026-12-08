@@ -470,7 +470,9 @@ export function reconcileDecision(
   const localChanged = (local.updatedAt ?? '') !== base;
   const fileChanged = (file.updatedAt ?? '') !== base;
   if (localChanged && fileChanged) return 'conflict';
-  if (fileChanged) return 'file';
+  // Only the file changed, but to an OLDER copy than this device's (e.g. a cloud app put back an
+  // old version): never load it silently, ask which copy to keep.
+  if (fileChanged) return newer === 'local' ? 'conflict' : 'file';
   if (localChanged) return 'local';
   return newer;
 }

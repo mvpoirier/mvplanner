@@ -10,6 +10,16 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.24.1] — 2026-12-08
+### Changed
+- **Clearer sync icon on the phone:** the small dot at the top is now a cloud with a word under it: green **Synced**, amber **Saving…** or **Reconnect**, red **Check sync**, or a crossed-out **Not synced**. Tap it for the Sync File panel.
+- Sync messages on a phone say "this phone" and point to the sync icon at the top (not a button "bottom right").
+### Fixed
+- **An older sync file can no longer replace newer work when MVPlanner opens.** If a cloud app puts back an old version of the file, you're asked which copy to keep (and the copy you replace is kept in Saved versions), instead of the older copy loading silently.
+- **No false "older copy" warning from clock differences:** a computer whose clock runs a few seconds behind another's no longer stamps its edits as older than the copy it loaded.
+- **Locked sync file on the website:** if you open a passphrase-locked sync file before turning on the lock, turning on the same lock now opens it straight away.
+- **Opening a sync file over the untouched Demo** no longer uses up one of the Saved versions slots.
+
 ## [1.24.0] — 2026-12-08
 ### Changed
 - **Slimmer binder pages.** The period column on the left page is now one slim column: the period name in the middle, the start time top right and the end time bottom right (with a second, bracketed end time underneath for a different bell schedule). Choose **Period column: Slim / Wide** in the theme editor's Periods & times to go back to the old two columns.
