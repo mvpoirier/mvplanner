@@ -120,6 +120,8 @@ export const ThemeEditor: React.FC<{
     setDraft({ ...copyTheme(base), id: draft.id, name: draft.name, basedOn: base.id });
   };
   const baseName = builtInTheme(draft.basedOn ?? '')?.name;
+  // The theme's own extras, so unticking them can be undone (13.11)
+  const baseFlair = builtInTheme(draft.basedOn ?? '')?.flair ?? (draft.flair !== 'none' ? draft.flair : undefined);
 
   const colorInput = (k: ColorKey, label: string) => {
     const optional = k === 'cover' || k === 'sticky' || k === 'stickyText';
@@ -340,11 +342,11 @@ export const ThemeEditor: React.FC<{
         )}
         <div className="th-note">The arrow keys and month tabs always turn pages. With “Reduce motion” on, pages fade.</div>
 
-        {draft.flair !== 'none' && draft.flair !== 'seasons' && draft.flair !== 'school' && (
+        {baseFlair && baseFlair !== 'none' && baseFlair !== 'seasons' && baseFlair !== 'school' && (
           <>
             <div className="th-sec">Extras</div>
             <label className="th-check">
-              <input type="checkbox" checked onChange={() => set({ flair: 'none' })} />
+              <input type="checkbox" checked={draft.flair !== 'none'} onChange={(e) => set({ flair: e.target.checked ? baseFlair : 'none' })} />
               {baseName ?? 'Theme'} touches (special title, lines and notes)
             </label>
           </>

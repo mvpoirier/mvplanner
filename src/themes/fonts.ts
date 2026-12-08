@@ -111,6 +111,7 @@ async function toDataUrl(url: string): Promise<string> {
   const hit = dataUrlCache.get(url);
   if (hit) return hit;
   const res = await fetch(url);
+  if (!res.ok) throw new Error(`Font not loaded (${res.status})`);
   const buf = new Uint8Array(await res.arrayBuffer());
   let bin = '';
   for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));

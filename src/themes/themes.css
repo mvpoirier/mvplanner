@@ -158,8 +158,8 @@ html[data-th-corners="rounded"] .binder-title-btn { border-radius: 999px; }
 html[data-themed] .tt-hdr-top { background: var(--th-head-top); color: var(--th-head-top-text); }
 html[data-themed] .tt-hdr-date { background: var(--th-date); color: var(--th-date-text); }
 html[data-themed] .tt-hdr-day { background: var(--th-day); color: var(--th-day-text); }
-html[data-themed] .tt-hdr-top.is-today,
-html[data-themed] .tt-hdr-date.is-today { color: var(--th-today) !important; }
+html[data-themed] .tt-hdr-top.is-today { color: var(--th-today-top, var(--th-today)) !important; }
+html[data-themed] .tt-hdr-date.is-today { color: var(--th-today-date, var(--th-today)) !important; }
 html[data-themed] .tt-time-col { background: var(--th-label); color: var(--th-label-text); }
 html[data-themed] .tt-time-sub { background: var(--th-label); color: var(--th-label-sub); }
 html[data-themed] .tt-divider-row td:not([data-cls]) { background: var(--th-breaks); color: var(--th-breaks-text); }
@@ -401,3 +401,17 @@ html[data-th-dark="1"] .c-cohort .text-amber-950 { color: #fcd34d; }
 /* Sticky notes keep their own pastel colours unless the theme sets one, so keep the writing dark. */
 html[data-th-own-sticky="0"] .sticky-note,
 html[data-th-own-sticky="0"] .sticky-note textarea { color: #1f2937; }
+
+/* v1.22.2 reviewer fixes (report 13) */
+/* 13.1: the lesson editor on dark themes: a dark box, so light ink shows while typing */
+html[data-th-dark="1"] .inline-cell-editor { background: color-mix(in srgb, var(--th-paper) 90%, #000000); caret-color: var(--th-ink); }
+html[data-th-dark="1"] .inline-cell-editor.ink-pencil { color: var(--th-ink); }
+/* 13.8: highlights, links and pastel stickies stay readable on dark themes */
+html[data-themed] .note-mark { color: #111827; }
+html[data-th-dark="1"] .note-link { color: var(--th-ink-blue); }
+html[data-th-dark="1"] .note-link:hover { color: var(--th-ink); }
+html[data-th-own-sticky="0"] .sticky-note .ink-blue { color: #1648a8; }
+html[data-th-own-sticky="0"] .sticky-note .ink-red { color: #c02323; }
+/* 13.15: softer page-turn glare on dark paper */
+html[data-th-dark="1"] .turn-next .turn-shade-back { background: linear-gradient(270deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.12) 45%, rgba(0, 0, 0, 0.2)); }
+html[data-th-dark="1"] .turn-prev .turn-shade-back { background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.12) 45%, rgba(0, 0, 0, 0.2)); }

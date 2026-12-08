@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import type { AcademicYearBinder, IdCardOptions } from '../types/planner';
+import type { ThemeDef } from '../themes/types';
 import { buildIdCardHTML, clampHeightMm, clampWidthMm, ID_CARD_LIMITS, ID_CARD_SIZES } from '../services/exporters/idCard';
 
 const seg = (on: boolean) =>
@@ -30,7 +31,9 @@ export const IdCardPanel: React.FC<{
   binder: AcademicYearBinder;
   opts: IdCardOptions;
   onChange: (o: IdCardOptions) => void;
-}> = ({ binder, opts, onChange }) => {
+  /** The theme's print version, so the preview matches what prints (13.7). */
+  theme?: ThemeDef | null;
+}> = ({ binder, opts, onChange, theme = null }) => {
   const set = (patch: Partial<IdCardOptions>) => onChange({ ...opts, ...patch });
   const setLabel = (patch: Partial<IdCardOptions['label']>) => onChange({ ...opts, label: { ...opts.label, ...patch } });
   const presetId = ID_CARD_SIZES.find((s) => s.w === opts.widthMm && s.h === opts.heightMm)?.label;
@@ -50,8 +53,8 @@ export const IdCardPanel: React.FC<{
   };
   const preview = useMemo(() => {
     const zoom = Math.min(520 / (opts.widthMm * 3.78), 205 / (opts.heightMm * 3.78));
-    return `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#e2e8f0"><div style="zoom:${zoom.toFixed(3)};box-shadow:0 1px 4px rgba(0,0,0,.25)">${buildIdCardHTML(binder, opts)}</div></body></html>`;
-  }, [binder, opts]);
+    return `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#e2e8f0"><div style="zoom:${zoom.toFixed(3)};box-shadow:0 1px 4px rgba(0,0,0,.25)">${buildIdCardHTML(binder, opts, undefined, theme)}</div></body></html>`;
+  }, [binder, opts, theme]);
   const num = 'w-14 rounded-md border border-slate-300 px-1.5 py-1 text-right';
 
   return (
@@ -142,7 +145,7 @@ export const IdCardPanel: React.FC<{
         )}
         <Row label="Copies">
           <input type="number" min={1} max={10} value={opts.copies} onChange={(e) => set({ copies: Math.max(1, Math.min(10, Number(e.target.value) || 1)) })} className={num} aria-label="Copies" />
-          <span className="text-slate-500">on one A4 sheet, with dashed cut lines. Settings are saved with this timetable when you print.</span>
+          <span className="text-slate-500">on one sheet (A4 or US Letter, as picked above), with dashed cut lines. Settings are saved with this timetable when you print.</span>
         </Row>
       </div>
     </div>

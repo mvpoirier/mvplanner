@@ -92,3 +92,7 @@
 .pt-sample-sub .tt-time-sub { flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; padding: 2px 4px; font-size: 8px; background: #f4f5f6; }
 .pt-sample .pt-face { width: 26px; height: 26px; }
 .pt-now-opts { margin-left: 4px; padding-left: 10px; border-left: 2px solid #e2e8f0; }
+
+/* 13.10: short screens and 200% zoom get a taller sheet; narrow screens drop the hint */
+@media (max-height: 560px) { .themes-sheet { max-height: 88vh; } }
+@media (max-width: 640px) { .themes-hint { display: none; } }
