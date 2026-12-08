@@ -39,7 +39,7 @@ const DEMO_NOTES: [number, string, string, Partial<{ ink: 'pencil' | 'blue' | 'r
   [0, 'P1', 'Double-click any lesson to write your plan.'],
   [0, 'P2', 'Notes stay with the date, even when the cycle shifts.'],
   [0, 'P4', 'Right-click a lesson: add an event there, or turn off its reminder.'],
-  [0, 'BREAK1', 'Double-click a break to jot a quick note'],
+  [0, 'BREAK1', 'Double-click a break: quick note'],
   [1, 'P1', 'Press **⌘K** to search every note in the year.'],
   [1, 'P3', '← → flip the weeks. **D** jumps back to today.'],
   [2, 'P2', 'Lost a lesson? **Bump** moves your notes along.', { ink: 'blue' }],

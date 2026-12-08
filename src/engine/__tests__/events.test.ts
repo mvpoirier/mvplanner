@@ -239,3 +239,19 @@ describe('Replaced lessons, break notes and reminders', () => {
     expect(items.find((x) => x.periodId === 'P3')!.title).toBe('Assembly');
   });
 });
+
+describe('Printing events and break notes', () => {
+  it('prints event chips, a replaced lesson and a break note', async () => {
+    const { buildPrintSpreadHTML } = await import('../../services/exporters/printSpread');
+    const { createDemoBinder } = await import('../../presets/demoBinder');
+    const b = createDemoBinder('2026-12-08');
+    const idx = resolveSchedule(b).weeks.findIndex((w) => w.mondayIso === b.demoWeek);
+    const html = buildPrintSpreadHTML(b, idx, idx, { paperSize: 'A4', noteFont: 'sans', blankMode: false });
+    expect(html).toContain('🔥 Fire drill 10:40');
+    expect(html).toContain('Lesson cancelled');
+    expect(html).toContain('👪 Parents’ meeting');
+    expect(html).toContain('Double-click a break: quick note');
+    const blank = buildPrintSpreadHTML(b, idx, idx, { paperSize: 'A4', noteFont: 'sans', blankMode: true });
+    expect(blank).not.toContain('Double-click a break: quick note');
+  });
+});
