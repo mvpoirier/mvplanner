@@ -222,3 +222,9 @@ export function createInitialWorkspace(): PlannerWorkspace {
     updatedAt: undefined,
   };
 }
+
+/** Only the Demo Timetable, never edited (no save stamp): nothing worth keeping a copy of. */
+export function isUntouchedDemo(ws: PlannerWorkspace): boolean {
+  const ids = Object.keys(ws.binders);
+  return !ws.updatedAt && ids.length === 1 && ids[0] === DEMO_BINDER_ID;
+}

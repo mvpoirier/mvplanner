@@ -225,3 +225,13 @@ describe('v1.22.1 file time moved but nobody else saved', () => {
     expect(fileUnchangedSince(snap.workspace, mine.updatedAt!)).toBe(true);
   });
 });
+
+describe('v1.24.1 sync safety (review 11)', () => {
+  it('11.1: an older file never loads silently on reopen, even if only the file changed', () => {
+    const base = '2026-12-08T10:00:00Z';
+    const local = at(base); // untouched here since the last sync
+    expect(reconcileDecision(local, at('2026-12-08T09:00:00Z'), base)).toBe('conflict'); // cloud put back an old copy
+    expect(reconcileDecision(local, at('2026-12-08T11:00:00Z'), base)).toBe('file'); // a real newer save elsewhere
+    expect(reconcileDecision(at('2026-12-08T11:00:00Z'), at(base), base)).toBe('local');
+  });
+});

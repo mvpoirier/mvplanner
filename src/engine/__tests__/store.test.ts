@@ -18,9 +18,10 @@ import {
   RECOVERY_IDB_KEY,
   __resetPersistForTests,
   normaliseWorkspace,
+  editStamp,
   usePlannerStore,
 } from '../../store/usePlannerStore';
-import { createInitialWorkspace } from '../../presets/demoBinder';
+import { createInitialWorkspace, isUntouchedDemo } from '../../presets/demoBinder';
 import { listValidCourseSlots } from '../smartBumpEngine';
 import { ensureDailyVersion, listVersions, saveVersion } from '../../services/savedVersions';
 import { pickNewerCopy } from '../../services/localFileSync';
@@ -216,5 +217,20 @@ describe('v1.16.1 data safety', () => {
     store().undo();
     expect(text(last.key)).toBe('last lesson');
     expect(binder().unplaced ?? []).toHaveLength(0);
+  });
+});
+
+describe('v1.24.1 edit stamps and the untouched Demo (review 11)', () => {
+  it('11.2: a new edit is never stamped older than the copy it was made on', () => {
+    expect(editStamp('2026-12-08T10:00:05.000Z', '2026-12-08T10:00:00.000Z')).toBe('2026-12-08T10:00:05.001Z'); // clock behind
+    expect(editStamp('2026-12-08T10:00:00.000Z', '2026-12-08T10:00:09.000Z')).toBe('2026-12-08T10:00:09.000Z');
+    expect(editStamp(undefined, '2026-12-08T10:00:00.000Z')).toBe('2026-12-08T10:00:00.000Z');
+  });
+
+  it('11.5: only an unedited Demo on its own counts as untouched', () => {
+    const demo = createInitialWorkspace();
+    expect(isUntouchedDemo(demo)).toBe(true);
+    expect(isUntouchedDemo({ ...demo, updatedAt: '2026-12-08T10:00:00Z' })).toBe(false);
+    expect(isUntouchedDemo({ ...demo, binders: { ...demo.binders, other: demo.binders[demo.activeBinderId] } })).toBe(false);
   });
 });
