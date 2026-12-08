@@ -1,4 +1,4 @@
-// Toolbar / ☰ → Class view: every lesson for one class down one list, week by week, with unit
+// Toolbar / ☰ → Class View: every lesson for one class down one list, week by week, with unit
 // progress. Click a lesson to type in it (Tab → the class's next lesson, Shift+Tab → previous,
 // Enter saves, Shift+Enter adds a line, Esc stops). ↗ opens the lesson in the binder.
 // Lessons that no longer fit after a schedule change are listed at the top under "Not placed".
@@ -199,7 +199,7 @@ export const ClassViewModal: React.FC<{
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex flex-wrap items-center gap-2.5 px-5 py-3.5 border-b border-slate-200">
-          <h2 id="classview-title" className="text-base font-bold text-slate-900 mr-1">Class view</h2>
+          <h2 id="classview-title" className="text-base font-bold text-slate-900 mr-1">Class View</h2>
           <select
             value={courseId}
             onChange={(e) => setCourseId(e.target.value)}

@@ -135,6 +135,14 @@ describe('finding sync files on the Mac', () => {
     expect(found[1].where).toBe('MVPlanner');
   });
 
+  it('8.8: lots of other .json files never crowd out the MVPlanner folder', async () => {
+    const files: Record<string, string> = {};
+    for (let i = 0; i < 60; i++) files[`~/Drive/a-data-${String(i).padStart(2, '0')}.json`] = '{"x":1}';
+    files['~/Drive/MVPlanner/mvplanner-workspace.json'] = ws({ app: 'mac', at: '2026-12-01T10:00:00Z' });
+    const found = await findSyncFiles(fakeMac(files), '~/Drive');
+    expect(found.map((f) => f.path)).toEqual(['~/Drive/MVPlanner/mvplanner-workspace.json']);
+  });
+
   it('lists passphrase-locked files too', async () => {
     const locked = JSON.stringify(await encryptJSON(createInitialWorkspace(), 'pass'));
     const found = await findSyncFiles(fakeMac({ '~/Dropbox/MVPlanner/mvplanner-workspace.json': locked }), '~/Dropbox');

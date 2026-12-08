@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { Minus, Plus } from 'lucide-react';
 import type { AcademicYearBinder } from '../types/planner';
 import { usePlannerStore } from '../store/usePlannerStore';
+import { modKey } from '../platform/keys';
 import { useModal } from '../hooks/useModal';
 import {
   moveLessonToUnit,
@@ -158,7 +159,7 @@ const UnitEditor: React.FC<{
   };
   const saveEdit = () => {
     const n = Math.max(1, Math.min(200, Number(len) || u.total));
-    act((b) => setUnitLength(renameUnit(b, unitId, num, name), unitId, n), `${label} updated. ⌘Z to undo.`, true);
+    act((b) => setUnitLength(renameUnit(b, unitId, num, name), unitId, n), `${label} updated. ${modKey()}Z to undo.`, true);
   };
 
   const item = 'w-full text-left px-2 py-1.5 rounded-md hover:bg-slate-100 cursor-pointer';
@@ -208,7 +209,7 @@ const UnitEditor: React.FC<{
             aria-label="Move this lesson to another unit"
             onChange={(e) => {
               const to = binder.units?.[e.target.value];
-              act((b) => moveLessonToUnit(b, cellKey, e.target.value), to ? `Lesson moved to Unit ${to.number}. ⌘Z to undo.` : undefined, true);
+              act((b) => moveLessonToUnit(b, cellKey, e.target.value), to ? `Lesson moved to Unit ${to.number}. ${modKey()}Z to undo.` : undefined, true);
             }}
           >
             {siblings.map((x) => (
@@ -275,14 +276,14 @@ const UnitEditor: React.FC<{
           <button
             type="button"
             className={item}
-            onClick={() => act((b) => removeUnitFromLesson(b, cellKey), `Unit tag removed from this lesson. ⌘Z to undo.`, true)}
+            onClick={() => act((b) => removeUnitFromLesson(b, cellKey), `Unit tag removed from this lesson. ${modKey()}Z to undo.`, true)}
           >
             Remove from this lesson only
           </button>
           <button
             type="button"
             className={`${item} text-red-700`}
-            onClick={() => act((b) => removeUnit(b, unitId), `${label} removed from ${count} lesson${count === 1 ? '' : 's'}; notes kept. ⌘Z to undo.`, true)}
+            onClick={() => act((b) => removeUnit(b, unitId), `${label} removed from ${count} lesson${count === 1 ? '' : 's'}; notes kept. ${modKey()}Z to undo.`, true)}
           >
             Remove {label} from all {count} lesson{count === 1 ? '' : 's'}
           </button>

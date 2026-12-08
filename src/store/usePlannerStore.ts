@@ -523,7 +523,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       const binder = editable();
       if (!binder) return;
       putBinder(onlyIso ? withEventDaySkipped(binder, ev, onlyIso, now()) : withoutEvent(binder, ev.id));
-      get().showToast(onlyIso ? `“${ev.title}” taken off that day. ⌘Z to undo.` : `“${ev.title}” deleted. ⌘Z to undo.`);
+      get().showToast(onlyIso ? `“${ev.title}” taken off that day. ${modKey()}Z to undo.` : `“${ev.title}” deleted. ${modKey()}Z to undo.`);
     },
 
     moveReplacedLesson: (date, periodId) => {
@@ -541,7 +541,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       putBinder(remapTaskLessons({ ...binder, cellPlans: res.cellPlans }, courseId!, res.lessonMoves));
       const [d] = res.toKey.split('__');
       const code = binder.courses[courseId!]?.code ?? '';
-      get().showToast(`Moved the ${code} plan to its next lesson (${schedule.daysByIso[d]?.dow ?? ''} ${schedule.daysByIso[d]?.shortDate ?? d}). ⌘Z to undo.`);
+      get().showToast(`Moved the ${code} plan to its next lesson (${schedule.daysByIso[d]?.dow ?? ''} ${schedule.daysByIso[d]?.shortDate ?? d}). ${modKey()}Z to undo.`);
     },
 
     bumpCourseForward: (courseId, date, periodId, scope) => {
@@ -575,8 +575,8 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
           : `Moved ${result.movedCount} ${code} lesson${result.movedCount === 1 ? '' : 's'} along (${scope === 'blank' ? 'up to the next blank lesson' : 'all lessons from here'}).`;
       get().showToast(
         dropped.length
-          ? `${moved} The last ${code} lesson of the year had no room, so it is in Class View under “Not placed”. ⌘Z to undo.`
-          : `${moved} ⌘Z to undo.`,
+          ? `${moved} The last ${code} lesson of the year had no room, so it is in Class View under “Not placed”. ${modKey()}Z to undo.`
+          : `${moved} ${modKey()}Z to undo.`,
       );
       return result.movedCount;
     },

@@ -446,10 +446,15 @@ export default function App() {
 
   // Mac app: the startup check opens once when the app starts (unless turned off in it)
   const startupShownRef = useRef(false);
+  // Only the check that opens by itself at launch closes by itself; one opened from the menu stays.
+  const [startupAuto, setStartupAuto] = useState(false);
   useEffect(() => {
     if (!hydrated || locked || !desktopApp.isApp || startupShownRef.current) return;
     startupShownRef.current = true;
-    if (startupCheckEnabled()) setTool((t) => t ?? 'startup');
+    if (startupCheckEnabled()) {
+      setStartupAuto(true);
+      setTool((t) => t ?? 'startup');
+    }
   }, [hydrated, locked, desktopApp.isApp]);
 
   // Saved versions: today's copy is made the first time MVPlanner runs each day
@@ -935,7 +940,11 @@ export default function App() {
       )}
       <StartupCheckModal
         open={tool === 'startup'}
-        onClose={() => setTool(null)}
+        autoClose={startupAuto}
+        onClose={() => {
+          setTool(null);
+          setStartupAuto(false);
+        }}
         binder={activeBinder}
         schedule={schedule}
         desktopApp={desktopApp}

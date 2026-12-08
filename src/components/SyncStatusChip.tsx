@@ -57,7 +57,7 @@ export const SyncStatusChip: React.FC<SyncStatusChipProps> = ({ status, view, la
               text: 'Not synced',
               tone: 'idle',
               tipTitle: 'Saved in this browser only',
-              tipLines: ['Click to set up a sync file in iCloud, OneDrive or Dropbox.'],
+              tipLines: ['Click to set up a sync file in iCloud, OneDrive, Dropbox or Google Drive.'],
             };
     }
   })();

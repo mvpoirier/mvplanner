@@ -61,6 +61,7 @@ describe('startup check', () => {
     const s = summariseChecks(rows);
     expect(s.allOk).toBe(false);
     expect(s.allowable.map((r) => r.id)).toEqual(['notifications', 'fileAccess', 'sync']);
+    expect(s.allowCount).toBe(2); // the sync file reconnects with file access (review 8.5)
   });
 
   it('sends a turned-off permission to the Permissions window', () => {

@@ -103,7 +103,7 @@ export const RemindersDrawer: React.FC<Props> = ({ open, onClose, binder, schedu
                   <p>
                     {desktopApp.isApp
                       ? 'Allow MVPlanner to show notifications and use the menu bar.'
-                      : 'Allow notifications so reminders can pop up. On the website they only arrive while a MVPlanner tab is open; the Mac app reminds you even in the background.'}
+                      : 'Allow notifications so reminders can pop up. On the website they only arrive while an MVPlanner tab is open; the Mac app reminds you even in the background.'}
                   </p>
                   <button
                     type="button"

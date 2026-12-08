@@ -135,7 +135,7 @@ export const ThemeEditor: React.FC<{
         </span>
         <span className="flex items-center gap-1.5">
           {optional && value !== undefined && (
-            <button type="button" className="th-link" onClick={() => setColor(k, undefined)} title={k === 'cover' ? 'Use the cover chosen in ☰ → Look' : 'Use your own note colours'}>
+            <button type="button" className="th-link" onClick={() => setColor(k, undefined)} title={k === 'cover' ? 'Use the cover chosen in ⚙ Settings → Look' : 'Use your own note colours'}>
               auto
             </button>
           )}

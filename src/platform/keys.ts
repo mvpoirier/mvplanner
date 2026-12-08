@@ -14,3 +14,7 @@ export const redoKeys = () => (isMac() ? '⌘⇧Z' : 'Ctrl+Y');
 
 /** Shift as written next to the mod key: ⌘⇧X on a Mac, Ctrl+Shift+X elsewhere. */
 export const withShift = (key: string) => (isMac() ? `⌘⇧${key}` : `Ctrl+Shift+${key}`);
+
+/** Enter and Backspace as written after the mod key: ⌘↵ / ⌘⌫ on a Mac, Ctrl+Enter / Ctrl+Backspace elsewhere. */
+export const enterKey = () => (isMac() ? '↵' : 'Enter');
+export const backspaceKey = () => (isMac() ? '⌫' : 'Backspace');

@@ -974,7 +974,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
               <div className="rounded-xl border border-slate-200 p-3 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-slate-800">
-                    Bulk Import School Calendar (.ics or CSV / Text List)
+                    Bulk import school calendar (.ics, or a CSV or text list)
                   </span>
                   <input
                     ref={icsInputRef}

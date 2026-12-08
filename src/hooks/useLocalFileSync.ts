@@ -121,7 +121,7 @@ function describeError(err: unknown): string {
     if (err.name === 'NotFoundError') return 'The sync file was moved or deleted. Link it again.';
     if (err.name === 'NotAllowedError') return 'The browser blocked access to the sync file.';
   }
-  if (err instanceof SyntaxError) return "The sync file isn't valid JSON — it may be damaged.";
+  if (err instanceof SyntaxError) return "That file isn't a readable MVPlanner sync file. It may be damaged.";
   return err instanceof Error ? err.message : 'Sync file error.';
 }
 
@@ -193,7 +193,7 @@ export function useLocalFileSync(): FileSyncControls {
           if (wrong && !wrongWarnedRef.current) {
             usePlannerStore
               .getState()
-              .showToast('Your Mac app has never saved this sync file. It may be in another Google account: open Sync File to check.');
+              .showToast('Your Mac app has never saved this sync file. It may be in another Google account: open Sync file to check.');
           }
           wrongWarnedRef.current = wrong;
           patch({ maybeWrongFile: wrong });

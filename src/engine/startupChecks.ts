@@ -207,7 +207,7 @@ export function buildStartupChecks(i: StartupInputs): StartupCheck[] {
       rows.push(sync('bad', `This Mac and ${where} both have changes. Choose which copy to keep.`, 'open-sync', 'Choose'));
       break;
     case 'error':
-      rows.push(sync('bad', s.error ?? 'The sync file can’t be reached.', 'open-sync', 'Open Sync'));
+      rows.push(sync('bad', s.error ?? 'The sync file can’t be reached.', 'open-sync', 'Open sync file'));
       break;
     default:
       rows.push(sync('warn', 'Not linked · your work is saved on this Mac only', 'open-sync', 'Link'));
@@ -306,6 +306,8 @@ export function summariseChecks(rows: StartupCheck[]) {
     total: rows.length,
     problems,
     allowable,
+    /** How many things "Allow all" asks for: the sync file comes back with file access, so it isn't counted twice. */
+    allowCount: allowable.filter((r) => r.fix !== 'reconnect-sync' || !allowable.some((x) => x.fix === 'allow-files')).length,
     allOk: checking === 0 && problems.length === 0,
   };
 }
