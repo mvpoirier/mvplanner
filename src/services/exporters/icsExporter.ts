@@ -1,5 +1,6 @@
 // RFC 5545 .ics calendar feed exporter for a selected week range.
 
+import { rowTimes } from '../../periods/format';
 import { cellKey, type AcademicYearBinder } from '../../types/planner';
 import { resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
 import { exportText } from '../../engine/richText';
@@ -56,16 +57,18 @@ export function generateIcsContent(
 
       if (!day.isInstructional) continue;
 
-      for (const period of binder.periods) {
+      for (const [pi, period] of binder.periods.entries()) {
         if (period.kind === 'divider') {
           const slot = resolveSlot(binder, day, period);
           if (slot.course) {
+            // A duty in a break runs for that break (its own times, or between the rows around it)
+            const t = rowTimes(binder.periods, pi);
             lines.push(
               'BEGIN:VEVENT',
               `UID:${day.iso}-${period.id}@mvplanner`,
               `DTSTAMP:${stamp}`,
-              `DTSTART:${toIcsDateTime(day.iso, '11:45')}`,
-              `DTEND:${toIcsDateTime(day.iso, '12:30')}`,
+              `DTSTART:${toIcsDateTime(day.iso, t.start ?? '11:45')}`,
+              `DTEND:${toIcsDateTime(day.iso, t.end ?? t.start ?? '12:30')}`,
               `SUMMARY:${icsEscape(`${slot.course.code} (${day.occurrenceTag ?? day.cycleLetter})`)}`,
               'END:VEVENT',
             );

@@ -222,6 +222,19 @@ export function buildIdCardHTML(
 ${head}${body}</div>`;
 }
 
+/** Sheet layout: 12 mm margins, the title line, and 8 mm between cards. */
+const SHEET_MARGIN_MM = 12;
+const SHEET_META_MM = 10;
+const CARD_GAP_MM = 8;
+
+/** How many cards of this size fit on one A4 or US Letter sheet. */
+export function idCardsPerSheet(widthMm: number, heightMm: number, paperSize: 'A4' | 'LETTER' = 'A4'): number {
+  const [pw, ph] = paperSize === 'LETTER' ? [215.9, 279.4] : [210, 297];
+  const across = Math.floor((pw - 2 * SHEET_MARGIN_MM + CARD_GAP_MM) / (widthMm + CARD_GAP_MM));
+  const down = Math.floor((ph - 2 * SHEET_MARGIN_MM - SHEET_META_MM + CARD_GAP_MM) / (heightMm + CARD_GAP_MM));
+  return Math.max(1, across) * Math.max(1, down);
+}
+
 /** A4 or US Letter sheet of cards with cut lines, which prints itself. */
 export function buildIdCardSheetHTML(
   binder: AcademicYearBinder,
@@ -235,11 +248,12 @@ export function buildIdCardSheetHTML(
   const cards = Array.from({ length: copies }, () => `<div class="cut">${card}</div>`).join('');
   return `<!doctype html><html><head><meta charset="utf-8"/><title>${esc(binder.title)} — ID card</title>
 <style>
-  @page { size: ${paperSize === 'LETTER' ? 'letter' : 'A4'} portrait; margin: 12mm; }
+  @page { size: ${paperSize === 'LETTER' ? 'letter' : 'A4'} portrait; margin: ${SHEET_MARGIN_MM}mm; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  .meta { font-size: 9pt; color: #64748b; margin-bottom: 6mm; }
-  .sheet { display: flex; flex-wrap: wrap; gap: 8mm; }
-  .cut { outline: 0.25mm dashed #94a3b8; outline-offset: 1.5mm; break-inside: avoid; }
+  .meta { font-size: 9pt; color: #64748b; height: ${SHEET_META_MM - 6}mm; margin-bottom: 6mm; }
+  .sheet { display: flex; flex-wrap: wrap; gap: ${CARD_GAP_MM}mm; }
+  /* The dashed line sits right on the card's edge, so cutting on it gives the exact size */
+  .cut { outline: 0.25mm dashed #94a3b8; outline-offset: 0; break-inside: avoid; }
 ${theme ? fontCss : ''}
 </style></head><body>
 <div class="meta">${esc(binder.title)} · ID card ${opts.widthMm / 10} × ${opts.heightMm / 10} cm · cut on the dashed lines</div>

@@ -3,6 +3,7 @@
 import { cellKey, type AcademicYearBinder } from '../../types/planner';
 import { resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
 import { exportText } from '../../engine/richText';
+import { CSV_BOM } from './pacingSheet';
 
 export function buildGridSheetRows(binder: AcademicYearBinder): string[][] {
   const rows: string[][] = [[binder.schoolLabel, '', ...binder.cycleLetters]];
@@ -12,7 +13,11 @@ export function buildGridSheetRows(binder: AcademicYearBinder): string[][] {
     const row = [
       period.label,
       timeStr,
-      ...binder.cycleLetters.map((l) => binder.cycleGrid[l]?.[period.id] ?? ''),
+      // Class codes (Y10 PHY), not the ids the app keeps them under
+      ...binder.cycleLetters.map((l) => {
+        const id = binder.cycleGrid[l]?.[period.id] ?? '';
+        return id ? binder.courses[id]?.code ?? id : '';
+      }),
     ];
     rows.push(row);
   }
@@ -102,7 +107,7 @@ export function generateFinalCsv(
   toWeekIdx: number,
 ): string {
   const rows = buildFinalSheetRows(binder, fromWeekIdx, toWeekIdx);
-  return rows
+  return CSV_BOM + rows
     .map((r) => r.map((c) => `"${(c ?? '').replace(/"/g, '""')}"`).join(','))
     .join('\n');
 }

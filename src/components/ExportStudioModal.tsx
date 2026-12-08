@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import { Download, Printer, X } from 'lucide-react';
 import type { AcademicYearBinder, IdCardOptions, PaperSize } from '../types/planner';
-import { buildIdCardSheetHTML, idCardOptions } from '../services/exporters/idCard';
+import { buildIdCardSheetHTML, idCardOptions, idCardsPerSheet } from '../services/exporters/idCard';
 import { printHtmlDocument } from '../services/exporters/printHtml';
 import { IdCardPanel } from './IdCardPanel';
 import { formatWeekShortLabel, type ResolvedSchedule } from '../engine/cycleEngine';
@@ -90,6 +90,23 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
   );
   // The chosen class, or the first one if it was taken off the timetable.
   const pacingId = binder.courses[pacingCourse] ? pacingCourse : classCourses[0]?.id ?? '';
+  const pacingCode = binder.courses[pacingId]?.code ?? pacingId;
+  const weeksText = `${selectedWeeks} week${selectedWeeks === 1 ? '' : 's'}`;
+  const cardsPerSheet = idCardsPerSheet(idCard.widthMm, idCard.heightMm, paperSize);
+  const cardSheets = Math.ceil(idCard.copies / cardsPerSheet);
+  // What the button makes, in a line (binder pages and ID cards have their own summary)
+  const exportSummary =
+    format === 'pacing'
+      ? `${pacingCode} pacing sheet for ${weeksText} (${pacingSubFmt === 'print' ? 'to print' : pacingSubFmt === 'md' ? 'Markdown' : 'CSV'})`
+      : format === 'json'
+        ? 'A full backup of every timetable, note and setting (.json)'
+        : format === 'xlsx'
+          ? xlsxSubFmt === 'xlsx'
+            ? `Excel workbook: the cycle grid and ${weeksText} with notes`
+            : `CSV of ${weeksText} with notes`
+          : archiveSubFmt === 'ics'
+            ? `Calendar file (.ics) with ${weeksText} of lessons`
+            : `${archiveSubFmt === 'html' ? 'Offline web page' : 'Markdown'} archive of ${weeksText}`;
 
   const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
@@ -142,23 +159,23 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
           return;
         }
         if (outcome === 'browser') {
-          showToast(`Opened the ${pacingId} pacing sheet in your browser to print (saved in Downloads).`);
+          showToast(`Opened the ${pacingCode} pacing sheet in your browser to print (saved in Downloads).`);
           return;
         }
       } else if (pacingSubFmt === 'md') {
         triggerFileDownload(
           pacingToMarkdown(binder, pacingId, rows),
-          `${safeName}-${pacingId.replace(/\s+/g, '_')}-pacing.md`,
+          `${safeName}-${pacingCode.replace(/[^a-zA-Z0-9_-]+/g, '_')}-pacing.md`,
           'text/markdown;charset=utf-8',
         );
       } else {
         triggerFileDownload(
           pacingToCsv(rows),
-          `${safeName}-${pacingId.replace(/\s+/g, '_')}-pacing.csv`,
+          `${safeName}-${pacingCode.replace(/[^a-zA-Z0-9_-]+/g, '_')}-pacing.csv`,
           'text/csv;charset=utf-8',
         );
       }
-      showToast(`Exported ${pacingId} pacing sheet (${rows.length} slots).`);
+      showToast(`Exported the ${pacingCode} pacing sheet (${rows.filter((r) => r.status !== 'holiday').length} lessons).`);
       return;
     }
 
@@ -462,11 +479,17 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
               {format === 'id-card' ? (
                 <>
                   <div className="font-bold text-slate-900">
-                    {idCard.copies} card{idCard.copies === 1 ? '' : 's'} at {idCard.widthMm / 10} × {idCard.heightMm / 10} cm on one {paperSize === 'LETTER' ? 'US Letter' : 'A4'} sheet
+                    {idCard.copies} card{idCard.copies === 1 ? '' : 's'} at {idCard.widthMm / 10} × {idCard.heightMm / 10} cm on{' '}
+                    {cardSheets === 1 ? 'one' : cardSheets} {paperSize === 'LETTER' ? 'US Letter' : 'A4'} sheet{cardSheets === 1 ? '' : 's'}
                   </div>
+                  {cardSheets > 1 && (
+                    <div className="text-slate-500">
+                      {cardsPerSheet} cards of this size fit on one sheet; choose {cardsPerSheet} copies to use one.
+                    </div>
+                  )}
                   <div className="text-slate-500">Print at 100% scale (not “fit to page”) so the card matches your case.</div>
                 </>
-              ) : (
+              ) : format === 'binder-pdf' || format === 'blank-pdf' ? (
                 <>
                   <div className="font-bold text-slate-900">
                     {selectedWeeks} week{selectedWeeks === 1 ? '' : 's'} selected → {selectedWeeks * 2}{' '}
@@ -476,6 +499,8 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
                     Aligned row-for-row across left &amp; right pages with mirrored 18mm punch gutters.
                   </div>
                 </>
+              ) : (
+                <div className="font-bold text-slate-900">{exportSummary}</div>
               )}
             </div>
             <button

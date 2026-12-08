@@ -1,10 +1,11 @@
-// Standalone Offline HTML Archive, Markdown Archive, and Full Workspace JSON (plain or AES-GCM encrypted).
+// Standalone Offline HTML Archive, Markdown Archive, and Full Workspace JSON (plain or passphrase-locked).
 
 import { cellKey, type AcademicYearBinder, type PlannerWorkspace } from '../../types/planner';
 import { formatWeekHeading, resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
 import { encryptJSON } from '../../store/cryptoLock';
 import { richLineHtml } from '../../engine/richText';
-import { escHtml } from '../../engine/html';
+import { escHtml, safeColor } from '../../engine/html';
+import { readableOn } from '../../themes/colour';
 
 export function triggerFileDownload(content: string, filename: string, mime = 'text/plain;charset=utf-8'): void {
   const blob = new Blob([content], { type: mime });
@@ -98,7 +99,9 @@ export function generateOfflineHtmlArchive(
               if (!slot.course && !plan?.text.trim() && slot.banners.length === 0 && !slot.exceptionLabel) {
                 return '';
               }
-              return `<div style="margin:3px 0;padding:4px 6px;border-radius:4px;background:${slot.course?.color ?? '#f1f5f9'}">
+              const bg = safeColor(slot.course?.color, '#f1f5f9');
+              const fg = slot.course?.textColor ? safeColor(slot.course.textColor, readableOn(bg)) : readableOn(bg);
+              return `<div style="margin:3px 0;padding:4px 6px;border-radius:4px;overflow-wrap:anywhere;background:${bg};color:${fg}">
                 <strong>${esc(p.label)}</strong>${slot.course ? ` · ${esc(slot.course.code)}` : ''}${slot.banners.length ? ` · ${esc(slot.banners.join(' · '))}` : ''}${slot.exceptionLabel ? ` <em>(${esc(slot.exceptionLabel)})</em>` : ''}
                 ${plan?.text.trim() ? `<div style="margin-top:2px">${plan.text.split('\n').map(richLineHtml).join('<br/>')}</div>` : ''}
               </div>`;
@@ -117,7 +120,7 @@ export function generateOfflineHtmlArchive(
           <span>${esc(formatWeekHeading(week))}</span><span>${esc(week.dateRange)}</span>
         </div>
         <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px"><tr>${rows}</tr></table>
-        ${notes.length > 0 ? `<div style="background:#f8fafc;padding:8px 12px;border-top:1px solid #cbd5e1;font-size:12px"><strong>NOTES:</strong> ${notes.map((n) => esc(n.text)).join(' · ')}</div>` : ''}
+        ${notes.length > 0 ? `<div style="background:#f8fafc;padding:8px 12px;border-top:1px solid #cbd5e1;font-size:12px"><strong>NOTES:</strong> ${notes.map((n) => n.text.split('\n').map(richLineHtml).join(' ')).join(' · ')}</div>` : ''}
       </section>`;
     })
     .join('');

@@ -145,7 +145,7 @@ export const IdCardPanel: React.FC<{
         )}
         <Row label="Copies">
           <input type="number" min={1} max={10} value={opts.copies} onChange={(e) => set({ copies: Math.max(1, Math.min(10, Number(e.target.value) || 1)) })} className={num} aria-label="Copies" />
-          <span className="text-slate-500">on one sheet (A4 or US Letter, as picked above), with dashed cut lines. Settings are saved with this timetable when you print.</span>
+          <span className="text-slate-500">on A4 or US Letter (as picked above), with dashed cut lines on the card's edge. Settings are saved with this timetable when you print.</span>
         </Row>
       </div>
     </div>
