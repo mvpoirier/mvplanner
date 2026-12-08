@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.21.2] — 2026-12-08
+### Fixed
+- **No more false "Conflict" on the phone.** Adding things on a phone could show the sync warning even though no other device had changed the file, because Google Drive changes the file's "last changed" time by itself after it uploads. MVPlanner now looks at the save stamp inside the file: if it's still the copy this device last saved or loaded, it just saves. You're only asked which copy to keep when another device really did change the file. This applies to the website and Mac app too.
+
 ## [1.21.1] — 2026-12-07
 ### Fixed
 - **Which Google account is my sync file in?** Google Drive for desktop keeps one folder per Google account, and the sync file can easily end up in the wrong one, giving two separate files that never see each other's changes. The Mac app now names the account wherever it says where the file is: the Sync File panel and Synced pill (*Saved to Google Drive (you@school.org)*) and the startup check. It signs the file with this, so the website and phone show the same account once they open it.
