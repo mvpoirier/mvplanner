@@ -2,7 +2,7 @@
 // CSS variables and data attributes. Pure functions (tested in themes.test.ts).
 
 import { BUILT_IN_THEMES, DEFAULT_THEME, SEASON_COLORS, builtInTheme, schoolColors, seasonOf } from './builtins';
-import { brighten, deepen, isDark, mix, normHex, readableOn, vivid } from './colour';
+import { brighten, deepen, isDark, mix, normHex, readable, readableOn, vivid } from './colour';
 import { fontChoice, isFontId } from './fonts';
 import { DEFAULT_PERIOD_LOOK, sanitizePeriodLook, type PeriodLook } from '../periods/look';
 import { periodFontIds } from '../periods/render';
@@ -69,8 +69,9 @@ function cleanText(v: unknown, max: number, fallback: string): string {
 export function sanitizeTheme(raw: unknown): ThemeDef | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
-  const rc = (r.colors && typeof r.colors === 'object' ? r.colors : null) as Record<string, unknown> | null;
-  if (!rc) return null;
+  const rc = (r.colors && typeof r.colors === 'object' && !Array.isArray(r.colors) ? r.colors : null) as Record<string, unknown> | null;
+  // A theme needs at least one real colour (13.15)
+  if (!rc || !Object.values(rc).some((v) => typeof v === 'string' && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v.trim()))) return null;
   const base = DEFAULT_THEME;
   const colors = {} as ThemeColors;
   for (const k of COLOR_KEYS) {
@@ -213,16 +214,16 @@ export function themeVars(t: ThemeDef, chosenCoverHex: string): Record<string, s
     '--th-text': c.text,
     '--th-muted': mix(c.text, c.paper, 0.4),
     '--th-head-top': c.headTop,
-    '--th-head-top-text': c.headTopText,
+    '--th-head-top-text': readable(c.headTopText, c.headTop),
     '--th-date': c.dateRow,
-    '--th-date-text': c.dateRowText,
+    '--th-date-text': readable(c.dateRowText, c.dateRow),
     '--th-day': c.dayRow,
-    '--th-day-text': c.dayRowText,
+    '--th-day-text': readable(c.dayRowText, c.dayRow),
     '--th-label': c.label,
-    '--th-label-text': c.labelText,
-    '--th-label-sub': mix(c.labelText, c.label, 0.35),
+    '--th-label-text': readable(c.labelText, c.label),
+    '--th-label-sub': readable(mix(c.labelText, c.label, 0.35), c.label),
     '--th-breaks': c.breaks,
-    '--th-breaks-text': c.breaksText,
+    '--th-breaks-text': readable(c.breaksText, c.breaks),
     '--th-empty': c.empty,
     '--th-grid': c.grid,
     '--th-grid-outer': mix(c.grid, c.text, 0.45),
@@ -232,6 +233,9 @@ export function themeVars(t: ThemeDef, chosenCoverHex: string): Record<string, s
     '--th-ink-blue': c.inkBlue,
     '--th-ink-red': c.inkRed,
     '--th-today': c.today,
+    // Today's day name and date, readable on their own header rows (13.5)
+    '--th-today-top': readable(c.today, c.headTop),
+    '--th-today-date': readable(c.today, c.dateRow),
     '--th-today-line': `color-mix(in srgb, ${c.today} 60%, transparent)`,
     '--th-surface': mix(c.paper, dark ? '#ffffff' : '#000000', dark ? 0.08 : 0.03),
     '--th-surface-line': mix(c.paper, c.text, dark ? 0.28 : 0.2),
@@ -376,13 +380,15 @@ export function printTheme(t: ThemeDef, look: PrintLook): ThemeDef | null {
   if (look.look === 'light' && paperIsDark(t)) p = lightVersion(p);
   if (!look.backgrounds) {
     const c = p.colors;
-    const white = '#ffffff';
-    const ink = paperIsDark(p) ? '#ffffff' : c.text;
+    // No fills: header, label and break cells take the paper colour, with text that reads on it
+    // (a dark page printed "As on screen" keeps its dark paper, so the text stays light).
+    const surf = paperIsDark(p) ? c.paper : '#ffffff';
+    const ink = readable(paperIsDark(p) ? '#ffffff' : c.text, surf);
     p.colors = {
       ...c,
-      paper: paperIsDark(p) ? c.paper : white,
-      headTop: white, headTopText: ink, dateRow: white, dateRowText: ink, dayRow: white, dayRowText: ink,
-      label: white, labelText: ink, breaks: white, breaksText: ink, empty: white,
+      paper: surf,
+      headTop: surf, headTopText: ink, dateRow: surf, dateRowText: ink, dayRow: surf, dayRowText: ink,
+      label: surf, labelText: ink, breaks: surf, breaksText: ink, empty: surf,
     };
     if (p.classStyle === 'fill' || p.classStyle === 'wash') p.classStyle = 'bar';
   }
@@ -407,7 +413,7 @@ export function lightVersion(t: ThemeDef): ThemeDef {
       dateRow: lift(c.dateRow),
       dateRowText: ink,
       dayRow: lift(c.dayRow),
-      dayRowText: strong(c.dayRowText),
+      dayRowText: readable(strong(c.dayRowText), lift(c.dayRow)),
       label: lift(c.label),
       labelText: ink,
       breaks: mix(c.breaks, '#ffffff', 0.75),
@@ -417,7 +423,7 @@ export function lightVersion(t: ThemeDef): ThemeDef {
       title: strong(c.title),
       inkBlue: '#1648a8',
       inkRed: '#c02323',
-      today: strong(c.today),
+      today: readable(strong(c.today), '#ffffff', 3),
       sticky: c.sticky ? lift(c.sticky) : undefined,
       stickyText: c.sticky ? ink : undefined,
     },

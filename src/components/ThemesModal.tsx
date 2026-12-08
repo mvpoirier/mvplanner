@@ -215,7 +215,11 @@ export const ThemesModal: React.FC<{
               type="button"
               className="theme-new"
               onMouseEnter={() => setPreview(null)}
-              onClick={() => onEdit(findTheme(themeId, custom))}
+              onClick={() => {
+                // Start from a copy of your own theme, so saving never overwrites it
+                const cur = findTheme(themeId, custom);
+                onEdit(cur.builtIn ? cur : copyTheme(cur));
+              }}
             >
               <Plus className="w-6 h-6 text-blue-600" />
               New theme
@@ -223,8 +227,8 @@ export const ThemesModal: React.FC<{
             </button>
           </div>
         </div>
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-          <span className="text-[11.5px] text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <span className="themes-hint text-[11.5px] text-slate-500">
             ✎ Edit any theme · ⋯ on your own: Rename, Duplicate, Export, Delete · Themes sync with your timetables
           </span>
           <span className="flex gap-2">

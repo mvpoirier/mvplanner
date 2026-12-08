@@ -261,3 +261,45 @@ describe('the store', () => {
     expect(normaliseWorkspace(raw)!.customThemes).toHaveLength(1);
   });
 });
+
+describe('v1.22.2 theme fixes (report 13)', () => {
+  it('nudges text that is too faint until it reads (4.5:1)', async () => {
+    const { readable, contrast } = await import('../../themes/colour');
+    expect(readable('#111827', '#ffffff')).toBe('#111827');
+    const fixed = readable('#a1a1aa', '#fafafa');
+    expect(contrast(fixed, '#fafafa')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(readable('#5c1526', '#5c1526'), '#5c1526')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps every built-in header, label and break readable on screen and in print', async () => {
+    const { contrast } = await import('../../themes/colour');
+    const { BUILT_IN_THEMES, themeVars, printTheme } = await import('../../themes/engine');
+    const looks = [
+      { look: 'light', backgrounds: true, strength: 'normal', fonts: true },
+      { look: 'screen', backgrounds: false, strength: 'normal', fonts: true },
+    ] as const;
+    for (const t of BUILT_IN_THEMES) {
+      for (const th of [t, ...looks.map((l) => printTheme(t, { ...l }))]) {
+        if (!th) continue;
+        const v = themeVars(th, '#1d3f7a');
+        const pairs: [string, string][] = [
+          ['--th-head-top-text', '--th-head-top'],
+          ['--th-date-text', '--th-date'],
+          ['--th-day-text', '--th-day'],
+          ['--th-label-text', '--th-label'],
+          ['--th-breaks-text', '--th-breaks'],
+          ['--th-today-top', '--th-head-top'],
+          ['--th-today-date', '--th-date'],
+        ];
+        for (const [fg, bg] of pairs) expect(contrast(v[fg], v[bg]), `${th.id} ${fg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('refuses a theme file with no real colours', async () => {
+    const { sanitizeTheme } = await import('../../themes/engine');
+    expect(sanitizeTheme({ name: 'Broken', colors: [] })).toBeNull();
+    expect(sanitizeTheme({ name: 'Broken', colors: {} })).toBeNull();
+    expect(sanitizeTheme({ name: 'Fine', colors: { paper: '#ffffff' } })).not.toBeNull();
+  });
+});

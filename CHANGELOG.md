@@ -10,6 +10,19 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.22.2] — 2026-12-08
+### Fixed
+Fixes from the themes playtest (reviewer report 13):
+- **Typing in a lesson on a dark theme** (Midnight, Chalkboard, Blueprint, Retro Terminal) now shows your writing: the editing box is dark, so light ink doesn't vanish on white.
+- **+ New theme** while one of your own themes is in use now makes a new copy instead of overwriting yours when you save.
+- **Printing a dark theme "As on screen" with background colours off** no longer prints white text on white headers.
+- **Readable headers, labels and breaks:** every theme's header rows, period labels, break text and today's day and date are kept readable (at least 4.5:1), on screen and in print. This fixes, for example, today's header on School Colours and the cycle-day row in Light print on Chalkboard, Blueprint and Retro Terminal. Two dark school colours also stay readable.
+- **ID card:** the corner label stays readable on dark theme headers, the preview shows the theme, and the card and Pacing Sheet print on **US Letter** when you pick it.
+- **Print fonts:** binder print uses the theme's heading font for day names, period labels, class names and NOTES, like the screen.
+- **Dark themes:** highlighted text, links and blue or red ink on pastel sticky notes stay readable; page turns flash less.
+- **Theme editor:** unticking a theme's extras (special title, lines and notes) can now be undone with the same tick box. The Themes picker fits short screens and 200% zoom better.
+- A theme file with no colours is refused on import, and a font that fails to load is no longer saved as broken.
+
 ## [1.22.1] — 2026-12-08
 ### Fixed
 - **No more false "Conflict" on the phone.** Adding things on a phone could show the sync warning even though no other device had changed the file, because Google Drive changes the file's "last changed" time by itself after it uploads. MVPlanner now looks at the save stamp inside the file: if it's still the copy this device last saved or loaded, it just saves. You're only asked which copy to keep when another device really did change the file. This applies to the website and Mac app too.
