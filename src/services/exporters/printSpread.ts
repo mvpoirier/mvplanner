@@ -19,6 +19,7 @@ import { plainText, richLineHtml } from '../../engine/richText';
 import { eventLabel } from '../../engine/events';
 import { printHtmlDocument, type PrintOutcome } from './printHtml';
 import { escHtml, safeColor } from '../../engine/html';
+import { unitTagText } from '../../engine/unitsAndSequences';
 import type { PrintLook, ThemeDef } from '../../themes/types';
 import { clsAttrs, pageAttrs, PRINT_THEME_CSS, softBg, weekTheme } from '../../themes/print';
 import { periodLookOf } from '../../themes/engine';
@@ -72,6 +73,8 @@ function renderPrintTable(
   /** Page 1 draws the period column; page 2 leaves it out. */
   labels = true,
   corner = '',
+  /** Height the table may use on the page (mm); taller timetables shrink their rows to fit. */
+  maxBodyMm = Infinity,
 ): string {
   // Row heights: the fixed heights fill the page; "by lesson length" shares the same total.
   const fixedMm = binder.periods.map((p) => getRowHeightMm(p.kind));
@@ -79,7 +82,7 @@ function renderPrintTable(
   const w = rowWeights(binder.periods, look, (p) => getRowHeightMm(p.kind));
   const wSum = w.reduce((a, b) => a + b, 0) || 1;
   // One header row (12 mm) instead of three (22.5 mm): the rows share the space it frees
-  const bodyMm = totalMm + 10.5;
+  const bodyMm = Math.min(totalMm + 10.5, maxBodyMm);
   const rowMm = (look.rowHeights === 'length' ? w.map((x) => (x / wSum) * totalMm) : fixedMm).map((mm) => (mm * bodyMm) / totalMm);
   let labelIndex = -1;
   const slim = look.column === 'slim';
@@ -192,8 +195,9 @@ function renderPrintTable(
                 return `<div class="pt-evchip" style="background:color-mix(in srgb, ${c} 18%, #fff);color:color-mix(in srgb, ${c} 72%, #000);box-shadow:inset 2pt 0 0 ${c}">${esc(eventLabel(ev))}${ev.place ? ` · ${esc(ev.place)}` : ''}</div>`;
               })
               .join('');
+            const unitTag = unitTagText(binder, plan);
             const headerHtml = slot.course
-              ? `<div class="course-tag" style="${style.text ? `color:${style.text}` : ''}"><span>${esc(slot.course.code)}</span><span>${plan?.seq ? `<span class="seq">${esc(plan.seq)}</span>` : ''}${plan?.pinNote ? ' →' : ''}</span></div>`
+              ? `<div class="course-tag" style="${style.text ? `color:${style.text}` : ''}"><span>${esc(slot.course.code)}</span><span>${unitTag ? `<span class="seq">${esc(unitTag)}</span> ` : ''}${plan?.seq ? `<span class="seq">${esc(plan.seq)}</span>` : ''}${plan?.pinNote ? ' →' : ''}</span></div>`
               : slot.notices.length > 0
                 ? `<div style="font-size:8pt;font-weight:800;margin-bottom:2px">${esc(slot.notices.join(' · '))}</div>`
                 : '';
@@ -241,6 +245,9 @@ export function buildPrintSpreadHTML(
   const pageSizeCss = options.paperSize === 'LETTER' ? 'letter portrait' : 'A4 portrait';
   const pageWidth = options.paperSize === 'LETTER' ? '8.5in' : '210mm';
   const pageHeight = options.paperSize === 'LETTER' ? '11in' : '297mm';
+  // What's left for the rows: page, minus 10 mm top and bottom, the 9 mm bar and the 12 mm header
+  // row, with 3 mm to spare (so 5 or 6 periods never run off the bottom of A4 or Letter).
+  const maxBodyMm = (options.paperSize === 'LETTER' ? 279.4 : 297) - 20 - 9 - 12 - 3;
   // Periods and times: the theme's look (Default look prints Quiet classic). Dark clock screens
   // print light unless the page prints "As on screen".
   let pLook = options.theme && options.look && options.look.look !== 'default' ? periodLookOf(options.theme) : DEFAULT_PERIOD_LOOK;
@@ -263,7 +270,7 @@ export function buildPrintSpreadHTML(
       const notesHtml = notes
         .map((n) => {
           const ink = n.ink === 'red' ? 'ink-red' : n.ink === 'blue' ? 'ink-blue' : 'ink-pencil';
-          return `<div class="callout ${ink}">${esc(n.text)}</div>`;
+          return `<div class="callout ${ink}">${n.text.split("\n").map(richLineHtml).join("<br/>")}</div>`;
         })
         .join('');
 
@@ -273,7 +280,7 @@ export function buildPrintSpreadHTML(
             <span class="meta-week">${esc(heading)}</span>
             <span class="meta-sub">${esc(binder.title)} · Mon–Wed</span>
           </div>
-          ${renderPrintTable(binder, week, [0, 1, 2], options.blankMode, wt, pLook, clock, true, weekCorner(week))}
+          ${renderPrintTable(binder, week, [0, 1, 2], options.blankMode, wt, pLook, clock, true, weekCorner(week), maxBodyMm)}
         </section>
         <section class="print-page recto"${themeAttr}>
           <div class="meta-bar">
@@ -281,7 +288,7 @@ export function buildPrintSpreadHTML(
             <span class="meta-sub">${schedule.summary.totalTeachingWeeks} Teaching Weeks Total</span>
           </div>
           <div class="right-grid" style="grid-template-columns:${rightShare.toFixed(2)}% ${(100 - rightShare).toFixed(2)}%">
-            <div>${renderPrintTable(binder, week, [3, 4], options.blankMode, wt, pLook, clock, false)}</div>
+            <div>${renderPrintTable(binder, week, [3, 4], options.blankMode, wt, pLook, clock, false, '', maxBodyMm)}</div>
             <div class="notes-panel">
               <div class="notes-hdr">NOTES</div>
               <div class="notes-body">${notesHtml}</div>
@@ -339,7 +346,7 @@ export function buildPrintSpreadHTML(
   .slot-center { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 8pt; padding: 2px; }
   .course-tag { font-weight: 800; font-size: 8.5pt; display: flex; justify-content: space-between; margin-bottom: 2px; }
   .seq { font-family: monospace; font-size: 7pt; padding: 0 3px; border-radius: 3px; background: rgba(255,255,255,0.75); border: 1px solid rgba(0,0,0,0.2); }
-  .note-line { font-size: 8pt; line-height: 1.25; ${options.noteFont === 'handwritten' ? 'font-family: "Comic Sans MS", "Bradley Hand", cursive, sans-serif;' : ''} }
+  .note-line { font-size: 8pt; line-height: 1.25; overflow-wrap: anywhere; ${options.noteFont === 'handwritten' ? 'font-family: "Comic Sans MS", "Bradley Hand", cursive, sans-serif;' : ''} }
   .ink-pencil { color: #3a3f47; }
   .ink-blue { color: #1648a8; }
   .ink-red { color: #c02323; font-weight: 600; }

@@ -26,7 +26,7 @@ Live deployment: **https://mvpoirier.github.io/mvplanner/**
   1. A4 / US Letter Duplex Binder Print (mirrored `18mm` 2-ring punch gutters)
   2. Blank Printable Binder Sheets (empty writable cells for pen/pencil)
   3. ID card timetable: the whole cycle on a pocket card for a lanyard case (default 7.5 × 4.5 cm, or 8.6 × 5.4 cm or your own size; Light, Dark or Ink saver; your class colours, bold or greyscale; text size; bell times, break rows and duties on or off; a corner label with your own text, bold/italic, size, alignment, colours and border). 1–10 copies on an A4 sheet with cut lines; settings are saved with the timetable.
-  4. Single-Course Chronological Pacing Sheet (`A1..H18` in Print/PDF, Markdown, or CSV)
+  4. Single-course pacing sheet (`A1..H18`, unit tags and holidays, in Print/PDF, Markdown, or CSV)
   5. Full backup of every timetable (.json, optional passphrase lock)
   6. Excel (`.xlsx`) / CSV Workbook (`Grid` + `FINAL` tabs)
   7. Calendar file (`.ics`) for Google, Apple or Outlook Calendar, and an offline HTML / Markdown archive
@@ -75,7 +75,7 @@ Build it with `npm run build:app` (relative asset paths, output in `dist-app/`).
 
 ### Versions and roadmap
 
-Current version: **1.25.1** (shown at the bottom of the ⚙ Settings menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current version: **1.25.2** (shown at the bottom of the ⚙ Settings menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 **Next milestone, v2.0:** native, unsigned **macOS (.dmg)** and **Android (.apk)** apps from this codebase, downloadable from GitHub Releases (no app stores), plus optional **Google Drive sync** that only reaches MVPlanner's own file, never the rest of your Drive.
 

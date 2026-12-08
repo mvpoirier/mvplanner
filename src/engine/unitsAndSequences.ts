@@ -286,3 +286,9 @@ export function setUnitLength(
   units[unitId] = { ...u, total: now.length ? plans[now[now.length - 1]].unit!.lesson : want };
   return { ...binder, cellPlans: plans, units };
 }
+
+/** "U2 L3" for a lesson that is part of a planned unit ('' otherwise), as printed and exported. */
+export function unitTagText(binder: AcademicYearBinder, plan: { unit?: { id: string; lesson: number } } | undefined): string {
+  const u = plan?.unit ? binder.units?.[plan.unit.id] : undefined;
+  return u ? `U${u.number} L${plan!.unit!.lesson}` : '';
+}

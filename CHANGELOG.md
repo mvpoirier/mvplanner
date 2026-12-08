@@ -10,6 +10,17 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.25.2] — 2026-12-08
+### Fixed
+- **Binder pages never run off the bottom.** A timetable with 5 or 6 periods used to lose its last rows on US Letter (and with 6 on A4); the rows now shrink to fit the page. Timetables that already fit print as before.
+- **Unit tags print.** "U2 L3" shows on printed binder pages, and the pacing sheet has a Unit column (print, Markdown and CSV).
+- **Pacing sheet:** school holidays show as one row between lessons, the title, file name and message use the class code (not its id), and the heading colour is checked and gets readable text.
+- **ID cards:** the dashed cut line now sits on the card's edge, so cutting on it gives exactly the size you chose. The summary says how many sheets your copies need (8 bank-card-size cards fit on one A4 sheet).
+- **Excel:** the Grid sheet shows class codes (Y10 PHY) instead of internal ids for classes added in the app. CSV files open in Excel with dashes, bullets and emoji intact.
+- **Calendar file:** a duty in a break or lunch uses that break's own times (not always 11:45–12:30).
+- **Export Studio:** the summary line describes what each format makes, instead of always talking about duplex binder pages.
+- Weekly notes print with their formatting, and long words or links wrap instead of being cut off. The offline archive uses readable text on dark class colours.
+
 ## [1.25.1] — 2026-12-08
 ### Changed
 - **Clearer wording everywhere.** Menus use sentence case (*Edit schedule*, *Import school calendar*, *Binder cover*), while names like **Class View** keep their capitals; the sync panel is the **Sync file** panel everywhere. No more "AES-256-GCM" on screen (the passphrase lock just says it locks your timetables), "teaching weeks" in full, and "an MVPlanner tab".
