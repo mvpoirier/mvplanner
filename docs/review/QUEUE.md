@@ -25,6 +25,8 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 17 | [brief-17-v1210-random-tools-playtest.md](brief-17-v1210-random-tools-playtest.md) | Open | needs a browser (and a phone or phone emulation) | High | Neon High · Opus 5.5 High | Random tab (dice, range, coin, names), renamed Tools tabs and synced saved timers; the builder sets it to Open when v1.21.0 is live |
 | 18 | [brief-18-v1220-periods-playtest.md](brief-18-v1220-periods-playtest.md) | Open | needs a browser with print preview (and a phone or phone emulation) | High | Neon High · Opus 5.5 High | Periods & times styles, quick picks, Now marker, 3 new themes, clock format |
 | 19 | [brief-19-v1230-events-playtest.md](brief-19-v1230-events-playtest.md) | Open | needs a browser (and a phone or phone emulation) | High | Neon High · Opus 5.5 High | Break notes, Events (repeats, keep/replace, move plan), old banners and weekday rules as Events, reminders, phone and print; start only when ☰ shows v1.23.0 |
+| 20 | [brief-20-v1240-binder-layout-playtest.md](brief-20-v1240-binder-layout-playtest.md) | Open | needs a browser with print preview | High | Neon High · Opus 5.5 High | New binder layout (slim period column, Day pills, ⚙ Settings) on screen and in print |
+| 21 | [brief-21-tasks-events-data-audit.md](brief-21-tasks-events-data-audit.md) | Open | Non-Claude preferred | High | Neon High | Tasks, pins, break notes and events through sync, backups, restore, clone, undo and schedule changes |
 
 Briefs 04 to 07 were written for v1.11.0 and reviewed at v1.16.0. All of 04–10 were code reads (the reviewer had no browser), so a hands-on playtest is still to do.
 
