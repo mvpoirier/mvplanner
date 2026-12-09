@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AcademicYearBinder } from '../types/planner';
 import type { ResolvedSchedule } from '../engine/cycleEngine';
 import { agendaFor, dueReminders, menuBarText, reminderText } from '../engine/todayAgenda';
+import { isPrivate } from '../store/privacy';
 import {
   getReminderPrefs,
   updateReminderPrefs,
@@ -174,7 +175,7 @@ export function useDesktopApp(binder: AcademicYearBinder, schedule: ResolvedSche
               { label: `Today · ${day}`, enabled: false },
               ...(shown.length
                 ? shown.map((i, idx) => ({
-                    label: `${idx === nextIdx ? '▸ ' : '   '}${i.start}  ${i.periodLabel}  ${i.title}${i.note ? ` — ${i.note.slice(0, 40)}` : ''}`,
+                    label: `${idx === nextIdx ? '▸ ' : '   '}${i.start}  ${i.periodLabel}  ${i.title}${i.note && !isPrivate() ? ` — ${i.note.slice(0, 40)}` : ''}`,
                     enabled: idx >= nextIdx && nextIdx !== -1,
                     click: () => void desktop!.window?.show(),
                   }))
@@ -193,7 +194,7 @@ export function useDesktopApp(binder: AcademicYearBinder, schedule: ResolvedSche
       if (wantsNotify && p.pausedOn !== today) {
         for (const i of dueReminders(items, nowMin, p, sent.current)) {
           sent.current.add(i.cellKey);
-          await show(reminderText(i, nowMin, p.includeNote)).catch(() => undefined);
+          await show(reminderText(i, nowMin, p.includeNote && !isPrivate())).catch(() => undefined);
         }
       }
     };

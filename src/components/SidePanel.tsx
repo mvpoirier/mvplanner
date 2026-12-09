@@ -20,7 +20,9 @@ import {
   Wrench,
   X,
   ChevronRight,
-  ShieldCheck, CalendarDays } from 'lucide-react';
+  ShieldCheck, CalendarDays, EyeOff } from 'lucide-react';
+import { usePrivacy } from '../store/privacy';
+import { openPrivacySettings } from './PrivacyMode';
 import type {
   AcademicYearBinder,
   BinderCoverTheme,
@@ -209,6 +211,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   const setTitleLook = usePlannerStore((s) => s.setTitleLook);
   const showToast = usePlannerStore((s) => s.showToast);
   const reminders = useReminderPrefs();
+  const privacy = usePrivacy();
   const binding = usePlannerStore((s) => s.workspace.uiPreferences.binding ?? 'ring2');
   const setBinding = usePlannerStore((s) => s.setBinding);
   const fileLabel: Record<FileSyncStatus, string> = {
@@ -744,6 +747,23 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                     : reminders.leadMin === 0
                       ? 'On · at start'
                       : `On · ${reminders.leadMin} min before`}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                openPrivacySettings();
+              }}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <EyeOff className="w-3.5 h-3.5 text-slate-600" />
+                Privacy mode
+              </span>
+              <span className="text-[10px] text-slate-500">
+                {privacy.hidden ? 'Hidden' : 'Shown'} · H{privacy.autoMin ? ` · auto ${privacy.autoMin} min` : ''}
               </span>
             </button>
 

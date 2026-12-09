@@ -22,6 +22,8 @@ import { PhoneWeekView } from './PhoneWeekView';
 import { PhoneLessonSheet } from './PhoneLessonSheet';
 import { PhoneMore } from './PhoneMore';
 import { TouchEditContext } from './touchEdit';
+import { PrivacyIcon } from '../PrivacyMode';
+import { setPrivate, usePrivacy } from '../../store/privacy';
 
 export type PhoneTab = 'day' | 'week' | 'tasks' | 'notes' | 'more';
 const TABS: { id: PhoneTab; label: string; icon: string }[] = [
@@ -108,6 +110,7 @@ const SyncCloud: React.FC<{ glyph: keyof typeof GLYPHS }> = ({ glyph }) => (
 export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
   const { binder, schedule, week, weekIndex } = p;
   const [tab, setTabState] = useState<PhoneTab>(readTab);
+  const privacy = usePrivacy();
   const [sheet, setSheet] = useState<SelectedCell | null>(null);
   const [nowMin, setNowMin] = useState(() => minutesNow());
   const selectedCell = usePlannerStore((s) => s.selectedCell);
@@ -268,6 +271,15 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
                 <SyncCloud glyph={sync.glyph} />
               </span>
               <span className="ph-sync-word">{sync.word}</span>
+            </button>
+            <button
+              type="button"
+              className={`ph-hbtn${privacy.hidden ? ' privacy-btn-on' : ''}`}
+              onClick={() => setPrivate(!privacy.hidden)}
+              aria-label={privacy.hidden ? 'Show plans' : 'Hide plans (privacy mode)'}
+              aria-pressed={privacy.hidden}
+            >
+              <PrivacyIcon className="w-5 h-5" />
             </button>
             <button type="button" className="ph-today-btn" onClick={() => {
               p.onToday();
