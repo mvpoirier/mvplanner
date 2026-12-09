@@ -35,3 +35,33 @@ describe('staged test timer', () => {
     expect(formatClock(400)).toBe('0:01');
   });
 });
+
+describe('v1.26.0 timer fixes (reviews 4 and 7)', () => {
+  it('4.4 and 4.5: + 1 min never repeats a warning, and Skip stage announces at once, even while paused', async () => {
+    const { useTimerStore } = await import('../../store/timerStore');
+    const { announceDue } = await import('../../components/TimerTool');
+    const toasts: string[] = [];
+    const say = (m: string) => toasts.push(m);
+    const s = useTimerStore.getState();
+    s.setMuted(true);
+    // 35:06 into the default Test timer: "30 min left" has just sounded
+    useTimerStore.setState({ run: { cfg: structuredClone(DEFAULT_TIMER), bankedMs: 35.1 * MIN, resumedAt: null, checkedMs: 34 * MIN, done: false } });
+    announceDue(say);
+    expect(toasts).toEqual(['Test: 30 min left']);
+    useTimerStore.getState().addMinute();
+    useTimerStore.setState({ run: { ...useTimerStore.getState().run!, bankedMs: 36.2 * MIN } });
+    announceDue(say);
+    expect(toasts).toHaveLength(1);
+
+    // Paused in Reading time: Skip stage says "Writing starts" now, not on Resume
+    toasts.length = 0;
+    useTimerStore.setState({ run: { cfg: structuredClone(DEFAULT_TIMER), bankedMs: 2 * MIN, resumedAt: null, checkedMs: 2 * MIN, done: false } });
+    useTimerStore.getState().skipStage();
+    announceDue(say);
+    expect(toasts).toEqual(['Test: Writing starts']);
+    useTimerStore.getState().resume();
+    announceDue(say);
+    expect(toasts).toHaveLength(1);
+    useTimerStore.getState().reset();
+  });
+});

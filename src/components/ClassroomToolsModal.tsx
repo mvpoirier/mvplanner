@@ -367,7 +367,7 @@ export const ClassroomToolsModal: React.FC<{
 
       {big && (
         <div
-          className="fixed inset-0 z-[60] bg-white flex flex-col p-8"
+          className="fixed inset-0 z-[60] bg-white flex flex-col p-8 overflow-y-auto"
           onMouseDown={(e) => {
             e.stopPropagation();
             setBig(null);
@@ -389,7 +389,7 @@ export const ClassroomToolsModal: React.FC<{
                   {big.label} {i + 1}
                 </div>
                 {g.map((n) => (
-                  <div key={n} className={`text-2xl leading-snug ${big.absent.includes(n) ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
+                  <div key={n} className={`${big.tables.length > 8 ? 'text-lg' : 'text-2xl'} leading-snug break-words ${big.absent.includes(n) ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
                     {n}
                   </div>
                 ))}

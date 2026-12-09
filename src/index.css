@@ -621,6 +621,7 @@ body {
 .sync-chip-idle  { background: #f8fafc; border-color: #e2e8f0; color: #475569; }
 .sync-chip-idle .sync-chip-dot { background: #94a3b8; }
 @keyframes sync-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .sync-chip-busy .sync-chip-dot { animation: none; } }
 
 @media print {
   .today-ribbon-btn, .binder-status-slot, .binder-search, .sync-chip, .week-progress { display: none !important; }

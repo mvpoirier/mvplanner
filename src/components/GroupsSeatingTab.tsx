@@ -2,6 +2,7 @@
 // locks, and both can save the result under a name (with the date it was made) to load later.
 // Saved plans, locks and table sizes are saved with the timetable, per class, so they sync.
 
+import { escHtml } from '../engine/html';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, FolderOpen, Maximize2, Pencil, Printer, Save, Shuffle, Trash2, UserPlus } from 'lucide-react';
 import type { AcademicYearBinder, ClassSeating, SavedPlan, SavedPlanKind } from '../types/planner';
@@ -31,7 +32,7 @@ type View =
   | { kind: 'saved'; id: string }
   | { kind: 'fresh'; tables: string[][]; unseated: string[]; fromId?: string };
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = escHtml;
 const newId = () => `plan-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
 const btn = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 font-semibold hover:bg-slate-50 cursor-pointer disabled:opacity-40 disabled:cursor-default';
@@ -171,19 +172,22 @@ export const GroupsSeatingTab: React.FC<{
   // ---- Save / Saved list ----
   const [panel, setPanel] = useState<'save' | 'saved' | null>(null);
   const [saveName, setSaveName] = useState('');
+  // Update keeps the plan's own name unless you typed a new one
+  const [nameEdited, setNameEdited] = useState(false);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const openSave = () => {
     setSaveName(suggestPlanName(kind, new Date().toISOString(), plans.map((p) => p.name)));
+    setNameEdited(false);
     setPanel(panel === 'save' ? null : 'save');
   };
   const doSave = (updateId?: string) => {
-    const name = saveName.trim() || suggestPlanName(kind, new Date().toISOString(), plans.map((p) => p.name));
+    const old = updateId ? allPlans.find((p) => p.id === updateId) : undefined;
+    const name = old && (!nameEdited || !saveName.trim()) ? old.name : saveName.trim() || suggestPlanName(kind, new Date().toISOString(), plans.map((p) => p.name));
     const now = new Date().toISOString();
     const inPlan = new Set(tables.flat());
     const planLocks = Object.fromEntries(Object.entries(locks).filter(([who, t]) => inPlan.has(who) && t < tables.length));
     const base = { tables: tables.map((t) => [...t]), sizes: ownSizes ? [...ownSizes] : undefined, locks: planLocks };
-    const old = updateId ? allPlans.find((p) => p.id === updateId) : undefined;
     const plan: SavedPlan = old
       ? { ...old, ...base, name, updatedAt: now }
       : { id: newId(), kind, name, createdAt: now, ...base };
@@ -243,10 +247,11 @@ export const GroupsSeatingTab: React.FC<{
   h1 { font-size: 20px; margin: 0 0 4px; } .meta { color: #475569; font-size: 12px; margin-bottom: 14px; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .g { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; break-inside: avoid; font-size: 14px; line-height: 1.5; }
+  .g s { color: #94a3b8; }
   .g b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #1d3f7a; }
 </style></head><body>
 <h1>${esc(title)}</h1><div class="meta">${esc(madeLine)} · ${esc(describeGroups(tables).replace(/group/g, word.toLowerCase()))}</div>
-<div class="grid">${tables.map((g, i) => `<div class="g"><b>${word} ${i + 1}</b>${g.map(esc).join('<br/>')}</div>`).join('')}</div>
+<div class="grid">${tables.map((g, i) => `<div class="g"><b>${word} ${i + 1}</b>${g.map((x) => (absent.includes(x) ? `<s>${esc(x)}</s>` : esc(x))).join('<br/>')}</div>`).join('')}</div>
 <script>window.onload = () => setTimeout(() => window.print(), 200);</script>
 </body></html>`;
     void printHtmlDocument(html).then((o) => {
@@ -429,7 +434,10 @@ export const GroupsSeatingTab: React.FC<{
                 <input
                   autoFocus
                   value={saveName}
-                  onChange={(e) => setSaveName(e.target.value)}
+                  onChange={(e) => {
+                    setSaveName(e.target.value);
+                    setNameEdited(true);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') doSave();
                   }}

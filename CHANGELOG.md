@@ -10,6 +10,17 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.26.0] — 2026-12-09
+### Added
+- **Timer sound on or off.** A 🔊 Sound on / off button next to the running timer (and a *Timer sounds* box in its setup) silences every timer chime on this device; the messages still show. *Long alarm when time's up* now says what turning it off does (one short chime instead).
+### Fixed
+- **Saved seating plans and groups keep their name.** *Update "Term seats"* used to rename the plan to today's date.
+- **Timer:** + 1 min never repeats a warning that has already sounded, and *Skip stage* announces the next stage straight away (also while paused) instead of chiming later on Resume.
+- **Random → Names:** Reset clears the last name on the Wheel and turns the Board's tile back over. One student on the Wheel reads the right way up, long names are shortened, and a full-screen Board with 40 names keeps Go on screen.
+- **Show big** (groups and seating) scrolls when a big class doesn't fit, with smaller text for more than 8 groups.
+- **Printed groups and seating plans** cross out students who are absent today.
+- **Reduce motion:** with it turned on in your computer's settings, the Wheel turns briefly, the Board lights only the picked tile, and the sync dot stops pulsing.
+
 ## [1.25.2] — 2026-12-08
 ### Fixed
 - **Binder pages never run off the bottom.** A timetable with 5 or 6 periods used to lose its last rows on US Letter (and with 6 on A4); the rows now shrink to fit the page. Timetables that already fit print as before.
