@@ -10,6 +10,17 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.26.1] — 2026-12-09
+### Changed
+- **iPhone:** the Sync file panel now says plainly that no iPhone browser can keep a file linked, and shows how to open and save the sync file by hand from iCloud Drive, Google Drive, OneDrive or Dropbox (instead of telling you to use Chrome). Chrome, Edge and Firefox on an iPhone are named correctly, not "Safari".
+- **Clearer sync messages:** "the website" now reads "the web browser" everywhere; phone messages say "this phone", and the conflict hint points to the sync pill (or the cloud on a phone). A locked sync file says where the passphrase lock is (⚙ Settings → Active binder → Passphrase lock).
+- **Conflicts:** while a conflict waits, the Sync file panel shows an amber "Waiting: choose which copy to keep" instead of a green tick, says which copy is newer (a cloud app may have put back an old one) and marks it "(newer)" on its button.
+- **Phone-first setup:** when the web browser on a computer isn't linked yet, the panel says how to link it.
+### Fixed
+- **Wrong passphrase:** opening a locked sync file with the wrong passphrase now shows a clear message instead of an empty error.
+- **Saving the sync file by hand** (iPhone, or browsers without automatic sync) keeps the list of linked apps, so the computer no longer asks "Is this the right file?".
+- **Class View:** when a class has lessons that are not placed, it opens at the top so you see them, and the note says they had no room "after a bump or a schedule change".
+
 ## [1.26.0] — 2026-12-09
 ### Added
 - **Timer sound on or off.** A 🔊 Sound on / off button next to the running timer (and a *Timer sounds* box in its setup) silences every timer chime on this device; the messages still show. *Long alarm when time's up* now says what turning it off does (one short chime instead).

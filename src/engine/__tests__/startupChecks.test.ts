@@ -15,7 +15,7 @@ const base = (over: Partial<StartupInputs> = {}): StartupInputs => ({
     status: 'idle',
     path: '~/Library/Mobile Documents/com~apple~CloudDocs/MVPlanner/mvplanner-workspace.json',
     error: null,
-    lastSavedBy: { who: 'the website (Chrome)', at: new Date(2026, 11, 3, 7, 30).toISOString() },
+    lastSavedBy: { who: 'the web browser (Chrome)', at: new Date(2026, 11, 3, 7, 30).toISOString() },
   },
   storage: { ok: true, error: null, lastBackupAt: new Date(2026, 11, 3, 7, 2).toISOString() },
   binder: { title: 'School 2026–27', startDate: '2026-08-03', endDate: '2027-06-18', archived: false, isDemo: false },
@@ -49,7 +49,7 @@ describe('startup check', () => {
     const r = row(base(), 'sync');
     expect(r.state).toBe('ok');
     expect(r.detail).toContain('iCloud Drive › MVPlanner');
-    expect(r.detail).toContain('last saved by the website (Chrome), today');
+    expect(r.detail).toContain('last saved by the web browser (Chrome), today');
   });
 
   it('offers Allow for permissions asked again after an app update', () => {

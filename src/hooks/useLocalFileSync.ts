@@ -109,9 +109,9 @@ export interface FileSyncControls extends FileSyncState {
 
 const SAVE_DEBOUNCE_MS = 800;
 
-/** Where to go to choose a copy: the phone has a sync icon at the top, not a pill bottom right. */
+/** Where to go to choose a copy: the phone has a sync icon at the top; computers the sync pill. */
 const chooseHint = () =>
-  isPhoneDevice() ? 'Tap the sync icon at the top to choose which copy to keep.' : 'Click “Conflict” (bottom right) to choose which copy to keep.';
+  isPhoneDevice() ? 'Tap the sync icon at the top to choose which copy to keep.' : 'Click “Conflict” on the sync pill (top of the right page) to choose which copy to keep.';
 /** "This phone" / "This computer" */
 const thisDevice = () => (isPhoneDevice() ? 'This phone' : 'This computer');
 
@@ -120,9 +120,11 @@ function describeError(err: unknown): string {
   if (err instanceof DOMException) {
     if (err.name === 'NotFoundError') return 'The sync file was moved or deleted. Link it again.';
     if (err.name === 'NotAllowedError') return 'The browser blocked access to the sync file.';
+    // Web Crypto's "wrong key" error has no message of its own
+    if (err.name === 'OperationError') return "That passphrase doesn't open this sync file. Use the passphrase it was locked with.";
   }
   if (err instanceof SyntaxError) return "That file isn't a readable MVPlanner sync file. It may be damaged.";
-  return err instanceof Error ? err.message : 'Sync file error.';
+  return (err instanceof Error && err.message) || 'The sync file could not be read or saved.';
 }
 
 export function useLocalFileSync(): FileSyncControls {
@@ -205,7 +207,7 @@ export function useLocalFileSync(): FileSyncControls {
         usePlannerStore
           .getState()
           .showToast(
-            'Your sync file was unlocked on another computer, but this one still has the passphrase lock on, so it will lock the file again when it saves. To keep it unlocked, remove the lock here too (☰ → Timetables).',
+            'Your sync file was unlocked on another computer, but this one still has the passphrase lock on, so it will lock the file again when it saves. To keep it unlocked, remove the lock here too (⚙ Settings → Active binder → Passphrase lock).',
           );
       }
     },

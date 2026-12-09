@@ -129,7 +129,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
             <BookOpen className="w-4 h-4 text-blue-700" />
             <div>
               <h2 className="text-sm font-bold text-slate-900">
-                Multi-Year Binder Shelf &amp; Local Privacy
+                Binder shelf and passphrase lock
               </h2>
               <p className="text-xs text-slate-500">
                 Switch school years, archive past binders, clone settings forward, or lock local storage

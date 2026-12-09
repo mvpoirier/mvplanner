@@ -96,7 +96,7 @@ export const YourDataModal: React.FC<{
             <li>
               The Demo Timetable opens on <strong>this week</strong> with its help notes, and MVPlanner opens on it from now on.
             </li>
-            <li>Your timetables stay on the shelf.{linked ? ' Link the file again any time from ☰ → Sync file.' : ''}</li>
+            <li>Your timetables stay on the shelf.{linked ? ' Link the file again any time from the Sync file panel (the sync pill, or ⚙ Settings → Sync & backup).' : ''}</li>
           </ul>
         ) : (
           <>
