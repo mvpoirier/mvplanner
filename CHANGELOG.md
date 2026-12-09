@@ -10,6 +10,12 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.28.0] — 2026-12-09
+### Added
+- **Privacy mode** for the projector: press **H** or the new 👁 eye button (first in the toolbar, top bar on a phone) to blur your lesson plans, unit tags, tasks, notes, break notes and events. Class names, colours, times and duty bars stay, and printing is not affected. A small "Private · plans hidden" pill shows while it's on; press H, the eye or **Show** to bring plans back.
+- **Hides by itself** after 2 minutes with no mouse, keyboard or touch use (Off, 1, 2, 5 or 10 min), and whenever Tools opens. Both can be changed in the privacy settings: right-click the eye, the pill's ⚙, ☰ Settings → App → Privacy mode, or More on a phone. **Start hidden** keeps plans hidden every time MVPlanner opens. Settings stay on each device.
+- While hidden, double-click, Enter and right-click on a lesson, the Notes and Tasks panel, search results, and windows that show plans (Class View, Events, Reminders, Print / Export, Edit schedule, Saved versions) are blocked with a short "press H" message; a lesson being typed is saved and closed. Reminder pop-ups and the Mac menu bar leave out your lesson notes while plans are hidden.
+
 ## [1.27.0] — 2026-12-09
 ### Added
 - **Edit with the keyboard.** Tab to any lesson, break or sticky note and press Enter to edit it; Esc puts you back on the same lesson. Enter on a task edits it too. Screen readers hear each lesson's day, period, class and plan.

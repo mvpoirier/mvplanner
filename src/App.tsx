@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Lock, Redo2, Undo2 } from 'lucide-react';
 import { usePlannerStore } from './store/usePlannerStore';
 import { locateToday, resolveSchedule, resolveSlot } from './engine/cycleEngine';
@@ -46,6 +46,8 @@ import { StartupCheckModal, startupCheckEnabled } from './components/StartupChec
 import { downloadBackup, downloadRecoveredData } from './services/backup';
 import { useApplyTheme } from './themes/useTheme';
 import type { ThemeDef } from './themes/types';
+import { PrivacyPill, PrivacySettings, privateHint, usePrivacyMode } from './components/PrivacyMode';
+import { getPrivacy, isPrivate, setPrivate } from './store/privacy';
 
 // Big windows load the first time they open, so the planner itself starts faster.
 const ExportStudioModal = lazy(() => import('./components/ExportStudioModal').then((m) => ({ default: m.ExportStudioModal })));
@@ -398,8 +400,20 @@ export default function App() {
         else undo();
         return;
       }
+      // H: privacy mode on/off. Works over Tools too, so plans can be hidden while a tool is projected.
+      if (k === 'h' && !inField && !mod && !e.altKey && !e.repeat) {
+        e.preventDefault();
+        if (activeEdit) finishEditingCell();
+        setPrivate(!isPrivate());
+        return;
+      }
       // Everything below belongs to the page, so it pauses while a window, drawer or the menu is open.
       if (isModalOpen() || activeEdit) return;
+      // While plans are hidden, a selected lesson can't be cleared or opened from the keyboard
+      if (isPrivate() && !inField && (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter')) {
+        if (usePlannerStore.getState().selectedCell) privateHint();
+        return;
+      }
       // Backspace / Delete on a selected lesson: quick confirm, then clear (Undo brings it back)
       if (!inField && (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter' || e.key === 'Escape')) {
         if (confirmClear) {
@@ -443,7 +457,34 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, activeEdit, confirmClear, askClear, schedule, showToast, viewMode, activeBinder.archived]);
+  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, activeEdit, confirmClear, askClear, schedule, showToast, viewMode, activeBinder.archived, finishEditingCell]);
+
+  // Privacy mode: hides plans, notes, tasks and events on screen (H, the eye button, or by itself)
+  const privacyHidden = usePrivacyMode();
+  // Opening Tools hides plans first, if that setting is on
+  useLayoutEffect(() => {
+    if (tool === 'tools' && getPrivacy().onTools) setPrivate(true);
+  }, [tool]);
+  // While hidden, windows that show plans close (or don't open) and the lesson being typed is saved
+  useLayoutEffect(() => {
+    if (!privacyHidden) return;
+    let blocked = false;
+    if (tool === 'class' || tool === 'schedule' || tool === 'versions' || tool === 'clear') {
+      setTool(null);
+      blocked = true;
+    }
+    if (exportOpen || remindersOpen || eventsOpen || eventEdit || unitPlanner) {
+      setExportOpen(false);
+      setRemindersOpen(false);
+      setEventsOpen(false);
+      setEventEdit(null);
+      setUnitPlanner(null);
+      blocked = true;
+    }
+    if (confirmClear) setConfirmClear(null);
+    if (activeEdit) finishEditingCell();
+    if (blocked) privateHint();
+  }, [privacyHidden, tool, exportOpen, remindersOpen, eventsOpen, eventEdit, unitPlanner, confirmClear, activeEdit, finishEditingCell]);
 
   // Clear prompt: Tab stays inside, Esc cancels, focus goes back to the lesson
   const clearRef = useModal(!!confirmClear, () => setConfirmClear(null));
@@ -1075,6 +1116,9 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <PrivacyPill phone={viewMode === 'phone'} />
+      <PrivacySettings />
 
       {/* Screen readers: a page heading, and a live region that stays mounted so every message is read out */}
       <h1 className="sr-only">MVPlanner: {activeBinder.title}</h1>

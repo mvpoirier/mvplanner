@@ -1,0 +1,155 @@
+/* Privacy mode (v1.28.0): html.privacy-on blurs what Mike writes (plans, unit tags, tasks, notes,
+   break notes, events) and keeps class names, colours, times and duty bars. Screen only: printing
+   builds its own pages, and @media print turns the blur off anyway. */
+@media screen {
+  html.privacy-on .tt-slot .slot-inner > .flex-1,
+  html.privacy-on .tt-slot .course-tag > span + span,
+  html.privacy-on .lesson-task-badge,
+  html.privacy-on .tt-break-note,
+  html.privacy-on .tt-break-ev,
+  html.privacy-on .ev-chip,
+  html.privacy-on .ev-replaced > *,
+  html.privacy-on .notes-panel-body,
+  html.privacy-on .binder-search-results,
+  /* phone */
+  html.privacy-on .ph-card-note,
+  html.privacy-on .ph-task-badge,
+  html.privacy-on .ph-card-events,
+  html.privacy-on .ph-ev-replaced,
+  html.privacy-on .ph-break-what,
+  html.privacy-on .ph-wnotes,
+  html.privacy-on .ph-summary,
+  html.privacy-on .ph-panel {
+    filter: blur(7px);
+    opacity: 0.85;
+    pointer-events: none; /* no hover tooltips or clicks on hidden text */
+    user-select: none;
+    transition: filter 0.2s ease;
+  }
+  /* Small text needs less blur to stay unreadable, and less to look tidy */
+  html.privacy-on .ev-chip,
+  html.privacy-on .tt-break-note,
+  html.privacy-on .tt-break-ev,
+  html.privacy-on .ph-task-badge { filter: blur(5px); }
+  html.privacy-on .cell-trash,
+  html.privacy-on .seq-remove { display: none !important; }
+  /* the phone panel and summary are blurred but their tab still needs to scroll; taps are blocked in JS */
+  html.privacy-on .ph-panel { pointer-events: auto; }
+}
+
+/* The eye button while plans are hidden */
+.binder-toolbar-btn.privacy-btn-on,
+.binder-toolbar-btn.privacy-btn-on:hover { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
+.ph-hbtn.privacy-btn-on { background: #fff; color: #1e3a8a; }
+
+.privacy-pill {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 40; /* under pop-up windows, so it never sits on top of Tools */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 12px;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #fff;
+  font: 600 12.5px system-ui, sans-serif;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+  white-space: nowrap;
+}
+.privacy-pill.phone { bottom: 84px; }
+.privacy-pill button { color: #fff; cursor: pointer; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
+.privacy-pill-show { padding: 2px 8px; background: #334155; font-weight: 700; }
+.privacy-pill-show:hover, .privacy-pill-gear:hover { background: #475569; }
+.privacy-pill-gear { padding: 4px; }
+.privacy-pill kbd, .privacy-main kbd {
+  background: #475569;
+  border-radius: 4px;
+  padding: 0 5px;
+  font: 700 11px system-ui, sans-serif;
+  color: #fff;
+}
+@media print { .privacy-pill { display: none !important; } }
+
+.privacy-pop {
+  width: 310px;
+  max-width: calc(100vw - 24px);
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgb(15 23 42 / 0.25);
+  padding: 14px;
+  font-size: 13px;
+  color: #0f172a;
+}
+.privacy-pop h2 { font-size: 15px; font-weight: 800; margin: 0; }
+.privacy-x { color: #64748b; cursor: pointer; border-radius: 6px; padding: 2px; }
+.privacy-x:hover { background: #f1f5f9; }
+.privacy-sub { color: #475569; font-size: 12px; margin: 2px 0 10px; line-height: 1.4; }
+.privacy-main {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #1e3a8a;
+  color: #fff;
+  border-radius: 10px;
+  padding: 8px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.privacy-main:hover { background: #1e40af; }
+.privacy-main kbd { background: #3b5bb5; }
+.privacy-lab { font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em; color: #475569; margin: 12px 0 6px; }
+.privacy-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.privacy-chips button {
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12.5px;
+  cursor: pointer;
+  background: #fff;
+}
+.privacy-chips button.on { background: #1e3a8a; border-color: #1e3a8a; color: #fff; font-weight: 700; }
+.privacy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid #f1f5f9;
+  margin-top: 6px;
+  cursor: pointer;
+}
+.privacy-switch {
+  appearance: none;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 12px;
+  background: #cbd5e1;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.privacy-switch::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s;
+}
+.privacy-switch:checked { background: #16a34a; }
+.privacy-switch:checked::after { left: 17px; }
+.privacy-switch:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.privacy-foot { font-size: 11.5px; color: #64748b; padding-top: 8px; border-top: 1px solid #f1f5f9; line-height: 1.4; }
+
+/* Double-clicking a hidden lesson shouldn't highlight a word of it */
+@media screen { html.privacy-on .tt-table, html.privacy-on .notes-panel { user-select: none; } }
