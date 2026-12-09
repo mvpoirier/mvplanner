@@ -182,7 +182,7 @@ html[data-th-class="bar"] .tt-slot[data-cls]:hover { box-shadow: inset 4px 0 0 v
 html[data-th-class="bar"] .tt-slot[data-cls].selected { box-shadow: inset 4px 0 0 var(--cls-accent), inset 0 0 0 2px var(--th-accent); }
 html[data-th-class="outline"] [data-cls] { box-shadow: inset 0 0 0 2px var(--cls-accent); }
 html[data-th-class="tint"] [data-cls] .course-tag,
-html[data-th-class="tint"] .tt-divider-row [data-cls] { color: var(--cls-accent); }
+html[data-th-class="tint"] .tt-divider-row [data-cls] { color: var(--cls-ink, var(--cls-accent)); }
 html[data-th-class="highlight"] [data-cls] { box-shadow: inset 3px 0 0 var(--cls-accent); }
 html[data-th-class="highlight"] [data-cls] .course-tag {
   align-self: flex-start;

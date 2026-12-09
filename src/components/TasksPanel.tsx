@@ -31,6 +31,7 @@ import {
   updateCategory,
   updateTask,
   type TaskGroup,
+  dueThisWeekEnd,
 } from '../engine/tasks';
 import { TasksBoard } from './TasksBoard';
 import { useTouchEdit } from './phone/touchEdit';
@@ -90,8 +91,7 @@ export function visibleGroups(
   lingering: string[],
   today: string,
 ): TaskGroup[] {
-  const weekStart = mondayOf(today);
-  const weekEnd = addDays(weekStart, 6);
+  const weekEnd = dueThisWeekEnd(today);
   const all = binder.tasks ?? [];
   return taskGroups(binder)
     .map((g) => {
@@ -173,6 +173,15 @@ export const TaskRow: React.FC<{
               setEditing(true);
             }}
             title={readOnly ? undefined : touchEdit ? 'Tap to edit' : 'Double-click to edit'}
+            tabIndex={readOnly || task.doneAt ? undefined : 0}
+            role={readOnly || task.doneAt ? undefined : 'button'}
+            aria-label={readOnly || task.doneAt ? undefined : `Edit task: ${task.text}`}
+            onKeyDown={(e) => {
+              // Keyboard: Enter edits, like a double-click
+              if (e.key !== 'Enter' || readOnly || task.doneAt) return;
+              e.preventDefault();
+              setEditing(true);
+            }}
           >
             {task.text}
           </span>

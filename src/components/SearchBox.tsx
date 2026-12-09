@@ -6,6 +6,7 @@ import type { AcademicYearBinder } from '../types/planner';
 import type { ResolvedSchedule } from '../engine/cycleEngine';
 import { searchBinder, type SearchHit } from '../engine/search';
 import { isMac } from '../platform/keys';
+import { isModalOpen } from '../hooks/useModal';
 
 interface SearchBoxProps {
   binder: AcademicYearBinder;
@@ -36,6 +37,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ binder, schedule, onPick, 
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         if ((e.target as HTMLElement | null)?.classList?.contains('inline-cell-editor')) return;
+        if (isModalOpen()) return; // not out of an open window
         e.preventDefault();
         inputRef.current?.focus();
         inputRef.current?.select();
@@ -93,13 +95,18 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ binder, schedule, onPick, 
           }}
           placeholder="Search lessons, notes, dates…"
           aria-label="Search the binder"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={showList}
+          aria-controls="binder-search-results"
+          aria-activedescendant={showList && hits[active] ? `binder-hit-${active}` : undefined}
           className="binder-search-input"
         />
         <kbd className="binder-search-kbd">{isMac() ? '⌘K' : 'Ctrl+K'}</kbd>
       </label>
 
       {showList && (
-        <div className="binder-search-results" role="listbox">
+        <div className="binder-search-results" id="binder-search-results" role="listbox" aria-label="Search results">
           <div className="text-[10px] font-bold tracking-wider text-slate-500 px-2 pt-1 pb-1.5">
             {hits.length === 0
               ? `NO RESULTS FOR “${debounced.toUpperCase()}”`
@@ -110,6 +117,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ binder, schedule, onPick, 
               <button
                 key={`${h.kind}-${h.dayIso}-${h.periodId}-${i}`}
                 type="button"
+                id={`binder-hit-${i}`}
                 role="option"
                 aria-selected={i === active}
                 onMouseEnter={() => setActive(i)}

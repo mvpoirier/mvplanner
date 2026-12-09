@@ -11,6 +11,7 @@ import type { ResolvedSchedule } from '../engine/cycleEngine';
 import { planScheduleChange, scheduleOn, type ScheduleEdit } from '../engine/scheduleChanges';
 import { addDays, isWeekend, mondayOf, parseISO, todayISO } from '../engine/dateUtils';
 import { usePlannerStore } from '../store/usePlannerStore';
+import { readableOn } from '../themes/colour';
 import { saveVersion } from '../services/savedVersions';
 import { useModal } from '../hooks/useModal';
 import { modKey } from '../platform/keys';
@@ -262,7 +263,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
 
             <div className="flex-1 overflow-y-auto px-5 py-4">
               {tab === 'grid' && (
-                <div className="grid grid-cols-[170px_minmax(0,1fr)] gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-[170px_minmax(0,1fr)] gap-5">
                   <div className="flex flex-col gap-1.5">
                     <div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Paint with</div>
                     {courseList.map((c) => (
@@ -345,11 +346,11 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
               {tab === 'classes' && (
                 <div className="flex flex-col gap-2 max-w-2xl">
                   {courseList.map((c) => (
-                    <div key={c.id} className="grid grid-cols-[36px_110px_minmax(0,1fr)_100px_auto] gap-2 items-center px-2.5 py-2 border border-slate-200 rounded-xl">
+                    <div key={c.id} className="grid grid-cols-[36px_minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-[36px_110px_minmax(0,1fr)_100px_auto] gap-2 items-center px-2.5 py-2 border border-slate-200 rounded-xl">
                       <input
                         type="color"
                         value={c.color}
-                        onChange={(e) => patchCourse(c.id, { color: e.target.value })}
+                        onChange={(e) => patchCourse(c.id, { color: e.target.value, textColor: readableOn(e.target.value, '#1e2022', '#ffffff') })}
                         aria-label={`${c.code} colour`}
                         className="w-8 h-8 rounded cursor-pointer border border-slate-300"
                       />
@@ -382,7 +383,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
               )}
 
               {tab === 'year' && (
-                <div className="grid grid-cols-2 gap-4 max-w-xl">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
                   <label className="flex flex-col gap-1 font-semibold text-slate-800">
                     Last day of the year
                     <input type="date" value={endDate} min={from} onChange={(e) => { touch(); setEndDate(e.target.value); }} className="h-9 border border-slate-300 rounded-lg px-2 font-medium" />
@@ -471,7 +472,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                     {list.length > 0 && (
                       <div className="divide-y divide-slate-100">
                         {list.map((m) => (
-                          <div key={m.wasKey} className="grid grid-cols-[minmax(0,1fr)_120px_16px_130px] gap-2 items-center px-3 py-1.5 text-[12.5px]">
+                          <div key={m.wasKey} className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:grid-cols-[minmax(0,1fr)_120px_16px_130px] gap-2 items-center px-3 py-1.5 text-[12.5px]">
                             <span className="truncate">{m.plan.text.split('\n')[0] || (m.plan.unit ? 'Unit lesson' : '')}</span>
                             <span className="text-slate-500">{slotLabel(m.wasKey)}</span>
                             <span className="text-slate-500" aria-hidden="true">→</span>

@@ -6,6 +6,7 @@ import { todayISO } from './engine/dateUtils';
 import { SidePanel } from './components/SidePanel';
 import { BinderSpread } from './components/BinderSpread';
 import { FlatGridView } from './components/FlatGridView';
+import { refocusCell } from './components/TimetableTable';
 import { PhoneApp } from './components/phone/PhoneApp';
 import { FloatingEditBar, type ActiveEditTarget } from './components/FloatingEditBar';
 import { BinderShelfModal } from './components/BinderShelfModal';
@@ -36,7 +37,7 @@ import { ClassViewModal } from './components/ClassViewModal';
 import { SavedVersionsModal } from './components/SavedVersionsModal';
 import { ensureDailyVersion, localDay } from './services/savedVersions';
 import type { PanelTool, PhoneLayout } from './components/SidePanel';
-import { isModalOpen } from './hooks/useModal';
+import { isModalOpen, useModal } from './hooks/useModal';
 import { modKey, redoKeys } from './platform/keys';
 import { BinderToolbar } from './components/BinderToolbar';
 import { TimerBig, TimerPill, useTimerTicker } from './components/TimerTool';
@@ -190,7 +191,10 @@ export default function App() {
   const [showSaveBadge, setShowSaveBadge] = useState(false);
 
   const finishEditingCell = useCallback(() => {
-    setActiveEdit(null);
+    setActiveEdit((cur) => {
+      if (cur) refocusCell(`${cur.date}__${cur.periodId}`);
+      return null;
+    });
     usePlannerStore.getState().endEditGroup();
     void flushPersist();
     void fileSyncSaveNow();
@@ -440,6 +444,9 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [goToWeek, goToToday, safeWeekIdx, undo, redo, activeEdit, confirmClear, askClear, schedule, showToast, viewMode, activeBinder.archived]);
+
+  // Clear prompt: Tab stays inside, Esc cancels, focus goes back to the lesson
+  const clearRef = useModal(!!confirmClear, () => setConfirmClear(null));
 
   // A changed selection or week closes the clear prompt
   useEffect(() => setConfirmClear(null), [selectedCell, safeWeekIdx]);
@@ -957,9 +964,18 @@ export default function App() {
 
       {confirmClear && (
         <div
+          ref={clearRef}
           role="alertdialog"
           aria-label="Clear this lesson?"
           data-clear-confirm
+          onKeyDown={(e) => {
+            // A second ⌫ / Delete confirms, like the hint says
+            if (e.key !== 'Backspace' && e.key !== 'Delete') return;
+            e.preventDefault();
+            usePlannerStore.getState().updateCellPlan(confirmClear.date, confirmClear.periodId, { text: '' });
+            setConfirmClear(null);
+            showToast(`Lesson cleared. Press ${modKey()}Z to undo.`);
+          }}
           className="fixed z-[70] w-64 p-3 rounded-xl bg-white border border-slate-200 shadow-xl text-xs flex flex-col gap-2"
           style={{ top: confirmClear.top, left: confirmClear.left }}
         >
@@ -979,7 +995,7 @@ export default function App() {
               Clear <span className="opacity-80 font-semibold">⌫ / ↵</span>
             </button>
             <button type="button" onClick={() => setConfirmClear(null)} className="flex-1 h-8 rounded-lg border border-slate-300 bg-white font-semibold cursor-pointer">
-              Cancel <span className="text-slate-400">Esc</span>
+              Cancel <span className="text-slate-500">Esc</span>
             </button>
           </div>
         </div>
@@ -1060,8 +1076,13 @@ export default function App() {
         </div>
       )}
 
+      {/* Screen readers: a page heading, and a live region that stays mounted so every message is read out */}
+      <h1 className="sr-only">MVPlanner: {activeBinder.title}</h1>
+      <div className="sr-only" role="status" aria-live="polite">
+        {toastMessage ?? ''}
+      </div>
       {toastMessage && (
-        <div role="status" className={`fixed z-[75] flex items-center gap-3 rounded-lg bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 shadow-xl max-w-md ${viewMode === 'phone' ? 'bottom-[76px] left-3 right-3' : 'bottom-5 right-5'}`}>
+        <div className={`fixed z-[75] flex items-center gap-3 rounded-lg bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 shadow-xl max-w-md ${viewMode === 'phone' ? 'bottom-[76px] left-3 right-3' : 'bottom-5 right-5'}`}>
           <span>{toastMessage}</span>
           {/to undo\.?$/i.test(toastMessage) && (
             <button

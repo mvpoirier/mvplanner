@@ -27,6 +27,7 @@ import { deletePinnedNote, isLate, lessonTaskKey, notesForWeek, tasksByLesson, p
 import { removeSequenceLine } from '../engine/unitsAndSequences';
 import { UnitTag } from './UnitTag';
 import { usePlannerStore, type SelectedCell } from '../store/usePlannerStore';
+import { isDark } from '../themes/colour';
 import { useActiveTheme } from '../themes/useTheme';
 import { classVars, isPlainDefault, paperIsDark } from '../themes/engine';
 import { usePeriodLook } from '../periods/usePeriodLook';
@@ -62,6 +63,21 @@ interface TimetableTableProps {
   /** Shown in the top-left corner above the period column (the week number). */
   corner?: React.ReactNode;
 }
+
+/** After an editor closes, put keyboard focus back on its cell (only when focus was lost). */
+export const refocusCell = (key: string): void => {
+  requestAnimationFrame(() => {
+    const a = document.activeElement;
+    if (a && a !== document.body) return;
+    document.querySelector<HTMLElement>(`[data-cell="${key}"]`)?.focus({ preventScroll: true });
+  });
+};
+
+/** What a screen reader says for a timetable cell: "Mon 9 Dec, Period 2, Y10 PHY: forces lab". */
+const cellLabel = (dow: string, date: string, period: string, what: string | undefined, text: string | undefined): string => {
+  const note = plainText(text ?? '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  return `${dow} ${date.replace('-', ' ')}, ${period}${what ? `, ${what}` : ''}${note ? `: ${note}` : ', empty'}. Enter to edit.`;
+};
 
 export const TimetableTable: React.FC<TimetableTableProps> = ({
   binder,
@@ -247,6 +263,14 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                       data-cell={key}
                       style={style}
                       title={tip || undefined}
+                      tabIndex={canWrite && !editing ? 0 : undefined}
+                      aria-label={canWrite ? cellLabel(d.dow, d.shortDate, period.label, undefined, plan?.text) : undefined}
+                      onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget || !canWrite || e.key !== 'Enter') return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setBreakEdit(key);
+                      }}
                       onDoubleClick={(e) => {
                         if (!canWrite) return;
                         e.stopPropagation();
@@ -265,8 +289,12 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                             if (text !== (plan?.text ?? '') || remind !== !!plan?.remind)
                               updateCellPlan(d.iso, period.id, { text, remind: remind || undefined });
                             setBreakEdit(null);
+                            refocusCell(key);
                           }}
-                          onCancel={() => setBreakEdit(null)}
+                          onCancel={() => {
+                            setBreakEdit(null);
+                            refocusCell(key);
+                          }}
                         />
                       ) : (
                         <span className={`tt-break-line${filled && !band && !slot.course ? ' lead' : ''}`}>
@@ -368,7 +396,10 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                   if (themed) {
                     bgStyle = clsStyle(slot.course.color);
                     clsCell = true;
-                  } else bgStyle = { backgroundColor: slot.course.color };
+                  } else {
+                    bgStyle = { backgroundColor: slot.course.color };
+                    if (isDark(slot.course.color)) extraClass = 'cls-dark'; // light ink on a dark class colour
+                  }
                 } else {
                   bgStyle = { backgroundColor: empty };
                 }
@@ -391,6 +422,19 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                     data-cls={clsCell ? '' : undefined}
                     data-cell={cellKey(day.iso, period.id)}
                     onClick={() => onSelectCell(day.iso, period.id)}
+                    tabIndex={isEditing ? -1 : 0}
+                    aria-label={cellLabel(day.dow, day.shortDate, period.label, slot.course?.code ?? slot.exceptionLabel ?? undefined, plan?.text)}
+                    onFocus={(e) => {
+                      if (e.target === e.currentTarget && !isSelected) onSelectCell(day.iso, period.id);
+                    }}
+                    onKeyDown={(e) => {
+                      // Enter (or F2) opens the lesson, like a double-click
+                      if (e.target !== e.currentTarget || !canEdit || (e.key !== 'Enter' && e.key !== 'F2')) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const r = e.currentTarget.getBoundingClientRect();
+                      onStartEdit(day.iso, period.id, { top: r.top, bottom: r.bottom, left: r.left, width: r.width });
+                    }}
                     onContextMenu={(e) => {
                       e.preventDefault();
                       setMenu({ x: e.clientX, y: e.clientY, date: day.iso, periodId: period.id });
@@ -743,6 +787,15 @@ export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week, forc
                 setEditDraft(n.text);
               }}
               title={touchEdit ? undefined : 'Double-click to edit'}
+              tabIndex={binder.archived ? undefined : 0}
+              role={binder.archived ? undefined : 'button'}
+              aria-label={binder.archived ? undefined : `Note: ${n.text.slice(0, 120)}. Enter to edit.`}
+              onKeyDown={(e) => {
+                if (e.target !== e.currentTarget || binder.archived || e.key !== 'Enter') return;
+                e.preventDefault();
+                setEditingId(n.id);
+                setEditDraft(n.text);
+              }}
             >
               <span className="whitespace-pre-wrap break-words">{n.text}</span>
               {pinned && <span className="note-pinned-since">Pinned since {dueLabel(pinned.since).slice(4)} · every week</span>}

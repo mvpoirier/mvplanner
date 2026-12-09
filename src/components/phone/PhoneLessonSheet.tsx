@@ -177,22 +177,22 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
 
         {!readOnly && (
           <div className="ph-sheet-tools" role="toolbar" aria-label="Style">
-            <button type="button" onMouseDown={keepFocus} onClick={() => wrap('bold')} aria-label="Bold">
+            <button type="button" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => wrap('bold')} aria-label="Bold">
               <b>B</b>
             </button>
-            <button type="button" onMouseDown={keepFocus} onClick={() => wrap('italic')} aria-label="Italic">
+            <button type="button" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => wrap('italic')} aria-label="Italic">
               <i>I</i>
             </button>
-            <button type="button" onMouseDown={keepFocus} onClick={() => wrap('strike')} aria-label="Strikethrough">
+            <button type="button" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => wrap('strike')} aria-label="Strikethrough">
               <s>S</s>
             </button>
-            <button type="button" className="hl" onMouseDown={keepFocus} onClick={() => wrap('mark')} aria-label="Highlight">
+            <button type="button" className="hl" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => wrap('mark')} aria-label="Highlight">
               H
             </button>
-            <button type="button" onMouseDown={keepFocus} onClick={() => list('bullet')} aria-label="Bulleted list">
+            <button type="button" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => list('bullet')} aria-label="Bulleted list">
               •
             </button>
-            <button type="button" onMouseDown={keepFocus} onClick={() => list('number')} aria-label="Numbered list">
+            <button type="button" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => list('number')} aria-label="Numbered list">
               1.
             </button>
             <button
@@ -335,7 +335,7 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
                 <Trash2 className="w-4 h-4" />
               </button>
               {menu === 'clear' && (
-                <div className="ph-menu" role="alertdialog" aria-label="Clear this lesson?">
+                <div className="ph-menu right" role="alertdialog" aria-label="Clear this lesson?">
                   <div className="px-2 py-1 font-bold">Clear this lesson?</div>
                   <button
                     type="button"
