@@ -2,10 +2,10 @@
 // and the ticker that plays the chimes (mounted once in App, so it runs with Tools closed).
 
 import React, { useEffect, useState } from 'react';
-import { Maximize2, Pause, Play, Plus, RotateCcw, SkipForward, Timer, Trash2, X } from 'lucide-react';
+import { Maximize2, Pause, Play, Plus, RotateCcw, SkipForward, Timer, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { elapsedOf, quickTimer, takeLocalPresets, useTimerStore } from '../store/timerStore';
 import { usePlannerStore } from '../store/usePlannerStore';
-import { eventsBetween, formatClock, nextEvent, timerAt, totalMs, type TimerConfig, type TimerEvent } from '../engine/testTimer';
+import { eventKey, eventsBetween, formatClock, nextEvent, timerAt, totalMs, type TimerConfig, type TimerEvent } from '../engine/testTimer';
 import { playAlarm, playChime, playStageChime, unlockAudio } from '../services/sounds';
 import { peekDesktopApp } from '../platform/desktop';
 import { useModal } from '../hooks/useModal';
@@ -16,33 +16,48 @@ function describe(e: TimerEvent, cfg: TimerConfig): string {
   return "Time's up";
 }
 
+/**
+ * Plays and shows every chime due between the last check and now (each one once), and marks
+ * the run as checked. Used by the ticker and by Skip stage.
+ */
+export function announceDue(showToast: (msg: string) => void): void {
+  const st = useTimerStore.getState();
+  const run = st.run;
+  if (!run) return;
+  const el = elapsedOf(run);
+  const fired = new Set(run.fired ?? []);
+  const events = eventsBetween(run.cfg, run.checkedMs, el).filter((e) => !fired.has(eventKey(e)));
+  const done = timerAt(run.cfg, el).done;
+  for (const e of events) {
+    fired.add(eventKey(e));
+    if (!st.muted) {
+      if (e.kind === 'end') {
+        if (run.cfg.alarm) playAlarm();
+        else playChime();
+      } else if (e.kind === 'stage') playStageChime();
+      else playChime();
+    }
+    const msg = `${run.cfg.name ? `${run.cfg.name}: ` : ''}${describe(e, run.cfg)}`;
+    showToast(msg);
+    const d = peekDesktopApp();
+    if (d?.fs) void d.notification?.show({ body: msg }).catch(() => undefined);
+  }
+  const next = { ...run, checkedMs: el, fired: [...fired] };
+  useTimerStore.setState({
+    run: done ? { ...next, bankedMs: el, resumedAt: null, done: true } : next,
+    tick: st.tick + 1,
+  });
+}
+
 /** Runs in App: checks the clock, plays chimes and shows a message for each event. */
 export function useTimerTicker(showToast: (msg: string) => void): void {
   const running = useTimerStore((s) => !!s.run && !!s.run.resumedAt && !s.run.done);
   useEffect(() => {
     if (!running) return;
     const id = window.setInterval(() => {
-      const st = useTimerStore.getState();
-      const run = st.run;
+      const run = useTimerStore.getState().run;
       if (!run || !run.resumedAt) return;
-      const el = elapsedOf(run);
-      const events = eventsBetween(run.cfg, run.checkedMs, el);
-      const done = timerAt(run.cfg, el).done;
-      for (const e of events) {
-        if (e.kind === 'end') {
-          if (run.cfg.alarm) playAlarm();
-          else playChime();
-        } else if (e.kind === 'stage') playStageChime();
-        else playChime();
-        const msg = `${run.cfg.name ? `${run.cfg.name}: ` : ''}${describe(e, run.cfg)}`;
-        showToast(msg);
-        const d = peekDesktopApp();
-        if (d?.fs) void d.notification?.show({ body: msg }).catch(() => undefined);
-      }
-      useTimerStore.setState({
-        run: done ? { ...run, checkedMs: el, bankedMs: el, resumedAt: null, done: true } : { ...run, checkedMs: el },
-        tick: st.tick + 1,
-      });
+      announceDue(showToast);
     }, 250);
     return () => window.clearInterval(id);
   }, [running, showToast]);
@@ -64,7 +79,8 @@ const primary = 'flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-blue-900 te
 
 const Controls: React.FC<{ large?: boolean }> = ({ large }) => {
   const v = useTimerView();
-  const { pause, resume, addMinute, skipStage, reset, setBig } = useTimerStore();
+  const { pause, resume, addMinute, skipStage, reset, setBig, muted, setMuted } = useTimerStore();
+  const showToast = usePlannerStore((s) => s.showToast);
   if (!v) return null;
   const size = large ? 'text-lg px-5 py-2.5' : '';
   return (
@@ -85,12 +101,28 @@ const Controls: React.FC<{ large?: boolean }> = ({ large }) => {
         </button>
       )}
       {!v.run.done && v.st.stageIdx < v.run.cfg.stages.length - 1 && (
-        <button type="button" className={`${btn} ${size}`} onClick={skipStage}>
+        <button
+          type="button"
+          className={`${btn} ${size}`}
+          onClick={() => {
+            skipStage();
+            announceDue(showToast);
+          }}
+        >
           <SkipForward className="w-4 h-4" /> Skip stage
         </button>
       )}
       <button type="button" className={`${btn} ${size}`} onClick={reset}>
         <RotateCcw className="w-4 h-4" /> Reset
+      </button>
+      <button
+        type="button"
+        className={`${btn} ${size}`}
+        onClick={() => setMuted(!muted)}
+        aria-pressed={!muted}
+        title={muted ? 'Timer sounds are off (messages still show)' : 'Timer sounds are on'}
+      >
+        {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />} {muted ? 'Sound off' : 'Sound on'}
       </button>
       {!large && (
         <button type="button" className={btn} onClick={() => setBig(true)}>
@@ -139,6 +171,8 @@ const NO_PRESETS: TimerConfig[] = [];
 export const TimerTab: React.FC = () => {
   const { config, run, setConfig, start } = useTimerStore();
   const presets = usePlannerStore((s) => s.workspace.timerPresets) ?? NO_PRESETS;
+  const timerMuted = useTimerStore((s) => s.muted);
+  const setTimerMuted = useTimerStore((s) => s.setMuted);
   const saveTimerPreset = usePlannerStore((s) => s.saveTimerPreset);
   const deletePreset = usePlannerStore((s) => s.deleteTimerPreset);
   const addTimerPresets = usePlannerStore((s) => s.addTimerPresets);
@@ -260,7 +294,10 @@ export const TimerTab: React.FC = () => {
                 </button>
               )}
               <label className="flex items-center gap-1.5 mt-2 cursor-pointer">
-                <input type="checkbox" className="accent-blue-800 w-4 h-4" checked={cfg.alarm} onChange={(e) => edit({ alarm: e.target.checked })} />⏰ Alarm when time's up
+                <input type="checkbox" className="accent-blue-800 w-4 h-4" checked={cfg.alarm} onChange={(e) => edit({ alarm: e.target.checked })} />⏰ Long alarm when time's up (off: one short chime)
+              </label>
+              <label className="flex items-center gap-1.5 mt-1 cursor-pointer">
+                <input type="checkbox" className="accent-blue-800 w-4 h-4" checked={!timerMuted} onChange={(e) => setTimerMuted(!e.target.checked)} />🔊 Timer sounds (off: messages only)
               </label>
             </div>
           </div>

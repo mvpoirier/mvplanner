@@ -67,6 +67,9 @@ export type TimerEvent =
   | { kind: 'warning'; minutes: number; at: number }
   | { kind: 'end'; at: number };
 
+/** One name per event, so a chime that has sounded never sounds again (for example after + 1 min). */
+export const eventKey = (e: TimerEvent): string => (e.kind === 'stage' ? `s${e.stageIdx}` : e.kind === 'warning' ? `w${e.minutes}` : 'end');
+
 /** Every event, in time order. */
 export function timerEvents(cfg: TimerConfig): TimerEvent[] {
   const bounds = stageBounds(cfg);

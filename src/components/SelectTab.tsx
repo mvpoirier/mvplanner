@@ -25,6 +25,9 @@ const COLORS = ['#a7c3f2', '#f6c58f', '#b9e3c6', '#f4a9b8', '#d3c1f0', '#f9e08b'
 const seg = (on: boolean) =>
   `px-3 py-1.5 font-semibold cursor-pointer ${on ? 'bg-blue-900 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`;
 const btn = 'flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 font-semibold hover:bg-slate-50 cursor-pointer disabled:opacity-40';
+/** With "reduce motion" on, the wheel turns quickly and the board lights only the picked tile. */
+const reducedMotion = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 const goBtn = 'px-7 py-2 rounded-lg bg-blue-900 text-white text-[15px] font-bold hover:bg-blue-800 disabled:opacity-40 cursor-pointer';
 
 // ---------------------------------------------------------------- Wheel
@@ -34,9 +37,11 @@ const Wheel: React.FC<{
   sound: boolean;
   speed: SelectSpeed;
   big: boolean;
+  /** Goes up when Reset is pressed: clears the last winner. */
+  resetTick: number;
   onPicked: (name: string) => void;
   onSpinning: (on: boolean) => void;
-}> = ({ pool, sound, speed, big, onPicked, onSpinning }) => {
+}> = ({ pool, sound, speed, big, resetTick, onPicked, onSpinning }) => {
   const gRef = useRef<SVGGElement>(null);
   const rot = useRef(0);
   const raf = useRef(0);
@@ -59,6 +64,12 @@ const Wheel: React.FC<{
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pool.join('|')]);
+  useEffect(() => {
+    if (resetTick === 0 || spinning) return;
+    setFrozen(null);
+    setWinner(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetTick]);
 
   const spin = () => {
     if (spinning || pool.length === 0) return;
@@ -68,8 +79,9 @@ const Wheel: React.FC<{
     const w = Math.floor(Math.random() * n);
     const from = rot.current % 360;
     const pace = SELECT_SPEEDS[speed];
-    const to = spinStop(from, n, w, pace.turns + Math.floor(Math.random() * 2), Math.random() * 0.8 - 0.4);
-    const ms = pace.ms * (0.95 + Math.random() * 0.1);
+    const calm = reducedMotion();
+    const to = spinStop(from, n, w, calm ? 1 : pace.turns + Math.floor(Math.random() * 2), Math.random() * 0.8 - 0.4);
+    const ms = calm ? 600 : pace.ms * (0.95 + Math.random() * 0.1);
     const t0 = performance.now();
     let last = sliceAtPointer(from, n);
     setFrozen(names);
@@ -128,14 +140,15 @@ const Wheel: React.FC<{
                 return (
                   <text
                     key={name}
-                    transform={`rotate(${mid - 90} 200 200) translate(380 200)`}
-                    textAnchor="end"
+                    // One name: across the top, upright. More: along each slice, from the rim in.
+                    transform={n === 1 ? 'translate(200 110)' : `rotate(${mid - 90} 200 200) translate(380 200)`}
+                    textAnchor={n === 1 ? 'middle' : 'end'}
                     dominantBaseline="middle"
                     fontSize={font}
                     fontWeight={700}
                     fill="#0f172a"
                   >
-                    {labels[i]}
+                    {labels[i].length > 13 ? `${labels[i].slice(0, 12)}…` : labels[i]}
                   </text>
                 );
               })}
@@ -162,9 +175,10 @@ const Board: React.FC<{
   sound: boolean;
   speed: SelectSpeed;
   big: boolean;
+  resetTick: number;
   onPicked: (name: string) => void;
   onSpinning: (on: boolean) => void;
-}> = ({ present, picked, removePicked, sound, speed, big, onPicked, onSpinning }) => {
+}> = ({ present, picked, removePicked, sound, speed, big, resetTick, onPicked, onSpinning }) => {
   const soundRef = useRef(sound);
   soundRef.current = sound;
   const presentKey = present.join('|');
@@ -188,6 +202,14 @@ const Board: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [presentKey]);
 
+  // Reset turns the last picked tile back over
+  useEffect(() => {
+    if (resetTick === 0 || running) return;
+    setLit(null);
+    setRevealed(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetTick]);
+
   const used = (name: string) => removePicked && picked.includes(name);
   const open = order.map((name, i) => (used(name) ? -1 : i)).filter((i) => i >= 0);
   const newBoard = () => {
@@ -205,9 +227,10 @@ const Board: React.FC<{
     // The hops plus a short pause before the flip take about the chosen time.
     const pace = SELECT_SPEEDS[speed];
     const pause = Math.round(pace.ms * 0.15);
+    const calm = reducedMotion();
     const hops = boardHops(open, target, pace.hops + Math.floor(Math.random() * 3));
-    const tiles = hops.tiles;
-    const delays = scaleDelays(hops.delays.slice(1), pace.ms - pause);
+    const tiles = calm ? [target] : hops.tiles;
+    const delays = calm ? [] : scaleDelays(hops.delays.slice(1), pace.ms - pause);
     delays.unshift(0);
     setRevealed(null);
     setRunning(true);
@@ -234,6 +257,9 @@ const Board: React.FC<{
   };
 
   const cols = order.length > 30 ? 7 : order.length > 20 ? 6 : order.length > 12 ? 5 : 4;
+  // Full screen: the tiles share about 60% of the screen height, so Go stays in view with 40 names
+  const rows = Math.max(1, Math.ceil(order.length / cols));
+  const tileH = big ? { height: `min(12vh, ${(60 / rows).toFixed(1)}vh)` } : undefined;
   const short = (name: string) => {
     const p = name.split(' ');
     return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : name;
@@ -245,23 +271,24 @@ const Board: React.FC<{
           const isRevealed = revealed === i;
           const isUsed = used(name) && !isRevealed;
           const isLit = lit === i;
-          const base = `rounded-xl flex flex-col items-center justify-center text-center px-1 transition-transform duration-100 ${big ? 'h-[12vh]' : 'h-14'}`;
+          const base = `rounded-xl flex flex-col items-center justify-center text-center px-1 overflow-hidden transition-transform duration-100 ${big ? '' : 'h-14'}`;
           if (isRevealed)
             return (
-              <div key={i} className={`${base} select-tile-reveal bg-amber-50 border-[3px] border-amber-500 text-amber-950 font-extrabold ${big ? 'text-3xl' : 'text-[14px]'} leading-tight`}>
+              <div key={i} style={tileH} className={`${base} select-tile-reveal bg-amber-50 border-[3px] border-amber-500 text-amber-950 font-extrabold break-words ${big ? (rows > 4 ? 'text-xl' : 'text-3xl') : 'text-[14px]'} leading-tight`}>
                 🎉 {name}
               </div>
             );
           if (isUsed)
             return (
-              <div key={i} className={`${base} bg-slate-200 text-slate-500 font-semibold ${big ? 'text-xl' : 'text-[12px]'}`} title={name}>
+              <div key={i} style={tileH} className={`${base} bg-slate-200 text-slate-500 font-semibold ${big ? 'text-xl' : 'text-[12px]'}`} title={name}>
                 {short(name)}
               </div>
             );
           return (
             <div
               key={i}
-              className={`${base} font-extrabold ${big ? 'text-4xl' : 'text-[20px]'} shadow-[inset_0_-3px_0_rgba(0,0,0,.25)] ${
+              style={tileH}
+              className={`${base} font-extrabold ${big ? (rows > 4 ? 'text-2xl' : 'text-4xl') : 'text-[20px]'} shadow-[inset_0_-3px_0_rgba(0,0,0,.25)] ${
                 isLit ? 'bg-amber-300 text-blue-950 scale-[1.06] ring-4 ring-amber-400' : 'bg-gradient-to-b from-blue-900 to-[#172e6e] text-amber-200'
               }`}
             >
@@ -314,6 +341,7 @@ export const SelectTab: React.FC<{
   const pool = removePicked ? present.filter((n) => !picked.includes(n)) : present;
   const [current, setCurrent] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resetTick, setResetTick] = useState(0);
   const pickedHere = picked.filter((n) => present.includes(n)).length;
 
   const quickPick = () => {
@@ -328,9 +356,9 @@ export const SelectTab: React.FC<{
 
   const stage =
     p.mode === 'wheel' ? (
-      <Wheel pool={pool} sound={p.sound} speed={p.speed} big={p.full} onPicked={p.onPicked} onSpinning={setBusy} />
+      <Wheel pool={pool} sound={p.sound} speed={p.speed} big={p.full} resetTick={resetTick} onPicked={p.onPicked} onSpinning={setBusy} />
     ) : p.mode === 'board' ? (
-      <Board present={present} picked={picked} removePicked={removePicked} sound={p.sound} speed={p.speed} big={p.full} onPicked={p.onPicked} onSpinning={setBusy} />
+      <Board present={present} picked={picked} removePicked={removePicked} sound={p.sound} speed={p.speed} big={p.full} resetTick={resetTick} onPicked={p.onPicked} onSpinning={setBusy} />
     ) : (
       <div className="text-center">
         <div className={`min-h-[96px] flex items-center justify-center px-2 py-4 leading-tight font-extrabold text-blue-900 break-words ${p.full ? 'text-8xl' : 'text-[44px]'}`} aria-live="polite">
@@ -348,7 +376,7 @@ export const SelectTab: React.FC<{
       {allDone && <div className="text-[12px] text-slate-500 mb-2">Everyone has been picked. Press Reset to start again.</div>}
       <div className="flex items-center justify-center gap-2 mb-3">
         {removePicked && (
-          <button type="button" onClick={() => { setCurrent(null); p.onReset(); }} disabled={busy} className={btn}>
+          <button type="button" onClick={() => { setCurrent(null); setResetTick((t) => t + 1); p.onReset(); }} disabled={busy} className={btn}>
             <RotateCcw className="w-3.5 h-3.5" /> Reset
           </button>
         )}

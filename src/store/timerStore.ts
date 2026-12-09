@@ -7,6 +7,7 @@ import { DEFAULT_TIMER, MIN, timerAt, type TimerConfig } from '../engine/testTim
 
 const CFG_KEY = 'mvplanner.timer.config';
 const PRESETS_KEY = 'mvplanner.timer.presets';
+const MUTED_KEY = 'mvplanner.timer.muted';
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -33,6 +34,8 @@ export interface TimerRun {
   resumedAt: number | null;
   /** Elapsed time already checked for chimes. */
   checkedMs: number;
+  /** Chimes that have already sounded (eventKey), so + 1 min never repeats one. */
+  fired?: string[];
   done: boolean;
 }
 
@@ -40,6 +43,9 @@ interface TimerState {
   config: TimerConfig;
   run: TimerRun | null;
   big: boolean;
+  /** Timer sounds off on this device (messages still show). */
+  muted: boolean;
+  setMuted: (muted: boolean) => void;
   /** Bumped by the ticker so the clock re-renders. */
   tick: number;
   setConfig: (cfg: TimerConfig) => void;
@@ -77,6 +83,11 @@ export const useTimerStore = create<TimerState>((set, get) => ({
   config: read<TimerConfig>(CFG_KEY, DEFAULT_TIMER),
   run: null,
   big: false,
+  muted: read<boolean>(MUTED_KEY, false),
+  setMuted: (muted) => {
+    write(MUTED_KEY, muted);
+    set({ muted });
+  },
   tick: 0,
   setConfig: (cfg) => {
     write(CFG_KEY, cfg);
@@ -110,8 +121,9 @@ export const useTimerStore = create<TimerState>((set, get) => ({
     const el = elapsedOf(run);
     const st = timerAt(run.cfg, el);
     const jump = st.stageLeftMs;
-    // Move time forward to the stage's end; the ticker then fires the next stage's chime.
-    set({ run: { ...run, bankedMs: run.bankedMs + jump } });
+    // Move time forward to the stage's end. The caller announces the new stage straight away
+    // (also while paused), so nothing chimes later on Resume.
+    set({ run: { ...run, bankedMs: run.bankedMs + jump }, tick: get().tick + 1 });
   },
   reset: () => set({ run: null, big: false }),
   setBig: (big) => set({ big }),
