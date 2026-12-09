@@ -17,7 +17,7 @@ export async function backupPayload(
   return passphrase ? encryptJSON(workspace, passphrase) : workspace;
 }
 
-function downloadJson(data: unknown, fileName: string) {
+export function downloadJson(data: unknown, fileName: string) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);

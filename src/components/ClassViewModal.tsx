@@ -1,7 +1,7 @@
 // Toolbar / ☰ → Class View: every lesson for one class down one list, week by week, with unit
 // progress. Click a lesson to type in it (Tab → the class's next lesson, Shift+Tab → previous,
 // Enter saves, Shift+Enter adds a line, Esc stops). ↗ opens the lesson in the binder.
-// Lessons that no longer fit after a schedule change are listed at the top under "Not placed".
+// Lessons that had no room (after a bump or a schedule change) are listed at the top under "Not placed".
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Trash2, X } from 'lucide-react';
@@ -103,10 +103,12 @@ export const ClassViewModal: React.FC<{
       });
   }, [binder.units, binder.cellPlans, courseId, today]);
 
-  // Open at the current week rather than the start of the year
+  // Open at the current week rather than the start of the year (unless there are lessons in
+  // "Not placed" at the top, which would then be out of sight)
   const listRef = useRef<HTMLDivElement>(null);
+  const hasUnplaced = (binder.unplaced ?? []).some((u) => u.courseId === courseId);
   useEffect(() => {
-    if (!open) return;
+    if (!open || hasUnplaced) return;
     const el = listRef.current?.querySelector<HTMLElement>('[data-current="true"]');
     if (el && listRef.current) listRef.current.scrollTop = el.offsetTop - 8;
   }, [open, courseId, termId]);

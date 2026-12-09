@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createInitialWorkspace } from '../../presets/demoBinder';
 import {
   browserName,
+  manualSyncPayload,
   describeSaver,
   parseSyncFileText,
   savedByThis,
@@ -78,7 +79,7 @@ describe('linked sync file', () => {
     expect(workspace).not.toHaveProperty('savedBy');
     expect(takeSavedBy(ws).savedBy).toBeNull(); // files written before v1.12
     expect(describeSaver({ app: 'mac', at: 'T' })).toBe('the Mac app');
-    expect(describeSaver({ app: 'web', browser: 'Edge', at: 'T' })).toBe('the website (Edge)');
+    expect(describeSaver({ app: 'web', browser: 'Edge', at: 'T' })).toBe('the web browser (Edge)');
   });
 
   it('names the browser from its user agent', () => {
@@ -241,5 +242,23 @@ describe('v1.24.1 sync safety (review 11)', () => {
     expect(reconcileDecision(local, at('2026-12-08T09:00:00Z'), base)).toBe('conflict'); // cloud put back an old copy
     expect(reconcileDecision(local, at('2026-12-08T11:00:00Z'), base)).toBe('file'); // a real newer save elsewhere
     expect(reconcileDecision(at('2026-12-08T11:00:00Z'), at(base), base)).toBe('local');
+  });
+});
+
+describe('v1.26.1 sync wording and phone sync (reviews 12 and 15)', () => {
+  it('15.5: names Chrome, Firefox and Edge on an iPhone', () => {
+    const ios = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+    expect(browserName(`${ios} CriOS/131.0 Mobile/15E148 Safari/604.1`)).toBe('Chrome');
+    expect(browserName(`${ios} FxiOS/133.0 Mobile/15E148 Safari/605.1.15`)).toBe('Firefox');
+    expect(browserName(`${ios} EdgiOS/131.0 Mobile/15E148 Safari/605.1.15`)).toBe('Edge');
+    expect(browserName(`${ios} Version/17.6 Mobile/15E148 Safari/604.1`)).toBe('Safari');
+  });
+
+  it('15.3: a sync file saved by hand is signed and keeps the apps from the copy opened', async () => {
+    const android = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
+    const prior = { mac: { at: '2026-12-01T10:00:00Z', path: '/Users/x/Drive/MVPlanner/mvplanner-workspace.json' } };
+    const out = (await manualSyncPayload(createInitialWorkspace(), null, prior, android)) as { savedBy: { app: string }; linkedApps: Record<string, unknown> };
+    expect(out.savedBy.app).toBe('phone');
+    expect(Object.keys(out.linkedApps).sort()).toEqual(['mac', 'phone']);
   });
 });

@@ -230,6 +230,10 @@ export interface SyncSavedBy {
 
 /** The browser's everyday name, from its user agent. */
 export function browserName(ua: string = globalThis.navigator?.userAgent ?? ''): string | undefined {
+  // iPhone browsers all say "Safari"; their own name comes first
+  if (/EdgiOS\//.test(ua)) return 'Edge';
+  if (/CriOS\//.test(ua)) return 'Chrome';
+  if (/FxiOS\//.test(ua)) return 'Firefox';
   if (/Edg[A]?\//.test(ua)) return 'Edge';
   if (/OPR\//.test(ua)) return 'Opera';
   if (/SamsungBrowser\//.test(ua)) return 'Samsung Internet';
@@ -264,10 +268,10 @@ export function savedByThis(
   return browser ? { app, browser, at } : { app, at };
 }
 
-/** "the Mac app" / "the website (Chrome)" / "the phone (Chrome)" */
+/** "the Mac app" / "the web browser (Chrome)" / "the phone (Chrome)" */
 export function describeSaver(by: SyncSavedBy): string {
   if (by.app === 'mac') return 'the Mac app';
-  const who = by.app === 'phone' ? 'the phone' : 'the website';
+  const who = by.app === 'phone' ? 'the phone' : 'the web browser';
   return by.browser ? `${who} (${by.browser})` : who;
 }
 
@@ -378,7 +382,7 @@ export interface SyncFileSnapshot {
 export class SyncFileLockedError extends Error {
   constructor() {
     super(
-      'This sync file is passphrase-locked. Turn on the same passphrase lock in this browser to open it.',
+      'This sync file is passphrase-locked. Turn on the same passphrase lock here to open it: ⚙ Settings → Active binder → Passphrase lock.',
     );
   }
 }
@@ -436,6 +440,23 @@ export async function assertSyncFileExists(handle: SyncFileHandle): Promise<void
 
 export async function getSyncFileLastModified(handle: SyncFileHandle): Promise<number> {
   return handle.lastModified();
+}
+
+/**
+ * A sync file saved by hand (browsers that can't keep a file linked): signed like an automatic
+ * save, with the apps from the copy last opened, so the other apps don't think it's a new file.
+ */
+export async function manualSyncPayload(
+  workspace: PlannerWorkspace,
+  passphrase: string | null,
+  priorLinks: SyncLinkedApps = {},
+  ua?: string,
+): Promise<unknown> {
+  const savedBy = savedByThis({ path: undefined }, new Date().toISOString(), ua);
+  const linkedApps = signLinkedApps(priorLinks, savedBy);
+  const { workspace: clean } = takeSavedBy(workspace);
+  const stamped = { ...clean, savedBy, linkedApps };
+  return passphrase ? encryptJSON(stamped, passphrase) : stamped;
 }
 
 /** Serialise the workspace (encrypted when a passphrase lock is on), sign it and write it. */
