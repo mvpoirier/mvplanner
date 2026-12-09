@@ -10,6 +10,7 @@ import type {
 } from '../types/planner';
 import type { ResolvedSchedule } from './cycleEngine';
 import { listValidCourseSlots } from './smartBumpEngine';
+import { addDays, mondayOf } from './dateUtils';
 
 export const OTHER_CAT = 'other';
 export const OTHER_COLOR = '#e5e7eb';
@@ -360,4 +361,13 @@ export function updatePinnedNote(binder: AcademicYearBinder, noteId: string, tex
 
 export function deletePinnedNote(binder: AcademicYearBinder, noteId: string): AcademicYearBinder {
   return { ...binder, pinnedNotes: (binder.pinnedNotes ?? []).filter((n) => n.id !== noteId) };
+}
+
+/** Last day that counts as "due this week" (Sunday of today's week): overdue tasks count too. */
+export const dueThisWeekEnd = (today: string): string => addDays(mondayOf(today), 6);
+
+/** Open tasks due by the end of this week (the same rule as the Tasks "Due this week" filter). */
+export function dueThisWeekCount(binder: AcademicYearBinder, today: string): number {
+  const end = dueThisWeekEnd(today);
+  return (binder.tasks ?? []).filter((t) => !t.doneAt && t.due && t.due <= end).length;
 }

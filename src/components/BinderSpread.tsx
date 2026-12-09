@@ -169,6 +169,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
             type="button"
             onClick={() => onJumpWeek(tab.weekIndex)}
             className={`binder-tab ${activeMonth === tab.label ? 'active' : ''}`}
+            aria-current={activeMonth === tab.label ? 'page' : undefined}
             style={{ backgroundColor: tab.color.bg, color: tab.color.text }}
             title={`Jump to ${tab.label}`}
           >

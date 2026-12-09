@@ -2,6 +2,7 @@
 // how weekly notes look: all one colour (light yellow by default), your own palette, or a list.
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useModal } from '../hooks/useModal';
 import { ChevronDown } from 'lucide-react';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { DEFAULT_NOTES_DISPLAY, type NotesDisplayMode } from '../types/planner';
@@ -26,14 +27,11 @@ export const NotesHeading: React.FC = () => {
     const onDown = (e: MouseEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey);
-    };
+    return () => window.removeEventListener('mousedown', onDown);
   }, [open]);
+  // Esc closes, Tab stays in the menu and the page's letter shortcuts pause while it's open
+  const menuRef = useModal(open && tab === 'notes', () => setOpen(false));
 
   const mode = (m: NotesDisplayMode, label: string, hint: string) => (
     <label className="flex items-start gap-2 cursor-pointer">
@@ -90,7 +88,7 @@ export const NotesHeading: React.FC = () => {
         )}
       </div>
       {open && tab === 'notes' && (
-        <div className="notes-display-menu" role="dialog" aria-label="How notes look">
+        <div ref={menuRef} className="notes-display-menu" role="dialog" aria-label="How notes look">
           {mode('single', 'All one colour', 'Every note the same colour')}
           {display.mode === 'single' && (
             <div className="flex items-center gap-1.5 pl-6">

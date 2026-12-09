@@ -238,7 +238,7 @@ export const TimerTab: React.FC = () => {
               </form>
             )}
             {presets.some((p) => p.name === cfg.name) && (
-              <button type="button" className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer" title={`Delete "${cfg.name}"`} onClick={() => deletePreset(cfg.name)}>
+              <button type="button" className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer" title={`Delete "${cfg.name}"`} aria-label={`Delete saved timer ${cfg.name}`} onClick={() => deletePreset(cfg.name)}>
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             )}
@@ -253,7 +253,7 @@ export const TimerTab: React.FC = () => {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <div className="text-[10.5px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">Stages (one after another)</div>
               {cfg.stages.map((s, i) => (

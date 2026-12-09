@@ -11,6 +11,7 @@ import { plainText } from '../engine/richText';
 import { parseISO, todayISO } from '../engine/dateUtils';
 import { listValidCourseSlots } from '../engine/smartBumpEngine';
 import { usePlannerStore } from '../store/usePlannerStore';
+import { readableOn } from '../themes/colour';
 import { useModal } from '../hooks/useModal';
 
 interface Row {
@@ -207,7 +208,7 @@ export const ClassViewModal: React.FC<{
             onChange={(e) => setCourseId(e.target.value)}
             aria-label="Class"
             className="h-8 rounded-full border border-slate-300 px-3 font-semibold text-slate-900"
-            style={{ background: course?.color }}
+            style={course?.color ? { background: course.color, color: course.textColor ?? readableOn(course.color, '#0f172a', '#ffffff') } : undefined}
           >
             {classes.map((c) => (
               <option key={c.id} value={c.id}>{c.code}</option>
@@ -264,7 +265,7 @@ export const ClassViewModal: React.FC<{
             {unplaced.length > 0 && (
               <div className="m-3 rounded-xl border border-orange-200 bg-orange-50">
                 <div className="px-3 py-2 border-b border-orange-200 text-[12px] font-bold text-orange-900">
-                  Not placed · {unplaced.length} lesson{unplaced.length === 1 ? '' : 's'} that no longer fit after a schedule change
+                  Not placed · {unplaced.length} lesson{unplaced.length === 1 ? '' : 's'} that had no room after a bump or a schedule change
                 </div>
                 {unplaced.map((u) => (
                   <div key={u.id} className="flex items-center gap-2 px-3 py-1.5 border-b border-orange-100 last:border-0">
@@ -294,11 +295,15 @@ export const ClassViewModal: React.FC<{
                   return (
                     <div
                       key={key}
-                      className={`grid grid-cols-[110px_48px_64px_minmax(0,1fr)_32px] gap-3 items-start px-4 py-1.5 border-b border-slate-100 ${r.iso === today ? 'bg-orange-50' : ''}`}
+                      className={`grid grid-cols-[64px_40px_minmax(0,1fr)_28px] sm:grid-cols-[110px_48px_64px_minmax(0,1fr)_32px] gap-2 sm:gap-3 items-start px-2 sm:px-4 py-1.5 border-b border-slate-100 ${r.iso === today ? 'bg-orange-50' : ''}`}
                     >
                       <span className={`pt-1 ${r.iso === today ? 'font-bold text-orange-700' : ''}`}>{r.dow} {r.date}</span>
-                      <b className="pt-1">{r.skipped ? '—' : r.periodLabel}</b>
-                      <span className="pt-1">{r.unitTag && <span className="text-[10px] font-bold text-[#1d3f7a] border border-blue-300 rounded px-1">{r.unitTag}</span>}</span>
+                      <b className="pt-1 break-words">
+                        {r.skipped ? '—' : r.periodLabel}
+                        {/* Phones: the unit tag sits under the period to leave room for the lesson */}
+                        {r.unitTag && <span className="sm:hidden block mt-0.5 w-fit text-[10px] font-bold text-[#1d3f7a] border border-blue-300 rounded px-1">{r.unitTag}</span>}
+                      </b>
+                      <span className="pt-1 hidden sm:block">{r.unitTag && <span className="text-[10px] font-bold text-[#1d3f7a] border border-blue-300 rounded px-1">{r.unitTag}</span>}</span>
                       {r.skipped ? (
                         <span className="pt-1 italic text-slate-500">No lesson · {r.skipped}</span>
                       ) : isEditing ? (

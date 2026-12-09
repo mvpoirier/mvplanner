@@ -14,3 +14,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-08 | Customize period and time styling (v1.22.0 PR #76, v1.22.2 PR #78, v1.24.0 PR #80) | Opus 5.5 | not shown | not shown in session | not shown |
 | 2026-12-08 | Sync Android phone with Mac and website (v1.19.0 PR #67, v1.21.1 PR #71, v1.22.1 PR #77, v1.24.1 PR #83) | Opus 5.5 | not shown | not shown in session | not shown |
 | 2026-12-08 | Check reviewer queue and fix findings (reviews 12–16 PR #81, briefs PR #82, v1.25.0 PR #84, v1.25.1 PR #85, v1.25.2 PR #86) | Opus 5.5 | not shown | not shown in session | not shown |
+| 2026-12-09 | Check reviewer queue and fix findings, part 2 (v1.26.0 PR #87, v1.26.1 PR #88, v1.27.0) | Opus 5.5 | not shown | not shown in session | not shown |

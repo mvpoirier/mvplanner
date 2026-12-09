@@ -4,6 +4,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { AlignCenter, AlignLeft } from 'lucide-react';
+import { useModal } from '../hooks/useModal';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { useActiveTheme } from '../themes/useTheme';
 import { isPlainDefault } from '../themes/engine';
@@ -63,7 +64,9 @@ function luminance(hex: string): number {
 
 /** Inline style for the title in a given look (exported for the tests). */
 export function titleCss(look: TitleLook, coverHex: string, title: string): React.CSSProperties {
-  const hex = look.color === 'cover' ? coverHex : look.color;
+  const raw = look.color === 'cover' ? coverHex : look.color;
+  // Linen is a touch too light for white or Linen-coloured lettering: use a deeper shade for the title
+  const hex = raw.toLowerCase() === '#7f6f59' ? '#655744' : raw;
   const light = luminance(hex) > 0.35;
   const ink = light ? '#1f2937' : '#ffffff';
   const font = FONTS[look.font] ?? FONTS.sans;
@@ -138,6 +141,9 @@ export const BinderTitle: React.FC<{ title: string; readOnly?: boolean; isDemo?:
     return () => window.removeEventListener('mousedown', onDown);
   });
 
+  // Tab stays in the menu (Esc is handled by the menu itself)
+  const menuRef = useModal(open, () => setOpen(false), { escape: false });
+
   const chip = (on: boolean) =>
     `title-menu-chip ${on ? 'on' : ''}`;
 
@@ -164,6 +170,7 @@ export const BinderTitle: React.FC<{ title: string; readOnly?: boolean; isDemo?:
 
       {open && (
         <div
+          ref={menuRef}
           className="title-menu"
           role="dialog"
           aria-label="Title"

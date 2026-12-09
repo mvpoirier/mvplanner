@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Menu } from 'lucide-react';
 import type { AcademicYearBinder } from '../../types/planner';
 import { formatWeekHeading, type ResolvedSchedule, type ResolvedWeek } from '../../engine/cycleEngine';
 import { dayNumber, minutesNow, phoneDayTitle, stepDay } from '../../engine/phoneDay';
-import { notesForWeek, openTaskCount } from '../../engine/tasks';
+import { dueThisWeekCount, notesForWeek, openTaskCount } from '../../engine/tasks';
 import { todayISO } from '../../engine/dateUtils';
 import type { SearchHit } from '../../engine/search';
 import { usePlannerStore, type SelectedCell } from '../../store/usePlannerStore';
@@ -149,10 +149,8 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
   const today = todayISO();
   const taskCount = openTaskCount(binder);
   const notes = notesForWeek(binder, week.mondayIso);
-  const dueThisWeek = useMemo(
-    () => (binder.tasks ?? []).filter((t) => !t.doneAt && t.due && t.due >= week.mondayIso && t.due <= week.fridayIso).length,
-    [binder.tasks, week.mondayIso, week.fridayIso],
-  );
+  // Same rule as the Tasks "Due this week" filter (overdue and weekend tasks count)
+  const dueThisWeek = useMemo(() => dueThisWeekCount(binder, today), [binder, today]);
 
   const swipeDay = (dir: 'next' | 'prev') => {
     const step = stepDay(safeDay, dir, week.days.length, canPrev, canNext);
@@ -285,21 +283,21 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
           {tab === 'day' && (
             <>
               {(notes.length > 0 || dueThisWeek > 0) && (
-                <button type="button" className="ph-summary" onClick={() => setTab(notes.length ? 'notes' : 'tasks')}>
+                <div className="ph-summary">
                   {notes.length > 0 && (
-                    <span className="truncate">
+                    <button type="button" className="truncate min-w-0 flex-1 text-left" onClick={() => setTab('notes')}>
                       {notes[0].pinned ? '📌 ' : '🗒 '}
                       {notes[0].note.text.split('\n')[0]}
                       {notes.length > 1 ? ` +${notes.length - 1}` : ''}
-                    </span>
+                    </button>
                   )}
                   {dueThisWeek > 0 && (
-                    <b className="shrink-0">
+                    <button type="button" className="shrink-0 font-bold" onClick={() => setTab('tasks')}>
                       {notes.length > 0 ? ' · ' : ''}
                       {dueThisWeek} task{dueThisWeek > 1 ? 's' : ''} due this week
-                    </b>
+                    </button>
                   )}
-                </button>
+                </div>
               )}
               <PhoneDayView
                 binder={binder}

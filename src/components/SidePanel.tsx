@@ -249,6 +249,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
         className={`corner-menu-btn ${open ? 'active' : ''}`}
         title="Open the MVPlanner menu, settings and sync"
         aria-label="Toggle the MVPlanner menu"
+        aria-expanded={open}
       >
         {open ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
         {syncDot && (
@@ -299,6 +300,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               onClick={onUndo}
               className="p-1.5 rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
               title={`Undo (${modKey()}Z)`}
+              aria-label="Undo"
             >
               <Undo2 className="w-3.5 h-3.5" />
             </button>
@@ -308,6 +310,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               onClick={onRedo}
               className="p-1.5 rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
               title={`Redo (${redoKeys()})`}
+              aria-label="Redo"
             >
               <Redo2 className="w-3.5 h-3.5" />
             </button>
@@ -364,6 +367,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                 type="button"
                 onClick={onPrevWeek}
                 disabled={weekIndex <= 0}
+                aria-label="Previous week"
+                title="Previous week (←)"
                 className="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-35 font-bold cursor-pointer"
               >
                 ←
@@ -384,6 +389,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                 type="button"
                 onClick={onNextWeek}
                 disabled={weekIndex >= schedule.weeks.length - 1}
+                aria-label="Next week"
+                title="Next week (→)"
                 className="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-35 font-bold cursor-pointer"
               >
                 →
@@ -464,6 +471,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                       }`}
                       style={{ backgroundColor: c.bg }}
                       title={c.label}
+                      aria-label={`Cover: ${c.label}`}
+                      aria-pressed={coverTheme === c.id}
                     />
                   ))}
                 </div>

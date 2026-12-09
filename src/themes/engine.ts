@@ -321,10 +321,14 @@ export function classVars(color: string, t: ThemeDef): Record<string, string> {
   }
   const textBg = bg === 'transparent' ? paper : bg;
   const text = dark ? t.colors.text : readableOn(textBg, mix(t.colors.text, '#000000', 0.2), '#ffffff');
+  // Lettering in the class colour (tint style): deepen it until it reads on its own background
+  let ink = accent;
+  for (let i = 1; i <= 10 && contrast(ink, textBg) < 4.5; i++) ink = mix(accent, dark ? '#ffffff' : '#000000', i * 0.1);
   return {
     '--cls-base': base,
     '--cls-bg': bg,
     '--cls-accent': accent,
+    '--cls-ink': ink,
     '--cls-wash': dark ? mix(base, paper, 0.4) : base,
     '--cls-text': text,
   };

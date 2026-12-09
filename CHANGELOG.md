@@ -10,6 +10,21 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.27.0] — 2026-12-09
+### Added
+- **Edit with the keyboard.** Tab to any lesson, break or sticky note and press Enter to edit it; Esc puts you back on the same lesson. Enter on a task edits it too. Screen readers hear each lesson's day, period, class and plan.
+### Changed
+- **Clearer focus and labels:** everything you can Tab to shows a blue ring, the delete buttons on notes and tasks appear when you Tab to them, and icon buttons (Undo, Redo, week arrows, cover colours, saved timers) have names. Search announces its results, and messages are read out reliably.
+- **Easier to read:** red ink, small hints and the Linen title are darker; a class colour you pick by hand gets readable text (and light ink on a dark colour); tinted themes such as Sunset darken a light class colour's lettering ("LUNCH" on yellow).
+- **Bigger targets:** Undo, Redo and the sync pill are taller, and the Tasks and Notes buttons on a phone are finger-sized. The Tasks Board uses larger text, and hides the drag hint on touch screens.
+- **Phones:** Class View, Edit schedule (classes, "Paint with", changes) and the Timer set-up fit a phone screen. The Week tab shortens long duty names ("DUTY LIB…") instead of cutting both ends.
+### Fixed
+- ⌘K / Ctrl+K no longer jumps out of an open window into the search box.
+- The "Clear this lesson?" prompt, the Notes look menu and the title menu keep Tab inside, and the page's letter shortcuts no longer fire behind the Notes menu.
+- Short windows and 200% zoom: the binder keeps a readable height and the page scrolls.
+- **Phone:** the lesson sheet's "Clear this lesson?" stays on screen; Bold, Italic and list buttons keep your selection on a touch screen; the Day tab's "tasks due this week" opens Tasks (the note opens Notes) and counts the same tasks as the Tasks filter.
+- Class View's "Not placed" heading says the lessons had no room "after a bump or a schedule change".
+
 ## [1.26.1] — 2026-12-09
 ### Changed
 - **iPhone:** the Sync file panel now says plainly that no iPhone browser can keep a file linked, and shows how to open and save the sync file by hand from iCloud Drive, Google Drive, OneDrive or Dropbox (instead of telling you to use Chrome). Chrome, Edge and Firefox on an iPhone are named correctly, not "Safari".

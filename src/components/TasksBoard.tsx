@@ -65,7 +65,7 @@ export const TasksBoard: React.FC<{ binder: AcademicYearBinder; onClose: () => v
               </button>
             ))}
           </div>
-          <span className="ml-auto text-slate-500">Drag cards to reorder or move them to another class.</span>
+          <span className="ml-auto text-slate-500 tasks-board-hint">Drag cards to reorder or move them to another class.</span>
           {!readOnly && (
             <button type="button" className="h-7 px-3 rounded-full border border-slate-300 font-semibold" onClick={() => setCatsOpen((v) => !v)}>
               Categories…

@@ -46,6 +46,12 @@ body {
   overflow: hidden;
 }
 
+/* Short windows and 200% zoom: keep the binder a readable height and let the page scroll */
+@media screen and (max-height: 560px) {
+  .desk-stage.desk-fullscreen { height: auto; min-height: 100vh; overflow: auto; align-items: flex-start; }
+  .binder-shell { height: 600px; }
+}
+
 .binder-shell {
   width: 100%;
   max-width: 1420px;
@@ -495,7 +501,7 @@ body {
   opacity: 0;
   cursor: pointer;
 }
-.sticky-note:hover .sticky-remove { opacity: 1; }
+.sticky-note:hover .sticky-remove, .sticky-note:focus-within .sticky-remove, .sticky-remove:focus-visible { opacity: 1; }
 .sticky-remove:hover { color: #b91c1c; }
 
 .sticky-textarea {
@@ -526,7 +532,7 @@ body {
   background: transparent;
   font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
   font-size: 13px;
-  color: #64748b;
+  color: #475569;
   cursor: pointer;
   transform: rotate(0.8deg);
 }
@@ -569,7 +575,7 @@ body {
 }
 .binder-search-kbd {
   font: 600 9px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #94a3b8;
+  color: #475569;
   border: 1px solid #e2e8f0;
   border-radius: 3px;
   padding: 0 3px;
@@ -592,9 +598,9 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 20px;
-  padding: 0 9px;
-  border-radius: 10px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
   border: 1px solid;
   font-size: 10px;
   font-weight: 600;
@@ -609,7 +615,7 @@ body {
 .sync-tip-row { display: inline-flex; align-items: center; gap: 5px; }
 .sync-tip-row svg { width: 11px; height: 11px; flex-shrink: 0; }
 .sync-tip-row b { color: #fff; font-weight: 700; }
-.sync-tip-row-dim { color: #64748b; }
+.sync-tip-row-dim { color: #94a3b8; }
 .sync-tip-hint { color: #94a3b8; margin-top: 2px; }
 .sync-chip-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: currentColor; }
 .sync-chip-ok    { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
@@ -880,7 +886,11 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 
 .ink-pencil { color: #111827; } /* shown as "Black" */
 .ink-blue   { color: #1648a8; }
-.ink-red    { color: #c02323; font-weight: 600; }
+.ink-red    { color: #991b1b; font-weight: 600; } /* dark enough to read on every class colour */
+/* A dark class colour picked by hand: light inks so the notes stay readable */
+.cls-dark .ink-pencil { color: #ffffff; }
+.cls-dark .ink-blue   { color: #bfdbfe; }
+.cls-dark .ink-red    { color: #fecaca; }
 
 .note-line {
   font-size: 10px;
@@ -1075,7 +1085,7 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
   transform: rotate(-1.2deg);
   box-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
 }
-.binder-title-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.binder-title-btn:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
 
 .title-menu {
   position: absolute;
@@ -1236,8 +1246,8 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 
 /* Undo / redo beside the sync chip */
 .undo-btn {
-  width: 24px;
-  height: 20px;
+  width: 26px;
+  height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1368,7 +1378,7 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
   cursor: pointer;
 }
 .binder-toolbar-btn:hover,
-.binder-toolbar-btn:focus-visible { background: #eef3fb; border-color: #1d3f7a; color: #1d3f7a; }
+.binder-toolbar-btn:focus-visible { background: #eef3fb; border-color: #1d3f7a; color: #1d3f7a; outline: 2px solid #1d4ed8; outline-offset: 1px; }
 .binder-toolbar-btn .binder-tip { display: none; top: calc(100% + 6px); right: 0; left: auto; bottom: auto; }
 .binder-toolbar-btn:hover .binder-tip,
 .binder-toolbar-btn:focus-visible .binder-tip { display: flex; }
@@ -1476,7 +1486,9 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 .note-pin { top: 3px; }
 .note-trash { bottom: 3px; }
 .sticky-note:hover .note-pin, .sticky-note:hover .note-trash,
-.note-list-item:hover .note-pin, .note-list-item:hover .note-trash { opacity: 1; }
+.note-list-item:hover .note-pin, .note-list-item:hover .note-trash,
+.sticky-note:focus-within .note-pin, .sticky-note:focus-within .note-trash,
+.note-list-item:focus-within .note-pin, .note-list-item:focus-within .note-trash { opacity: 1; }
 .note-pin.on { opacity: 0.9; color: #c02323; }
 .note-pin:hover { color: #1d3f7a; }
 .note-trash:hover { color: #b91c1c; }
@@ -1611,7 +1623,8 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
   opacity: 0;
   cursor: pointer;
 }
-.task-row:hover .task-grip, .task-row:hover .task-trash { opacity: 1; }
+.task-row:hover .task-grip, .task-row:hover .task-trash,
+.task-row:focus-within .task-trash, .task-trash:focus-visible { opacity: 1; }
 .task-trash:hover { color: #b91c1c; }
 .task-add-btn {
   display: flex;
@@ -1723,6 +1736,11 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
   --th-muted: #64748b;
 }
 .task-row.task-card { background: #fff; border: 1px solid #e2e8f0; padding: 5px 18px 5px 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+/* Readable when the Board is shown to a class */
+.tasks-board-col { font-size: 14px; flex-basis: 220px; max-width: 300px; }
+.tasks-board-col .task-text { font-size: 14px; line-height: 1.3; }
+.tasks-board-col .task-due { font-size: 12px; }
+@media (pointer: coarse) { .tasks-board-hint { display: none; } } /* dragging needs a mouse */
 .tasks-board-add { align-self: flex-start; border: 0; background: none; color: #15803d; font-weight: 700; cursor: pointer; }
 
 /* Lesson badge: a task due in this lesson (TimetableTable.tsx) */
@@ -1763,3 +1781,8 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 }
 .random-die-wobble { animation: random-die-wobble 0.18s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .random-coin-flip, .random-die-wobble { animation: none; } }
+
+/* Keyboard focus: a clear ring on anything you can Tab to (mouse clicks don't show it) */
+:where(button, a, [tabindex], select, summary, [role="button"]):focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.tt-slot:focus-visible, .tt-divider-row td:focus-visible { outline: 3px solid #1d4ed8; outline-offset: -3px; }
+.sticky-note:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
