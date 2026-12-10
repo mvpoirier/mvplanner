@@ -596,7 +596,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
             >
               <CalendarDays className="w-3.5 h-3.5 text-slate-600" />
-              Events (one-off and repeating)
+              Events &amp; reminders…
             </button>
 
             <button

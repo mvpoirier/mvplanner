@@ -18,6 +18,7 @@ import {
   nextOccurrence,
 } from '../engine/events';
 import { longDate, shortDate, todayISO } from '../engine/dateUtils';
+import { EVREM_BACKDROP, EVREM_PANEL, EVREM_TITLE_ID, EventsRemindersHeader, type EvRemTab } from './EventsRemindersTabs';
 import { useModal } from '../hooks/useModal';
 import { usePlannerStore } from '../store/usePlannerStore';
 
@@ -384,7 +385,9 @@ export const EventsList: React.FC<{
   onClose: () => void;
   binder: AcademicYearBinder;
   schedule: ResolvedSchedule;
-}> = ({ open, onClose, binder, schedule }) => {
+  /** Switch to the Reminders tab of the same window. */
+  onTab?: (t: EvRemTab) => void;
+}> = ({ open, onClose, binder, schedule, onTab }) => {
   const panelRef = useModal<HTMLDivElement>(open, onClose);
   const [showPast, setShowPast] = useState(false);
   const today = todayISO();
@@ -401,26 +404,16 @@ export const EventsList: React.FC<{
   const list = showPast ? past : upcoming;
 
   return (
-    <div className="fixed inset-0 z-[64] bg-black/40 flex items-center justify-center sm:p-4" onMouseDown={onClose}>
+    <div className={EVREM_BACKDROP} onMouseDown={onClose}>
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="events-list-title"
-        className="w-full sm:max-w-[560px] h-full sm:h-auto sm:max-h-[88vh] bg-white sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden text-[13px] text-slate-900"
+        aria-labelledby={EVREM_TITLE_ID}
+        className={EVREM_PANEL}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-slate-200">
-          <div>
-            <h2 id="events-list-title" className="text-[15px] font-extrabold">
-              📅 Events
-            </h2>
-            <p className="text-[12px] text-slate-500">One-off and repeating events. Right-click any lesson or break to add one there.</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <EventsRemindersHeader tab="events" onTab={onTab} onClose={onClose} eventCount={upcoming.length} />
         <div className="flex items-center justify-between px-5 py-2.5">
           <div className="flex bg-slate-100 rounded-lg p-0.5 text-[12px]">
             {(
@@ -451,7 +444,7 @@ export const EventsList: React.FC<{
         </div>
         <div className="px-5 pb-4 overflow-y-auto flex-1 min-h-0 space-y-1.5">
           {list.length === 0 && (
-            <p className="text-slate-500 text-center py-8">{showPast ? 'No past events.' : 'No events coming up. Add one with New event.'}</p>
+            <p className="text-slate-500 text-center py-8">{showPast ? 'No past events.' : 'No events coming up. Add one with New event, or right-click any lesson or break.'}</p>
           )}
           {list.map(({ ev, next }) => (
             <button

@@ -1,8 +1,8 @@
 // The toolbar in the strip above Notes on the right page: Privacy mode (eye), Tools, Class View,
-// Events, Reminders and Print / Export. Each button's tooltip gives its name and shortcut.
+// Events & reminders (one button since v1.29.0; R still opens the Reminders tab) and Print / Export. Each button's tooltip gives its name and shortcut.
 
 import React from 'react';
-import { Bell, CalendarDays, Eye, EyeOff, ListChecks, Printer, Wrench, Settings } from 'lucide-react';
+import { CalendarClock, Eye, EyeOff, GraduationCap, Printer, Wrench, Settings, type LucideIcon } from 'lucide-react';
 import { setPrivate, usePrivacy } from '../store/privacy';
 import { openPrivacySettings } from './PrivacyMode';
 
@@ -11,17 +11,15 @@ export const BinderToolbar: React.FC<{
   onTools: () => void;
   onClassView: () => void;
   onPrint: () => void;
-  onReminders: () => void;
   onEvents: () => void;
   /** Opens the ☰ menu (settings, sync, timetables). */
   onSettings?: () => void;
-}> = ({ onTools, onClassView, onPrint, onReminders, onEvents, onSettings }) => {
+}> = ({ onTools, onClassView, onPrint, onEvents, onSettings }) => {
   const { hidden } = usePrivacy();
-  const items: { label: string; key: string; Icon: typeof Bell; onClick: () => void; hidden?: boolean }[] = [
+  const items: { label: string; key: string; Icon: LucideIcon; onClick: () => void; hidden?: boolean }[] = [
     { label: 'Tools', key: 'T', Icon: Wrench, onClick: onTools },
-    { label: 'Class View', key: 'C', Icon: ListChecks, onClick: onClassView },
-    { label: 'Events', key: 'E', Icon: CalendarDays, onClick: onEvents },
-    { label: 'Reminders', key: 'R', Icon: Bell, onClick: onReminders },
+    { label: 'Class View', key: 'C', Icon: GraduationCap, onClick: onClassView },
+    { label: 'Events & reminders', key: 'E', Icon: CalendarClock, onClick: onEvents },
     { label: 'Print / Export', key: 'P', Icon: Printer, onClick: onPrint },
     { label: 'Settings & menu', key: '', Icon: Settings, onClick: onSettings ?? (() => {}), hidden: !onSettings },
   ];

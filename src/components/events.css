@@ -170,6 +170,11 @@
   text-overflow: ellipsis;
 }
 .cell-menu button:hover, .cell-menu button:focus-visible { background: #eff6ff; color: #1e3a8a; outline: none; }
+.cell-menu { max-height: calc(100vh - 12px); overflow-y: auto; }
+.cell-menu .k { margin-left: auto; padding-left: 14px; font-size: 11px; opacity: 0.55; font-weight: 500; }
+.cell-menu button.sub { padding-left: 30px; font-size: 12.5px; }
+.cell-menu button.danger { color: #b91c1c; }
+.cell-menu button:disabled { opacity: 0.4; cursor: default; }
 .cell-menu hr { border: 0; border-top: 1px solid #e2e8f0; margin: 4px 0; }
 .cell-menu .head { padding: 4px 9px 5px; font-size: 11px; font-weight: 700; color: #94a3b8; }
 

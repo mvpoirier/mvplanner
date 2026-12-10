@@ -8,6 +8,10 @@ import { resolveSlot, type ResolvedWeek } from '../engine/cycleEngine';
 import { eventLabel } from '../engine/events';
 import { plainText } from '../engine/richText';
 import { openEventEditor } from './EventEditor';
+import { usePlannerStore } from '../store/usePlannerStore';
+import { copyCell, copyDayOf, copyWeekOf, pasteAt, useLessonClip } from './LessonClipboard';
+import { requestTaskAdd } from './TasksPanel';
+import { enterKey, modKey } from '../platform/keys';
 
 export interface CellMenuState {
   x: number;
@@ -141,7 +145,11 @@ export const BreakNoteInput: React.FC<{
   );
 };
 
-/** Right-click on a lesson or break: add an event here, edit events, notes and reminders. */
+/**
+ * Right-click (long-press on a phone) on a lesson or break. Since v1.29.0 a lesson's menu has
+ * everything you can do with it: edit, copy and paste, bump, plan a unit, add a task or an event,
+ * turn its reminder off and clear it.
+ */
 export const CellMenu: React.FC<{
   menu: CellMenuState;
   binder: AcademicYearBinder;
@@ -152,9 +160,15 @@ export const CellMenu: React.FC<{
   onToggleSkip: (key: string, label: string) => void;
   onMove: (date: string, periodId: string) => void;
   onBreakBell: (date: string, periodId: string, on: boolean) => void;
-}> = ({ menu, binder, week, reminderSkips, onClose, onWriteBreak, onToggleSkip, onMove, onBreakBell }) => {
+  /** Open the lesson for typing (the binder's inline editor, or the phone's lesson sheet). */
+  onEdit?: (date: string, periodId: string) => void;
+  /** Phone: the lesson sheet already has Bump, units and tasks, so the menu leaves them out. */
+  compact?: boolean;
+}> = ({ menu, binder, week, reminderSkips, onClose, onWriteBreak, onToggleSkip, onMove, onBreakBell, onEdit, compact }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: menu.x, top: menu.y });
+  const [bumpOpen, setBumpOpen] = useState(false);
+  const clip = useLessonClip((st) => st.clip);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -163,8 +177,8 @@ export const CellMenu: React.FC<{
       left: Math.max(6, Math.min(menu.x, window.innerWidth - r.width - 6)),
       top: Math.max(6, Math.min(menu.y, window.innerHeight - r.height - 6)),
     });
-    el.querySelector<HTMLButtonElement>('button')?.focus();
-  }, [menu.x, menu.y]);
+    if (!el.contains(document.activeElement)) el.querySelector<HTMLButtonElement>('button')?.focus();
+  }, [menu.x, menu.y, bumpOpen]);
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) onClose();
@@ -203,9 +217,84 @@ export const CellMenu: React.FC<{
     fn();
   };
 
+  // A lesson (or free period) you can type in: the full menu
+  const lesson = period.kind !== 'divider' && writable && !slot.exceptionKind;
+  const hasWords = !!note;
+  const course = lesson ? slot.course : null;
+  const isClass = !!course && course.category === 'class';
+  const canBump = !!course && (hasWords || !!plan?.unit);
+  const k = (keys: string) => <span className="k">{keys}</span>;
+  const bump = (scope: 'next' | 'blank' | 'term') =>
+    act(() => {
+      if (slot.courseId) usePlannerStore.getState().bumpCourseForward(slot.courseId, day.iso, period.id, scope);
+    });
+  const pasteLabel = clip?.kind === 'day' ? 'Paste day here' : clip?.kind === 'week' ? 'Paste week here' : 'Paste';
+
   return (
     <div ref={ref} className="cell-menu" role="menu" aria-label={where} style={pos}>
       <div className="head">{where}</div>
+      {lesson && (
+        <>
+          {onEdit && (
+            <button type="button" role="menuitem" onClick={act(() => onEdit(day.iso, period.id))}>
+              ✏️ {compact ? 'Open' : 'Edit'}
+              {!compact && k(enterKey())}
+            </button>
+          )}
+          {hasWords && (
+            <button type="button" role="menuitem" onClick={act(() => copyCell(day.iso, period.id))}>
+              📋 Copy{!compact && k(`${modKey()}C`)}
+            </button>
+          )}
+          {clip && (
+            <button type="button" role="menuitem" onClick={act(() => pasteAt(day.iso, period.id))}>
+              📥 {pasteLabel}
+              {!compact && k(`${modKey()}V`)}
+            </button>
+          )}
+          <button type="button" role="menuitem" onClick={act(() => copyDayOf(day.iso))}>
+            🗓 Copy the whole day
+          </button>
+          <button type="button" role="menuitem" onClick={act(() => copyWeekOf(day.iso))}>
+            🗂 Copy the whole week
+          </button>
+          <hr />
+          {!compact && canBump && (
+            <>
+              <button type="button" role="menuitem" aria-expanded={bumpOpen} onClick={() => setBumpOpen((o) => !o)}>
+                ⤵ Bump…{k(bumpOpen ? '▴' : '▾')}
+              </button>
+              {bumpOpen && (
+                <>
+                  <button type="button" role="menuitem" className="sub" disabled={!hasWords} onClick={bump('next')}>
+                    Text to next lesson
+                  </button>
+                  <button type="button" role="menuitem" className="sub" disabled={!hasWords} onClick={bump('blank')}>
+                    Text to next blank lesson
+                  </button>
+                  <button type="button" role="menuitem" className="sub" onClick={bump('term')}>
+                    Move all lessons from here
+                  </button>
+                </>
+              )}
+            </>
+          )}
+          {!compact && course && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={act(() => window.dispatchEvent(new CustomEvent('mvp-plan-unit', { detail: { courseId: course.id, key } })))}
+            >
+              🏷 Plan a unit from here…
+            </button>
+          )}
+          {!compact && isClass && (
+            <button type="button" role="menuitem" onClick={act(() => requestTaskAdd(course!.id, day.iso))}>
+              ☑️ Add a task due this lesson
+            </button>
+          )}
+        </>
+      )}
       {writable && (
         <button type="button" role="menuitem" onClick={act(() => openEventEditor({ date: day.iso, periodId: period.id }))}>
           📅 Add event here…
@@ -241,6 +330,16 @@ export const CellMenu: React.FC<{
             {skipped ? '🔔 Turn the reminder back on' : '🔕 No reminder here'}
           </button>
         </>
+      )}
+      {lesson && hasWords && !compact && (
+        <button
+          type="button"
+          role="menuitem"
+          className="danger"
+          onClick={act(() => window.dispatchEvent(new CustomEvent('mvp-ask-clear', { detail: { date: day.iso, periodId: period.id } })))}
+        >
+          🗑 Clear this lesson{!compact && k('⌫')}
+        </button>
       )}
     </div>
   );

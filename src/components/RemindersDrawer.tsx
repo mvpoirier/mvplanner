@@ -1,7 +1,7 @@
 // Reminders: on by default, 10 minutes before whatever is next (classes, duties, meetings, ECAs).
 
 import React from 'react';
-import { Bell, X } from 'lucide-react';
+
 import type { AcademicYearBinder } from '../types/planner';
 import type { ResolvedSchedule } from '../engine/cycleEngine';
 import { agendaFor } from '../engine/todayAgenda';
@@ -9,6 +9,7 @@ import { todayISO } from '../engine/dateUtils';
 import { updateReminderPrefs, useReminderPrefs, type ReminderKind } from '../store/reminderPrefs';
 import type { DesktopAppControls } from '../hooks/useDesktopApp';
 import { useModal } from '../hooks/useModal';
+import { EVREM_BACKDROP, EVREM_PANEL, EVREM_TITLE_ID, EventsRemindersHeader, type EvRemTab } from './EventsRemindersTabs';
 
 interface Props {
   open: boolean;
@@ -16,6 +17,8 @@ interface Props {
   binder: AcademicYearBinder;
   schedule: ResolvedSchedule;
   desktopApp: DesktopAppControls;
+  /** Switch to the Events tab of the same window. */
+  onTab?: (t: EvRemTab) => void;
 }
 
 const KINDS: { kind: ReminderKind; label: string; hint: string; chip: string; sample: string }[] = [
@@ -32,7 +35,7 @@ const LEADS = [
   { min: 0, label: 'At start' },
 ];
 
-export const RemindersDrawer: React.FC<Props> = ({ open, onClose, binder, schedule, desktopApp }) => {
+export const RemindersDrawer: React.FC<Props> = ({ open, onClose, binder, schedule, desktopApp, onTab }) => {
   const prefs = useReminderPrefs();
   const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
@@ -48,36 +51,18 @@ export const RemindersDrawer: React.FC<Props> = ({ open, onClose, binder, schedu
   const { notifyAccess } = desktopApp;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex justify-end" onMouseDown={onClose}>
+    <div className={EVREM_BACKDROP} onMouseDown={onClose}>
       <div
-        className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col text-xs"
+        className={EVREM_PANEL}
         onMouseDown={(e) => e.stopPropagation()}
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="reminders-title"
+        aria-labelledby={EVREM_TITLE_ID}
       >
-        <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200">
-          <div className="flex items-center gap-2">
-            <Bell className="w-4 h-4 text-blue-800" />
-            <div>
-              <h2 id="reminders-title" className="text-sm font-bold text-slate-900">
-                Reminders
-              </h2>
-              <p className="text-[11px] text-slate-500">On by default · before whatever is next</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="p-1 rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <EventsRemindersHeader tab="reminders" onTab={onTab} onClose={onClose} />
 
-        <div className="p-4 overflow-y-auto flex-1 space-y-4 text-slate-700">
+        <div className="px-5 py-4 overflow-y-auto flex-1 space-y-4 text-slate-700 text-xs">
           <label className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-3 cursor-pointer">
             <span>
               <span className="block font-bold text-[13px] text-slate-900">Remind me before what&apos;s next</span>

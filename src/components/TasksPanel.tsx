@@ -286,17 +286,29 @@ export const GroupHeader: React.FC<{ group: TaskGroup; count: number }> = ({ gro
 
 type DueChoice = 'none' | 'next' | 'after' | 'today' | 'tomorrow' | 'date';
 
+/** A task asked for from a lesson's right-click menu: the class and the lesson's day. */
+let pendingAdd: { cat: string; date: string } | null = null;
+
+/** Opens the Tasks tab with "Add a task" ready for that class, due on that lesson's day. */
+export function requestTaskAdd(cat: string, date: string): void {
+  pendingAdd = { cat, date };
+  usePlannerStore.getState().setNotesTab('tasks');
+  window.dispatchEvent(new Event('mvp-task-add'));
+}
+
 export const AddTaskForm: React.FC<{
   binder: AcademicYearBinder;
   defaultCat: string;
   onDone: () => void;
-}> = ({ binder, defaultCat, onDone }) => {
+  /** Start with this due date chosen (a task added from a lesson). */
+  dueDate?: string;
+}> = ({ binder, defaultCat, onDone, dueDate }) => {
   const edit = usePlannerStore((s) => s.editNotesAndTasks);
   const targets = taskTargets(binder);
   const [text, setText] = useState('');
   const [cat, setCat] = useState(defaultCat);
-  const [dueChoice, setDueChoice] = useState<DueChoice>('none');
-  const [date, setDate] = useState('');
+  const [dueChoice, setDueChoice] = useState<DueChoice>(dueDate ? 'date' : 'none');
+  const [date, setDate] = useState(dueDate ?? '');
   const today = todayISO();
   const isClass = !!binder.courses[cat] && binder.courses[cat].category === 'class';
   const upcoming = useMemo(() => (isClass ? upcomingLessons(binder, cat, today, 2) : []), [binder, cat, isClass, today]);
@@ -594,6 +606,7 @@ export const TasksPanel: React.FC<{ binder: AcademicYearBinder }> = ({ binder })
   const { edit, tick, lingering } = useTaskActions();
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [adding, setAdding] = useState(false);
+  const [addPreset, setAddPreset] = useState<{ cat: string; date: string } | null>(null);
   const [showDone, setShowDone] = useState(false);
   const [boardOpen, setBoardOpen] = useState(false);
   const [catsOpen, setCatsOpen] = useState(false);
@@ -612,6 +625,21 @@ export const TasksPanel: React.FC<{ binder: AcademicYearBinder }> = ({ binder })
     window.addEventListener('mvp-show-tasks', onShow);
     return () => window.removeEventListener('mvp-show-tasks', onShow);
   }, [binder]);
+
+  // "Add a task due this lesson" from a lesson's menu: open the form for that class and day
+  useEffect(() => {
+    const take = () => {
+      if (!pendingAdd || binder.archived) return;
+      const p = pendingAdd;
+      pendingAdd = null;
+      setFilter('all');
+      setAddPreset(p);
+      setAdding(true);
+    };
+    take();
+    window.addEventListener('mvp-task-add', take);
+    return () => window.removeEventListener('mvp-task-add', take);
+  }, [binder.archived]);
 
   const dropOnGroup = (groupId: string, beforeId?: string) => {
     const id = dragId.current;
@@ -665,7 +693,16 @@ export const TasksPanel: React.FC<{ binder: AcademicYearBinder }> = ({ binder })
       <div className="tasks-bottom">
         {!readOnly &&
           (adding ? (
-            <AddTaskForm binder={binder} defaultCat={defaultCat} onDone={() => setAdding(false)} />
+            <AddTaskForm
+              key={addPreset ? `${addPreset.cat}:${addPreset.date}` : 'plain'}
+              binder={binder}
+              defaultCat={addPreset?.cat ?? defaultCat}
+              dueDate={addPreset?.date}
+              onDone={() => {
+                setAdding(false);
+                setAddPreset(null);
+              }}
+            />
           ) : (
             <button type="button" className="task-add-btn" onClick={() => setAdding(true)}>
               <span className="task-add-plus">

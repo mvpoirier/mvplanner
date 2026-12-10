@@ -60,8 +60,7 @@ export const PhoneMore: React.FC<PhoneMoreProps> = (p) => (
     <div className="ph-section">PLANNING</div>
     <div className="ph-more-group">
       <Row icon="📚" title="Class View" sub="Every lesson for one class" onClick={p.onClassView} />
-      <Row icon="📅" title="Events" sub="One-off and repeating events" onClick={openEventsList} />
-      <Row icon="🔔" title="Reminders" sub="A notification before each lesson" onClick={p.onReminders} />
+      <Row icon="📅" title="Events & reminders" sub="Your events, and a notification before each lesson" onClick={openEventsList} />
       <Row
         icon="🗓"
         title="Edit schedule"

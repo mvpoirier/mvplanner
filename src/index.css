@@ -704,6 +704,9 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 .today-col { box-shadow: inset 3px 0 0 var(--today-line), inset -3px 0 0 var(--today-line); }
 .today-col.today-col-first { box-shadow: inset 3px 0 0 var(--today-line), inset -3px 0 0 var(--today-line), inset 0 3px 0 var(--today-line); }
 .today-col.today-col-last { box-shadow: inset 3px 0 0 var(--today-line), inset -3px 0 0 var(--today-line), inset 0 -3px 0 var(--today-line); }
+/* A dragged lesson can be dropped here (another lesson of the same class) */
+.tt-slot.drop-target { outline: 3px dashed #2563eb; outline-offset: -3px; }
+.tt-slot[draggable="true"] { -webkit-user-drag: element; }
 .tt-slot.selected.today-col { box-shadow: inset 0 0 0 2px #2563eb; }
 
 /* Today ribbon: top-right corner of the right page */

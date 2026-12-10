@@ -18,6 +18,8 @@ import { continueList, plainText, toggleWrap } from '../engine/richText';
 import { eventLabel } from '../engine/events';
 import { openEventEditor } from './EventEditor';
 import { BreakNoteInput, CellMenu, EventChip, ReplacedSlot, type CellMenuState } from './EventBits';
+import { dropLesson } from './LessonClipboard';
+import { isPrivate } from '../store/privacy';
 import { editActiveTextarea } from './FloatingEditBar';
 import { RichLine } from './RichText';
 import { NotesHeading } from './NotesHeading';
@@ -63,6 +65,9 @@ interface TimetableTableProps {
   /** Shown in the top-left corner above the period column (the week number). */
   corner?: React.ReactNode;
 }
+
+/** The lesson being dragged (v1.29.0). Shared by the left and right pages, which are two tables. */
+let dragFrom: { date: string; periodId: string; courseId: string } | null = null;
 
 /** After an editor closes, put keyboard focus back on its cell (only when focus was lost). */
 export const refocusCell = (key: string): void => {
@@ -121,6 +126,8 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   /** Break note being typed (cell key). */
   const [breakEdit, setBreakEdit] = useState<string | null>(null);
   const [menu, setMenu] = useState<CellMenuState | null>(null);
+  /** Lesson a dragged lesson is over (cell key): it gets a dashed outline. */
+  const [dropKey, setDropKey] = useState<string | null>(null);
   /** Outline today's whole column (screen only). */
   const todayCol = (iso: string, periodId?: string) =>
     iso === today ? ` today-col${periodId === lastPeriodId ? ' today-col-last' : ''}` : '';
@@ -179,6 +186,13 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
         }}
         onMove={(date, periodId) => moveReplaced(date, periodId)}
         onBreakBell={(date, periodId, on) => updateCellPlan(date, periodId, { remind: on })}
+        onEdit={(date, periodId) => {
+          const el = document.querySelector<HTMLElement>(`[data-cell="${cellKey(date, periodId)}"]`);
+          if (!el) return;
+          const r = el.getBoundingClientRect();
+          onSelectCell(date, periodId);
+          onStartEdit(date, periodId, { top: r.top, bottom: r.bottom, left: r.left, width: r.width });
+        }}
       />
     )}
     <table className="tt-table" {...tableAttrs(look)}>
@@ -417,11 +431,41 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                     key={day.iso}
                     className={`tt-slot ${extraClass} ${isSelected ? 'selected' : ''} ${
                       isEditing ? 'editing' : ''
-                    }${todayCol(day.iso, period.id)}${reminderSkips.includes(cellKey(day.iso, period.id)) ? ' no-reminder' : ''}`}
+                    }${dropKey === cellKey(day.iso, period.id) ? ' drop-target' : ''}${todayCol(day.iso, period.id)}${reminderSkips.includes(cellKey(day.iso, period.id)) ? ' no-reminder' : ''}`}
                     style={slot.replacedBy && slot.exceptionKind === 'blocked' ? { ...bgStyle, position: 'relative' } : bgStyle}
                     data-cls={clsCell ? '' : undefined}
                     data-cell={cellKey(day.iso, period.id)}
                     onClick={() => onSelectCell(day.iso, period.id)}
+                    // Drag a lesson onto another lesson of the same class to move it (or swap the two)
+                    draggable={canEdit && !isEditing && !!slot.courseId && !!(plan?.text.trim() || plan?.unit)}
+                    onDragStart={(e) => {
+                      if (isPrivate() || !slot.courseId) return e.preventDefault();
+                      dragFrom = { date: day.iso, periodId: period.id, courseId: slot.courseId };
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', plainText(plan?.text ?? ''));
+                    }}
+                    onDragEnd={() => {
+                      dragFrom = null;
+                      setDropKey(null);
+                    }}
+                    onDragOver={(e) => {
+                      const key = cellKey(day.iso, period.id);
+                      if (!dragFrom || !canEdit || dragFrom.courseId !== slot.courseId || cellKey(dragFrom.date, dragFrom.periodId) === key) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (dropKey !== key) setDropKey(key);
+                    }}
+                    onDragLeave={() => {
+                      if (dropKey === cellKey(day.iso, period.id)) setDropKey(null);
+                    }}
+                    onDrop={(e) => {
+                      const from = dragFrom;
+                      dragFrom = null;
+                      setDropKey(null);
+                      if (!from) return;
+                      e.preventDefault();
+                      dropLesson(from, { date: day.iso, periodId: period.id });
+                    }}
                     tabIndex={isEditing ? -1 : 0}
                     aria-label={cellLabel(day.dow, day.shortDate, period.label, slot.course?.code ?? slot.exceptionLabel ?? undefined, plan?.text)}
                     onFocus={(e) => {
