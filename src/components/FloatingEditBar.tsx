@@ -173,7 +173,7 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
   return (
     <div
       ref={barRef}
-      className="floating-toolbar"
+      className="floating-toolbar th-win"
       style={{ top: `${top}px`, left: `${left}px` }}
       onMouseDown={(e) => {
         // Keep the caret in the lesson unless typing in the link box
@@ -202,7 +202,7 @@ export const FloatingEditBar: React.FC<FloatingEditBarProps> = ({
                 }}
               >
                 <span className="w-2.5 h-2.5 rounded-full" style={{ background: color }} />
-                <span style={{ color }}>{label}</span>
+                <span>{label}</span>
                 {ink[0] === tone && <span className="ml-auto text-blue-700">✓</span>}
               </button>
             ))}

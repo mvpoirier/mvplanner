@@ -10,6 +10,9 @@
   html.privacy-on .ev-chip,
   html.privacy-on .ev-replaced > *,
   html.privacy-on .notes-panel-body,
+  /* the Tasks tab sits beside .notes-panel-body, not inside it (v1.29.0 fix) */
+  html.privacy-on .tasks-panel:not(.ph-panel .tasks-panel),
+  html.privacy-on .tasks-board-cols,
   html.privacy-on .binder-search-results,
   /* phone */
   html.privacy-on .ph-card-note,
