@@ -17,3 +17,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-09 | Check reviewer queue and fix findings, part 2 (v1.26.0 PR #87, v1.26.1 PR #88, v1.27.0) | Opus 5.5 | not shown | not shown in session | not shown |
 | 2026-12-09 | Add privacy mode for projector use (v1.28.0, PR #90) | Opus 5.5 | not shown | not shown in session | not shown |
 | 2026-12-10 | Plan UI polish and copy-paste release (v1.29.0, PR #91) | Fable 5.2 | not shown | not shown in session | not shown |
+| 2026-12-10 | Process the reviewer queue (reports 17, 18, 19, 20, 22: PRs #94–#98; 21 skipped, Non-Claude preferred) | Sonnet 5.5 | medium (briefs suggest High/Opus) | not shown in session | not shown |
