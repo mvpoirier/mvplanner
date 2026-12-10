@@ -219,7 +219,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
               </p>
               {onStartWizard && (
                 <button type="button" className="demo-card-primary" onClick={onStartWizard}>
-                  Start the setup wizard
+                  Set up a new year
                 </button>
               )}
               {onOpenSync && (

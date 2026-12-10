@@ -1,0 +1,231 @@
+/* Windows and menus follow the theme (v1.29.0).
+   Tailwind 4 colours are CSS variables, so inside a window we point the neutral ones (white and the
+   slate greys) at the theme's paper and text. On dark themes the tints (blue-50, amber-100…) and the
+   coloured text are re-made for a dark background too. The plain built-in Default sets no
+   data-themed attribute, so it is untouched. */
+
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) {
+  --color-white: var(--th-paper);
+  --color-slate-50: color-mix(in srgb, var(--th-text) 4%, var(--th-paper));
+  --color-slate-100: color-mix(in srgb, var(--th-text) 8%, var(--th-paper));
+  --color-slate-200: color-mix(in srgb, var(--th-text) 15%, var(--th-paper));
+  --color-slate-300: color-mix(in srgb, var(--th-text) 26%, var(--th-paper));
+  --color-slate-400: color-mix(in srgb, var(--th-text) 48%, var(--th-paper));
+  --color-slate-500: color-mix(in srgb, var(--th-text) 66%, var(--th-paper));
+  --color-slate-600: color-mix(in srgb, var(--th-text) 76%, var(--th-paper));
+  --color-slate-700: color-mix(in srgb, var(--th-text) 84%, var(--th-paper));
+  --color-slate-800: color-mix(in srgb, var(--th-text) 92%, var(--th-paper));
+  --color-slate-900: color-mix(in srgb, var(--th-text) 97%, var(--th-paper));
+  --color-slate-950: color-mix(in srgb, var(--th-text) 100%, var(--th-paper));
+  --color-gray-50: color-mix(in srgb, var(--th-text) 4%, var(--th-paper));
+  --color-gray-100: color-mix(in srgb, var(--th-text) 8%, var(--th-paper));
+  --color-gray-200: color-mix(in srgb, var(--th-text) 15%, var(--th-paper));
+  --color-gray-300: color-mix(in srgb, var(--th-text) 26%, var(--th-paper));
+  --color-gray-400: color-mix(in srgb, var(--th-text) 48%, var(--th-paper));
+  --color-gray-500: color-mix(in srgb, var(--th-text) 66%, var(--th-paper));
+  --color-gray-600: color-mix(in srgb, var(--th-text) 76%, var(--th-paper));
+  --color-gray-700: color-mix(in srgb, var(--th-text) 84%, var(--th-paper));
+  --color-gray-800: color-mix(in srgb, var(--th-text) 92%, var(--th-paper));
+  --color-gray-900: color-mix(in srgb, var(--th-text) 97%, var(--th-paper));
+  color: var(--th-text);
+  color-scheme: light;
+}
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) { color-scheme: dark; }
+
+/* White lettering on coloured buttons stays white; dark chips stay dark */
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .text-white,
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:text-white:hover { color: #ffffff; }
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-slate-900,
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-slate-800,
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-slate-800:hover { background-color: #0f172a; color: #ffffff; }
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .border-white { border-color: #ffffff; }
+
+/* The main (blue) buttons take the theme's accent */
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-blue-600,
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-blue-700,
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-blue-800,
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-blue-900 { background-color: var(--th-btn); color: var(--th-btn-text); }
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-blue-700:hover,
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-blue-800:hover,
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-blue-900:hover { background-color: color-mix(in srgb, var(--th-btn) 86%, var(--th-text)); color: var(--th-btn-text); }
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-blue-600 .text-white,
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-blue-700 .text-white,
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-blue-800 .text-white,
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-blue-900 .text-white { color: var(--th-btn-text); }
+
+/* Dark themes: soft tints, lines and coloured text re-made for a dark window */
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) {
+  --color-red-50: color-mix(in srgb, #ef4444 14%, var(--th-paper));
+  --color-red-100: color-mix(in srgb, #ef4444 22%, var(--th-paper));
+  --color-red-200: color-mix(in srgb, #ef4444 38%, var(--th-paper));
+  --color-red-300: color-mix(in srgb, #ef4444 55%, var(--th-paper));
+  --color-red-600: #fca5a5;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fca5a5;
+  --color-red-900: #fca5a5;
+  --color-red-950: #fca5a5;
+  --color-amber-50: color-mix(in srgb, #f59e0b 14%, var(--th-paper));
+  --color-amber-100: color-mix(in srgb, #f59e0b 22%, var(--th-paper));
+  --color-amber-200: color-mix(in srgb, #f59e0b 38%, var(--th-paper));
+  --color-amber-300: color-mix(in srgb, #f59e0b 55%, var(--th-paper));
+  --color-amber-600: #fcd34d;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fcd34d;
+  --color-amber-950: #fcd34d;
+  --color-emerald-50: color-mix(in srgb, #10b981 14%, var(--th-paper));
+  --color-emerald-100: color-mix(in srgb, #10b981 22%, var(--th-paper));
+  --color-emerald-200: color-mix(in srgb, #10b981 38%, var(--th-paper));
+  --color-emerald-300: color-mix(in srgb, #10b981 55%, var(--th-paper));
+  --color-emerald-600: #6ee7b7;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #6ee7b7;
+  --color-emerald-900: #6ee7b7;
+  --color-emerald-950: #6ee7b7;
+  --color-green-50: color-mix(in srgb, #22c55e 14%, var(--th-paper));
+  --color-green-100: color-mix(in srgb, #22c55e 22%, var(--th-paper));
+  --color-green-200: color-mix(in srgb, #22c55e 38%, var(--th-paper));
+  --color-green-300: color-mix(in srgb, #22c55e 55%, var(--th-paper));
+  --color-green-600: #86efac;
+  --color-green-700: #86efac;
+  --color-green-800: #86efac;
+  --color-green-900: #86efac;
+  --color-green-950: #86efac;
+  --color-orange-50: color-mix(in srgb, #f97316 14%, var(--th-paper));
+  --color-orange-100: color-mix(in srgb, #f97316 22%, var(--th-paper));
+  --color-orange-200: color-mix(in srgb, #f97316 38%, var(--th-paper));
+  --color-orange-300: color-mix(in srgb, #f97316 55%, var(--th-paper));
+  --color-orange-600: #fdba74;
+  --color-orange-700: #fdba74;
+  --color-orange-800: #fdba74;
+  --color-orange-900: #fdba74;
+  --color-orange-950: #fdba74;
+  --color-indigo-50: color-mix(in srgb, #6366f1 14%, var(--th-paper));
+  --color-indigo-100: color-mix(in srgb, #6366f1 22%, var(--th-paper));
+  --color-indigo-200: color-mix(in srgb, #6366f1 38%, var(--th-paper));
+  --color-indigo-300: color-mix(in srgb, #6366f1 55%, var(--th-paper));
+  --color-indigo-600: #a5b4fc;
+  --color-indigo-700: #a5b4fc;
+  --color-indigo-800: #a5b4fc;
+  --color-indigo-900: #a5b4fc;
+  --color-indigo-950: #a5b4fc;
+  --color-violet-50: color-mix(in srgb, #8b5cf6 14%, var(--th-paper));
+  --color-violet-100: color-mix(in srgb, #8b5cf6 22%, var(--th-paper));
+  --color-violet-200: color-mix(in srgb, #8b5cf6 38%, var(--th-paper));
+  --color-violet-300: color-mix(in srgb, #8b5cf6 55%, var(--th-paper));
+  --color-violet-600: #c4b5fd;
+  --color-violet-700: #c4b5fd;
+  --color-violet-800: #c4b5fd;
+  --color-violet-900: #c4b5fd;
+  --color-violet-950: #c4b5fd;
+  --color-blue-50: color-mix(in srgb, #3b82f6 14%, var(--th-paper));
+  --color-blue-100: color-mix(in srgb, #3b82f6 22%, var(--th-paper));
+  --color-blue-200: color-mix(in srgb, #3b82f6 38%, var(--th-paper));
+  --color-blue-300: color-mix(in srgb, #3b82f6 55%, var(--th-paper));
+  --color-blue-600: var(--th-link);
+  --color-blue-700: var(--th-link);
+  --color-blue-800: var(--th-link);
+  --color-blue-900: var(--th-link);
+  --color-blue-950: var(--th-link);
+  --color-sky-50: color-mix(in srgb, #0ea5e9 14%, var(--th-paper));
+  --color-sky-100: color-mix(in srgb, #0ea5e9 22%, var(--th-paper));
+  --color-sky-200: color-mix(in srgb, #0ea5e9 38%, var(--th-paper));
+  --color-sky-300: color-mix(in srgb, #0ea5e9 55%, var(--th-paper));
+  --color-sky-600: #7dd3fc;
+  --color-sky-700: #7dd3fc;
+  --color-sky-800: #7dd3fc;
+  --color-sky-900: #7dd3fc;
+  --color-sky-950: #7dd3fc;
+  --color-yellow-50: color-mix(in srgb, #eab308 14%, var(--th-paper));
+  --color-yellow-100: color-mix(in srgb, #eab308 22%, var(--th-paper));
+  --color-yellow-200: color-mix(in srgb, #eab308 38%, var(--th-paper));
+  --color-yellow-300: color-mix(in srgb, #eab308 55%, var(--th-paper));
+  --color-yellow-600: #fde047;
+  --color-yellow-700: #fde047;
+  --color-yellow-800: #fde047;
+  --color-yellow-900: #fde047;
+  --color-yellow-950: #fde047;
+}
+/* …but solid coloured buttons keep their colour (they carry white lettering) */
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-red-500,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-red-500:hover { background-color: #ef4444; }
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-red-600,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-red-600:hover { background-color: #dc2626; }
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-red-700,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-red-700:hover { background-color: #b91c1c; }
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-red-800,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-red-800:hover { background-color: #991b1b; }
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-emerald-600,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-emerald-600:hover { background-color: #059669; }
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-emerald-700,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-emerald-700:hover { background-color: #047857; }
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-emerald-800,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-emerald-800:hover { background-color: #065f46; }
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-green-600,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-green-600:hover { background-color: #16a34a; }
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-green-700,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-green-700:hover { background-color: #15803d; }
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-green-800,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-green-800:hover { background-color: #166534; }
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-amber-500,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .hover\:bg-amber-500:hover { background-color: #f59e0b; }
+/* light chips written with a fixed dark colour */
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-yellow-300,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-amber-200,
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-amber-300 { color: #1f2937; }
+
+/* Dark themes: anything painted with its own light colour (a class colour, a swatch) keeps dark lettering */
+html[data-th-dark="1"] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) :is([style*="background:"], [style*="background-color:"]):not([style*="var(--th"]):not([style*="transparent"]) {
+  --color-white: #ffffff;
+  --color-slate-50: #f8fafc; --color-slate-100: #f1f5f9; --color-slate-200: #e2e8f0; --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8; --color-slate-500: #64748b; --color-slate-600: #475569; --color-slate-700: #334155;
+  --color-slate-800: #1e293b; --color-slate-900: #0f172a; --color-slate-950: #020617;
+  color: #0f172a;
+}
+
+/* Windows, menus and pop-ups drawn with their own CSS (not Tailwind) */
+html[data-themed] :is(.themes-sheet, .theme-editor, .theme-menu, .cell-menu, .binder-search-results, .task-menu, .task-add-card, .task-cat-editor, .privacy-pop, .demo-week-card, .seq-prompt) {
+  background: var(--th-paper);
+  color: var(--th-text);
+  border-color: var(--th-surface-line);
+}
+html[data-themed] .cell-menu { box-shadow: 0 12px 34px rgb(0 0 0 / 0.4), 0 0 0 1px var(--th-surface-line); }
+html[data-themed] :is(.theme-card, .theme-act, .theme-btn, .th-name, .th-select, .th-opt, .pt-pick, .theme-new, .pt-sample, .th-seg button.on,
+  .task-edit, .task-edit-row select, .task-edit-row input, .task-add-input, .task-add-date, .task-add-lbl select, .task-cat-name,
+  .demo-card-secondary, .task-row.task-card, .privacy-chips button, .theme-rename) {
+  background: color-mix(in srgb, var(--th-text) 5%, var(--th-paper));
+  color: var(--th-text);
+  border-color: var(--th-surface-line);
+}
+html[data-themed] .th-seg { background: color-mix(in srgb, var(--th-text) 12%, var(--th-paper)); }
+html[data-themed] .th-seg button { color: var(--th-muted); }
+html[data-themed] .th-seg button.on { background: var(--th-paper); color: var(--th-text); }
+html[data-themed] :is(.theme-card-name, .theme-menu button, .cell-menu button, .task-menu button, .th-color, .th-row, .th-check, .privacy-pop h2) { color: var(--th-text); }
+html[data-themed] :is(.themes-sec, .theme-card-blurb, .th-sec, .th-note, .cell-menu .head, .task-add-lbl, .task-add-hint, .task-cat-title, .task-cat-empty, .task-menu-n, .privacy-sub, .privacy-lab, .privacy-x, .theme-more, .task-edit-clear) { color: var(--th-muted); }
+html[data-themed] :is(.th-sec, .cell-menu hr, .task-menu hr) { border-color: var(--th-surface-line); }
+html[data-themed] :is(.theme-act:hover, .theme-btn:hover, .theme-more:hover, .theme-menu button:hover, .theme-new:hover, .task-menu button:hover, .task-menu button.on,
+  .cell-menu button:hover, .cell-menu button:focus-visible, .privacy-x:hover, .demo-card-secondary:hover, .th-opt.on, .pt-pick.on) {
+  background: color-mix(in srgb, var(--th-btn) 18%, var(--th-paper));
+  color: var(--th-text);
+}
+html[data-themed] :is(.theme-act.primary, .theme-btn.primary, .demo-card-primary, .privacy-main, .privacy-chips button.on) {
+  background: var(--th-btn);
+  border-color: var(--th-btn);
+  color: var(--th-btn-text);
+}
+html[data-themed] :is(.theme-act.primary, .theme-btn.primary, .demo-card-primary, .privacy-main):hover { background: color-mix(in srgb, var(--th-btn) 86%, var(--th-text)); }
+html[data-themed] .privacy-main kbd { background: color-mix(in srgb, var(--th-btn-text) 22%, var(--th-btn)); }
+html[data-themed] :is(.demo-card-link, .th-link, .th-more, .task-menu-action) { color: var(--th-link); }
+html[data-themed] .th-info { background: color-mix(in srgb, var(--th-btn) 14%, var(--th-paper)); border-color: color-mix(in srgb, var(--th-btn) 40%, var(--th-paper)); color: var(--th-text); }
+html[data-themed] .theme-card.on { border-color: var(--th-btn); }
+html[data-themed] .theme-inuse { background: color-mix(in srgb, var(--th-btn) 22%, var(--th-paper)); color: var(--th-text); }
+html[data-themed] .seq-chip { background: color-mix(in srgb, var(--th-text) 14%, var(--th-paper)); color: var(--th-text); }
+
+/* The navy written straight into some buttons and tabs (#1d3f7a) follows the accent too */
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) :is(.bg-\[\#1d3f7a\], .bg-\[\#1b4487\], .bg-\[\#1648a8\]) { background-color: var(--th-btn); color: var(--th-btn-text); }
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) :is(.bg-\[\#163262\], .bg-\[\#15376f\], .hover\:bg-\[\#163262\]:hover, .hover\:bg-\[\#15376f\]:hover) { background-color: color-mix(in srgb, var(--th-btn) 86%, var(--th-text)); color: var(--th-btn-text); }
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) :is(.bg-\[\#1d3f7a\], .bg-\[\#1b4487\], .bg-\[\#1648a8\]) .text-white { color: var(--th-btn-text); }
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .text-\[\#1d3f7a\] { color: var(--th-link); }
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .border-\[\#1d3f7a\] { border-color: var(--th-btn); }
+html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-\[\#eef3fb\] { background-color: color-mix(in srgb, var(--th-btn) 14%, var(--th-paper)); }
+html[data-themed] .floating-toolbar { background: var(--th-paper); border-color: var(--th-surface-line); color: var(--th-text); }

@@ -245,6 +245,10 @@ export function themeVars(t: ThemeDef, chosenCoverHex: string): Record<string, s
     '--th-surface': mix(c.paper, dark ? '#ffffff' : '#000000', dark ? 0.08 : 0.03),
     '--th-surface-line': mix(c.paper, c.text, dark ? 0.28 : 0.2),
     '--th-accent': dark ? brighten(c.today) : deepen(c.title === c.paper ? c.text : c.title),
+    // Windows and menus (windows.css): the main button and blue links, readable on the paper
+    '--th-btn': dark ? brighten(c.today) : deepen(c.title === c.paper ? c.text : c.title),
+    '--th-btn-text': readableOn(dark ? brighten(c.today) : deepen(c.title === c.paper ? c.text : c.title)),
+    '--th-link': readable(c.inkBlue, c.paper),
     '--th-curl-back': mix(c.paper, dark ? '#ffffff' : '#000000', 0.12),
     '--th-ring': t.rings === 'matching' ? mix(cover, '#000000', 0.15) : '#94a3b8',
     '--th-tab-today': t.tabs.today,

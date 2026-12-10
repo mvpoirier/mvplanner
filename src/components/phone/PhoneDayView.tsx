@@ -1,9 +1,9 @@
 // Phone view → Day: every lesson of one day, the one happening now outlined with the time left.
 // Empty lessons stay one line; tap any lesson to open the lesson sheet. Swipe sideways to change day.
 
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { cellKey, type AcademicYearBinder, type PeriodRow } from '../../types/planner';
-import { resolveSlot, type ResolvedDay } from '../../engine/cycleEngine';
+import { resolveSlot, type ResolvedDay, type ResolvedWeek } from '../../engine/cycleEngine';
 import { swipeDirection } from '../../engine/phoneDay';
 import { isLate, lessonTaskKey, tasksByLesson } from '../../engine/tasks';
 import { todayISO } from '../../engine/dateUtils';
@@ -15,7 +15,9 @@ import { nowIn, parseClock, periodName, rowTimes } from '../../periods/format';
 import { phoneTimeHtml } from '../../periods/render';
 import { NextUpChip, NowOverlay, nowColour, useNowMinutes } from '../../periods/NowMarker';
 import { UnitTag } from '../UnitTag';
-import { EventChip } from '../EventBits';
+import { CellMenu, EventChip, type CellMenuState } from '../EventBits';
+import { toggleReminderSkip, useReminderPrefs } from '../../store/reminderPrefs';
+import { usePlannerStore } from '../../store/usePlannerStore';
 import { eventLabel } from '../../engine/events';
 import { plainText } from '../../engine/richText';
 import type { SelectedCell } from '../../store/usePlannerStore';
@@ -55,6 +57,16 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
   const today = todayISO();
   const isToday = day.iso === today;
   const touch = useRef<{ x: number; y: number } | null>(null);
+  // Long-press a lesson (right-click with a mouse): copy, paste, add an event, reminder on or off
+  const [menu, setMenu] = useState<CellMenuState | null>(null);
+  const reminderSkips = useReminderPrefs().skips;
+  const longPress = (periodId: string) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = Number.isFinite(e.clientX) && e.clientX > 0 ? e.clientX : box.left + 40;
+    const y = Number.isFinite(e.clientY) && e.clientY > 0 ? e.clientY : box.top + 20;
+    setMenu({ x, y, date: day.iso, periodId });
+  };
   const { look, clock } = usePeriodLook(mondayIso);
   const nowOn = isToday && look.now.on && day.inBinderRange && !day.classification.pause;
   // A countdown needs a tick every second; otherwise the app's own clock is enough.
@@ -73,6 +85,25 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
   })();
 
   return (
+    <>
+    {menu && (
+      <CellMenu
+        menu={menu}
+        binder={binder}
+        week={{ days: [day] } as ResolvedWeek}
+        compact
+        reminderSkips={reminderSkips}
+        onClose={() => setMenu(null)}
+        onEdit={onOpenLesson}
+        onWriteBreak={() => onOpenLesson(menu.date, menu.periodId)}
+        onToggleSkip={(key, label) => {
+          const nowSkipped = toggleReminderSkip(key);
+          usePlannerStore.getState().showToast(nowSkipped ? `No reminder for ${label}.` : `Reminder back on for ${label}.`);
+        }}
+        onMove={(date, periodId) => usePlannerStore.getState().moveReplacedLesson(date, periodId)}
+        onBreakBell={(date, periodId, on) => usePlannerStore.getState().updateCellPlan(date, periodId, { remind: on })}
+      />
+    )}
     <div
       className="ph-day"
       onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
@@ -180,6 +211,7 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                   type="button"
                   className="ph-free"
                   onClick={() => onOpenLesson(day.iso, p.id)}
+                  onContextMenu={longPress(p.id)}
                   aria-label={`${name}: free. Add a note`}
                 >
                   <span>
@@ -223,6 +255,7 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                 className={`ph-card${isSelected ? ' selected' : ''}${slot.exceptionKind ? ' exception' : ''}`}
                 style={style}
                 onClick={() => onOpenLesson(day.iso, p.id)}
+                onContextMenu={longPress(p.id)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpenLesson(day.iso, p.id)}
               >
                 <div className="ph-card-title">
@@ -284,5 +317,6 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
         })
       )}
     </div>
+    </>
   );
 };

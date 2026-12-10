@@ -176,7 +176,7 @@ export function createDemoBinder(today: string = todayISO()): AcademicYearBinder
   ].filter((e): e is PlannerEvent => !!e);
   binder.weeklyNotes[week.mondayIso] = [
     { id: 'demo-n1', text: 'Welcome! This is a demo — only this week is filled in.', ink: 'pencil' },
-    { id: 'demo-n2', text: 'Start your own: ⚙ Settings → New year setup wizard', ink: 'blue' },
+    { id: 'demo-n2', text: 'Start your own: ⚙ Settings → Set up a new year', ink: 'blue' },
     { id: 'demo-n3', text: 'Click “Not synced” (top of the right page) to save to iCloud or OneDrive.', ink: 'pencil' },
   ];
   // Notes panel → Tasks: a few made-up to-dos, two of them due in a lesson (badge + reminder)
@@ -197,7 +197,7 @@ export function createDemoBinder(today: string = todayISO()): AcademicYearBinder
   binder.pinnedNotes = [
     {
       id: 'demo-pin1',
-      text: 'Pinned notes show every week. Hover a note: 📌 top right pins it.',
+      text: 'Pinned notes show every week. The 📌 on a note pins it.',
       ink: 'red',
       since: week.mondayIso,
     },

@@ -28,9 +28,9 @@ export function privateHint(): void {
 }
 
 // Places where a click, double-click, right-click or Enter would open or change hidden content.
-const GUARD_EDIT = '.tt-table, .notes-panel-body, .binder-search-results';
+const GUARD_EDIT = '.tt-table, .notes-panel-body, .tasks-panel, .tasks-board-cols, .binder-search-results';
 const GUARD_TAP =
-  '.notes-panel-body, .binder-search-results, .ph-card, .ph-free, .ph-divider, .ph-wc, .ph-summary, .ph-wnotes, .ph-panel, .cell-trash';
+  '.notes-panel-body, .tasks-panel, .tasks-board-cols, .binder-search-results, .ph-card, .ph-free, .ph-divider, .ph-wc, .ph-summary, .ph-wnotes, .ph-panel, .cell-trash';
 
 /** Toggle, auto-hide and guards. Call once, in App. */
 export function usePrivacyMode(): boolean {
@@ -71,7 +71,7 @@ export function usePrivacyMode(): boolean {
       if (inside(e, GUARD_EDIT)) block(e);
     };
     const onCtx = (e: MouseEvent) => {
-      if (inside(e, GUARD_EDIT)) block(e);
+      if (inside(e, `${GUARD_EDIT}, .ph-card, .ph-free`)) block(e);
     };
     const onClick = (e: MouseEvent) => {
       if (inside(e, GUARD_TAP)) block(e);

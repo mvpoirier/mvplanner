@@ -198,7 +198,7 @@ export const ThemesModal: React.FC<{
               Themes
             </h2>
             <p className="text-[12.5px] text-slate-500">
-              Change the look only. Lessons, notes, class colours and settings stay the same. Hover a theme to try it on your timetable.
+              Change the look only. Lessons, notes, class colours and settings stay the same. Hover over a theme (or tap it) to try it on your timetable.
             </p>
           </div>
           <button type="button" onClick={close} aria-label="Close" className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 cursor-pointer">

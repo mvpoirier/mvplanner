@@ -15,6 +15,7 @@ import { FileSyncDrawer } from './components/FileSyncDrawer';
 import { SearchBox } from './components/SearchBox';
 import { RemindersDrawer } from './components/RemindersDrawer';
 import { EventEditor, EventsList } from './components/EventEditor';
+import { PastePrompt, copyCell, copyWeekOf, pasteAt } from './components/LessonClipboard';
 import { allEvents, draftEvent } from './engine/events';
 import type { PlannerEvent } from './types/planner';
 import { SequencePrompt } from './components/SequencePrompt';
@@ -40,6 +41,9 @@ import type { PanelTool, PhoneLayout } from './components/SidePanel';
 import { isModalOpen, useModal } from './hooks/useModal';
 import { modKey, redoKeys } from './platform/keys';
 import { BinderToolbar } from './components/BinderToolbar';
+import { ToolbarCustomizer } from './components/ToolbarCustomizer';
+import type { ToolbarId } from './store/toolbarPrefs';
+import { downloadWorkspaceJson } from './services/exporters/archiveExporter';
 import { TimerBig, TimerPill, useTimerTicker } from './components/TimerTool';
 import { YourDataModal } from './components/YourDataModal';
 import { StartupCheckModal, startupCheckEnabled } from './components/StartupCheckModal';
@@ -110,6 +114,7 @@ export default function App() {
   const [fileSyncOpen, setFileSyncOpen] = useState(false);
   const [calendarImportOpen, setCalendarImportOpen] = useState(false);
   const [remindersOpen, setRemindersOpen] = useState(false);
+  const [toolbarOpen, setToolbarOpen] = useState(false);
   const [eventsOpen, setEventsOpen] = useState(false);
   const [eventEdit, setEventEdit] = useState<{ ev: PlannerEvent; isNew: boolean; onDay?: string } | null>(null);
   const [unitPlanner, setUnitPlanner] = useState<{ courseId: string; startKey: string } | null>(null);
@@ -339,8 +344,17 @@ export default function App() {
       const el = document.querySelector<HTMLElement>(`[data-cell="${date}__${periodId}"]`);
       if (el) askClear(date, periodId, el);
     };
+    // A lesson's right-click menu: Plan a unit from here…
+    const onPlan = (e: Event) => {
+      const d = (e as CustomEvent<{ courseId: string; key: string }>).detail;
+      if (d?.courseId && d.key) setUnitPlanner({ courseId: d.courseId, startKey: d.key });
+    };
     window.addEventListener('mvp-ask-clear', onAsk);
-    return () => window.removeEventListener('mvp-ask-clear', onAsk);
+    window.addEventListener('mvp-plan-unit', onPlan);
+    return () => {
+      window.removeEventListener('mvp-ask-clear', onAsk);
+      window.removeEventListener('mvp-plan-unit', onPlan);
+    };
   }, [askClear]);
 
   // Events: open the editor (new for a slot, or an existing one) and the 📅 Events list
@@ -438,6 +452,16 @@ export default function App() {
           return;
         }
       }
+      // ⌘C / Ctrl+C on a selected lesson copies it (unless some text on the page is selected)
+      if (mod && !e.shiftKey && !e.altKey && k === 'c' && !inField) {
+        const sel = usePlannerStore.getState().selectedCell;
+        if (sel && !window.getSelection()?.toString()) {
+          e.preventDefault();
+          if (isPrivate()) privateHint();
+          else copyCell(sel.date, sel.periodId);
+        }
+        return;
+      }
       // ⌘P / Ctrl+P: the Print / Export studio instead of printing the screen
       if (mod && !e.shiftKey && !e.altKey && k === 'p' && viewMode !== 'phone') {
         e.preventDefault();
@@ -458,6 +482,77 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [goToWeek, goToToday, safeWeekIdx, undo, redo, activeEdit, confirmClear, askClear, schedule, showToast, viewMode, activeBinder.archived, finishEditingCell]);
+
+  // ⌘V / Ctrl+V on a selected lesson pastes the copied lesson, day or week (or text from another app)
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const tag = t?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return;
+      if (isModalOpen() || activeEdit) return;
+      const sel = usePlannerStore.getState().selectedCell;
+      if (!sel) return;
+      e.preventDefault();
+      if (isPrivate()) return privateHint();
+      pasteAt(sel.date, sel.periodId, e.clipboardData?.getData('text/plain') ?? '');
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [activeEdit]);
+
+  // The binder toolbar's buttons (the ones chosen in Customise toolbar)
+  const toolbarAction = (id: Exclude<ToolbarId, 'privacy'>) => {
+    const openToolsOn = (tab: 'timer' | 'picker') => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('mvplanner.toolsPrefs') ?? '{}') as Record<string, unknown>;
+        localStorage.setItem('mvplanner.toolsPrefs', JSON.stringify({ ...saved, tab }));
+      } catch {
+        /* storage unavailable: Tools opens on its last tab */
+      }
+      setTool('tools');
+    };
+    // While plans are hidden, windows that show them stay shut (the same rule as the keys)
+    const showsPlans = id === 'class' || id === 'events' || id === 'reminders' || id === 'print' || id === 'schedule' || id === 'versions' || id === 'board' || id === 'copyweek';
+    if (showsPlans && isPrivate()) return privateHint();
+    switch (id) {
+      case 'tools':
+        return setTool('tools');
+      case 'class':
+        return setTool('class');
+      case 'events':
+        return setEventsOpen(true);
+      case 'reminders':
+        return setRemindersOpen(true);
+      case 'print':
+        return setExportOpen(true);
+      case 'schedule':
+        return activeBinder.archived ? showToast('This timetable is archived, so its schedule can’t be changed.') : setTool('schedule');
+      case 'themes':
+        return setThemesOpen(true);
+      case 'timer':
+        return openToolsOn('timer');
+      case 'random':
+        return openToolsOn('picker');
+      case 'board':
+        usePlannerStore.getState().setNotesTab('tasks');
+        return void setTimeout(() => window.dispatchEvent(new Event('mvp-board-open')), 60);
+      case 'sync':
+        return setFileSyncOpen(true);
+      case 'holidays':
+        return setSetupOpen(true);
+      case 'versions':
+        return setTool('versions');
+      case 'copyweek':
+        return copyWeekOf();
+      case 'backup':
+        return void downloadWorkspaceJson(usePlannerStore.getState().workspace).then(
+          () => showToast('Full backup downloaded (not locked). Print / Export can lock one with a passphrase.'),
+          () => showToast('The backup could not be saved.'),
+        );
+      case 'newyear':
+        return setWizardOpen(true);
+    }
+  };
 
   // Privacy mode: hides plans, notes, tasks and events on screen (H, the eye button, or by itself)
   const privacyHidden = usePrivacyMode();
@@ -680,6 +775,10 @@ export default function App() {
           setPanelOpen(false);
           setThemesOpen(true);
         }}
+        onOpenToolbar={() => {
+          setPanelOpen(false);
+          setToolbarOpen(true);
+        }}
         themeName={activeTheme.name}
         fileSyncStatus={fileSync.status}
         fileSyncName={fileSync.fileName}
@@ -761,14 +860,7 @@ export default function App() {
             onStartWizard={() => setWizardOpen(true)}
             onOpenSync={() => setFileSyncOpen(true)}
             toolbarSlot={
-              <BinderToolbar
-                onTools={() => setTool('tools')}
-                onClassView={() => setTool('class')}
-                onPrint={() => setExportOpen(true)}
-                onReminders={() => setRemindersOpen(true)}
-                onEvents={() => setEventsOpen(true)}
-                onSettings={() => setPanelOpen(true)}
-              />
+              <BinderToolbar onAction={toolbarAction} onSettings={() => setPanelOpen(true)} onCustomize={() => setToolbarOpen(true)} />
             }
             searchSlot={<SearchBox binder={activeBinder} schedule={schedule} onPick={openSearchHit} />}
             syncSlot={
@@ -919,7 +1011,13 @@ export default function App() {
         startKey={unitPlanner?.startKey ?? null}
       />
 
-      <EventsList open={eventsOpen} onClose={() => setEventsOpen(false)} binder={activeBinder} schedule={schedule} />
+      <EventsList
+        open={eventsOpen}
+        onClose={() => setEventsOpen(false)}
+        binder={activeBinder}
+        schedule={schedule}
+      />
+      <ToolbarCustomizer open={toolbarOpen} onClose={() => setToolbarOpen(false)} />
       <EventEditor binder={activeBinder} initial={eventEdit} onClose={() => setEventEdit(null)} />
 
       <RemindersDrawer
@@ -1002,6 +1100,8 @@ export default function App() {
         onOpenShelf={() => setShelfOpen(true)}
       />
       <YourDataModal key={tool === 'demo' || tool === 'delete' ? `data-${tool}` : 'data-closed'} action={tool === 'demo' || tool === 'delete' ? tool : null} onClose={() => setTool(null)} sync={fileSync} />
+
+      <PastePrompt />
 
       {confirmClear && (
         <div

@@ -577,3 +577,19 @@ html[data-th-dark="1"] .ph-wh.on { color: #0f172a !important; }
 .ph-card .pt-now-chip, .ph-free .pt-now-chip, .ph-card .pt-next-chip, .ph-free .pt-next-chip { font-size: 10px; top: 6px; right: 6px; }
 .ph-free .pt-now-chip, .ph-free .pt-next-chip { right: 32px; }
 .ph-card .pt-now-digital { font-size: 14px; padding: 0 6px; }
+
+/* Long-press opens the lesson menu (v1.29.0): no text selection or system call-out on the card */
+.ph-card, .ph-free { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* Lesson editor that shows formatting as you type (v1.29.0) */
+.rich-editor { white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; max-height: 38vh; resize: none; -webkit-user-select: text; user-select: text; cursor: text; }
+.rich-editor.ink-pencil { color: #111827; }
+.rich-editor.is-empty::before { content: attr(data-placeholder); color: #94a3b8; pointer-events: none; font-weight: 400; }
+.rich-editor[aria-readonly="true"] { background: #f8fafc; border-color: #cbd5e1; }
+.rich-editor a { color: #1d4ed8; text-decoration: underline; }
+.rich-editor mark, .rich-editor span[style*="background-color"] { border-radius: 2px; }
+html[data-th-dark="1"] .rich-editor { background: color-mix(in srgb, var(--th-paper) 90%, #000000); caret-color: var(--th-ink); }
+html[data-th-dark="1"] .rich-editor.ink-pencil { color: var(--th-ink); }
+html[data-th-dark="1"] .rich-editor span[style*="background-color"] { color: #111827; }
+/* The always-on pin and bin sit beside the words, not on top of them (v1.29.0) */
+.ph-panel .sticky-note, .ph-panel .note-list-item { padding-right: 32px; }
