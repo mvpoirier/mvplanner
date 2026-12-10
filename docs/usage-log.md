@@ -18,3 +18,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-09 | Add privacy mode for projector use (v1.28.0, PR #90) | Opus 5.5 | not shown | not shown in session | not shown |
 | 2026-12-10 | Plan UI polish and copy-paste release (v1.29.0, PR #91) | Fable 5.2 | not shown | not shown in session | not shown |
 | 2026-12-10 | Fix bugs from the 10 Dec review (v1.29.1) | Sonnet 5.5 | medium | not shown in session | not shown |
+| 2026-12-10 | Check and merge review PRs #94–#98 (check-17-22) | Sonnet 5.5 | medium | not shown in session | not shown |
