@@ -71,7 +71,7 @@ export function usePrivacyMode(): boolean {
       if (inside(e, GUARD_EDIT)) block(e);
     };
     const onCtx = (e: MouseEvent) => {
-      if (inside(e, GUARD_EDIT)) block(e);
+      if (inside(e, `${GUARD_EDIT}, .ph-card, .ph-free`)) block(e);
     };
     const onClick = (e: MouseEvent) => {
       if (inside(e, GUARD_TAP)) block(e);

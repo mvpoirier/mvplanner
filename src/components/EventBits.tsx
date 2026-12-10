@@ -162,7 +162,7 @@ export const CellMenu: React.FC<{
   onBreakBell: (date: string, periodId: string, on: boolean) => void;
   /** Open the lesson for typing (the binder's inline editor, or the phone's lesson sheet). */
   onEdit?: (date: string, periodId: string) => void;
-  /** Phone: the lesson sheet already has Bump, units and tasks, so the menu leaves them out. */
+  /** Phone: no keyboard hints, and adding a task stays in the lesson sheet. */
   compact?: boolean;
 }> = ({ menu, binder, week, reminderSkips, onClose, onWriteBreak, onToggleSkip, onMove, onBreakBell, onEdit, compact }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -259,7 +259,7 @@ export const CellMenu: React.FC<{
             🗂 Copy the whole week
           </button>
           <hr />
-          {!compact && canBump && (
+          {canBump && (
             <>
               <button type="button" role="menuitem" aria-expanded={bumpOpen} onClick={() => setBumpOpen((o) => !o)}>
                 ⤵ Bump…{k(bumpOpen ? '▴' : '▾')}
@@ -279,7 +279,7 @@ export const CellMenu: React.FC<{
               )}
             </>
           )}
-          {!compact && course && (
+          {course && (
             <button
               type="button"
               role="menuitem"
@@ -331,7 +331,7 @@ export const CellMenu: React.FC<{
           </button>
         </>
       )}
-      {lesson && hasWords && !compact && (
+      {lesson && hasWords && (
         <button
           type="button"
           role="menuitem"

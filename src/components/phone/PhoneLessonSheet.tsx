@@ -1,7 +1,7 @@
 // Phone view: tapping a lesson slides this editor up from the bottom. The same tools as the
 // binder's lesson editor (style, lists, star, circle, ink, Bump, Unit, Clear) plus that lesson's tasks.
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Check, Redo2, Trash2, Undo2, X } from 'lucide-react';
 import { cellKey, type AcademicYearBinder, type InkTone } from '../../types/planner';
 import { resolveSlot, type ResolvedSchedule } from '../../engine/cycleEngine';
@@ -9,10 +9,10 @@ import { timesFor } from '../../engine/todayAgenda';
 import { phoneDayTitle } from '../../engine/phoneDay';
 import { useClockFormat } from '../../periods/usePeriodLook';
 import { clockText } from '../../periods/format';
-import { continueList, setList, toggleWrap, type WrapStyle } from '../../engine/richText';
 import { addTask, lessonTaskKey, tasksByLesson } from '../../engine/tasks';
 import { usePlannerStore, type SelectedCell } from '../../store/usePlannerStore';
-import { editActiveTextarea } from '../FloatingEditBar';
+import { RichEditor, type RichEditorHandle } from './RichEditor';
+import type { RunStyle } from '../../engine/richRuns';
 import { TaskRow, useTaskActions } from '../TasksPanel';
 import type { BumpScope } from '../../engine/smartBumpEngine';
 import { useModal } from '../../hooks/useModal';
@@ -47,19 +47,13 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
   const { edit, tick } = useTaskActions();
   const [menu, setMenu] = useState<'bump' | 'unit' | 'clear' | null>(null);
   const [newTask, setNewTask] = useState<string | null>(null);
-  const taRef = useRef<HTMLTextAreaElement>(null);
+  const editorRef = useRef<RichEditorHandle>(null);
   const drag = useRef<number | null>(null);
   const sheetRef = useModal<HTMLDivElement>(true, onDone);
 
   const day = schedule.daysByIso[cell.date];
   const pi = binder.periods.findIndex((p) => p.id === cell.periodId);
   const period = binder.periods[pi];
-
-  // Put the caret at the end when the sheet opens (the keyboard comes up on a tap in the box)
-  useEffect(() => {
-    const ta = taRef.current;
-    if (ta) ta.setSelectionRange(ta.value.length, ta.value.length);
-  }, [cell.date, cell.periodId]);
 
   if (!day || !period) return null;
   const slot = resolveSlot(binder, day, period);
@@ -75,8 +69,8 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
   const evs = [...(slot.replacedBy ? [slot.replacedBy] : []), ...slot.events];
 
   const save = (text: string) => updateCellPlan(cell.date, cell.periodId, { text });
-  const wrap = (style: WrapStyle) => editActiveTextarea((v, s, e) => toggleWrap(v, s, e, style), save);
-  const list = (kind: 'bullet' | 'number') => editActiveTextarea((v, s, e) => setList(v, s, e, kind), save);
+  const wrap = (style: RunStyle) => editorRef.current?.toggle(style);
+  const list = (kind: 'bullet' | 'number') => editorRef.current?.list(kind);
   const bump = (scope: BumpScope) => {
     if (!slot.courseId) return;
     bumpCourseForward(slot.courseId, cell.date, cell.periodId, scope);
@@ -154,25 +148,16 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
           </div>
         )}
 
-        <textarea
-          ref={taRef}
-          className={`inline-cell-editor ph-sheet-text ${inkClass}`}
+        {/* Shows bold, italic, strike and highlight as you type; saves the usual markup */}
+        <RichEditor
+          key={key}
+          ref={editorRef}
+          className={`ph-sheet-text ${inkClass}`}
           value={plan?.text ?? ''}
           readOnly={readOnly}
           placeholder={readOnly ? '' : period.kind === 'divider' ? 'Quick note, e.g. Meet Sam re: coursework' : 'Lesson note…'}
-          onChange={(e) => save(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              const ta = e.currentTarget;
-              if (ta.selectionStart !== ta.selectionEnd) return;
-              const res = continueList(ta.value, ta.selectionStart);
-              if (res) {
-                e.preventDefault();
-                editActiveTextarea(() => res, save);
-              }
-            }
-          }}
-          rows={4}
+          label="Lesson note"
+          onChange={save}
         />
 
         {!readOnly && (

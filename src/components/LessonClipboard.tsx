@@ -61,7 +61,9 @@ function ctxFor(date?: string): Ctx | null {
   return { binder, week, day: date ? week.days.find((d) => d.iso === date) ?? null : null };
 }
 
-const toast = (msg: string) => usePlannerStore.getState().showToast(msg);
+const toast = (msg: string) => usePlannerStore.getState().showToast(touch() ? msg.replace(/Right-click/g, 'Hold') : msg);
+/** A phone or tablet: there is no right-click, you hold a lesson instead. */
+const touch = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 function remember(clip: LessonClip | null, emptyMsg: string, doneMsg: (c: LessonClip) => string): void {
@@ -76,7 +78,7 @@ function remember(clip: LessonClip | null, emptyMsg: string, doneMsg: (c: Lesson
 export function copyCell(date: string, periodId: string): void {
   const c = ctxFor(date);
   if (!c?.day) return;
-  remember(copyLesson(c.binder, c.week, c.day, periodId), 'Nothing to copy: this lesson is empty.', () => `Lesson copied. Right-click another lesson and choose Paste, or press ${modKey()}V.`);
+  remember(copyLesson(c.binder, c.week, c.day, periodId), 'Nothing to copy: this lesson is empty.', () => (touch() ? 'Lesson copied. Hold another lesson and choose Paste.' : `Lesson copied. Right-click another lesson and choose Paste, or press ${modKey()}V.`));
 }
 
 export function copyDayOf(date: string): void {
@@ -111,7 +113,7 @@ export function pasteAt(date: string, periodId: string, outside?: string): void 
     text && text !== plain.trim()
       ? { kind: 'lesson', label: 'the clipboard', items: [{ text, ink: 'pencil', courseId: null, periodId, dayIndex: 0 }] }
       : own;
-  if (!clip) return toast(`Nothing to paste yet. Right-click a lesson and choose Copy, or press ${modKey()}C.`);
+  if (!clip) return toast(touch() ? 'Nothing to paste yet. Hold a lesson and choose Copy.' : `Nothing to paste yet. Right-click a lesson and choose Copy, or press ${modKey()}C.`);
   const plan = planPaste(c.binder, clip, c.week, c.day, periodId);
   if (!plan.writes.length) {
     return toast(
