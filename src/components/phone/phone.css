@@ -591,3 +591,5 @@ html[data-th-dark="1"] .ph-wh.on { color: #0f172a !important; }
 html[data-th-dark="1"] .rich-editor { background: color-mix(in srgb, var(--th-paper) 90%, #000000); caret-color: var(--th-ink); }
 html[data-th-dark="1"] .rich-editor.ink-pencil { color: var(--th-ink); }
 html[data-th-dark="1"] .rich-editor span[style*="background-color"] { color: #111827; }
+/* The always-on pin and bin sit beside the words, not on top of them (v1.29.0) */
+.ph-panel .sticky-note, .ph-panel .note-list-item { padding-right: 32px; }

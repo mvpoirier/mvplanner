@@ -77,7 +77,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
       const parsed = JSON.parse(text);
       if (isEncryptedEnvelope(parsed)) {
         setPendingEncrypted(parsed);
-        showToast('Encrypted JSON detected — enter passphrase below to restore.');
+        showToast('This backup is locked. Enter its passphrase below to restore it.');
         return;
       }
       const ws = backupToRestore(parsed);
@@ -87,7 +87,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
         showToast('That file is not an MVPlanner backup.');
       }
     } catch {
-      showToast('Failed to read JSON file.');
+      showToast('Could not read that backup file.');
     }
   };
 
@@ -161,7 +161,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                 }}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-700 text-white font-semibold hover:bg-blue-800 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" /> New Year Wizard
+                <Plus className="w-3.5 h-3.5" /> Set up a new year
               </button>
             </div>
 
@@ -331,9 +331,9 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
           <div className="rounded-lg border border-slate-200 p-3.5 space-y-2">
             <div className="flex items-center justify-between">
               <div>
-                <div className="font-bold text-slate-800">Restore from JSON Backup</div>
+                <div className="font-bold text-slate-800">Restore from a full backup</div>
                 <div className="text-[11px] text-slate-500">
-                  Opens MVPlanner .json backups, with or without a passphrase
+                  Opens a Full backup file (.json) saved from Print / Export, locked or not
                 </div>
               </div>
               <input
@@ -352,7 +352,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                 onClick={() => fileRef.current?.click()}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 font-semibold cursor-pointer"
               >
-                <Upload className="w-3.5 h-3.5" /> Choose JSON…
+                <Upload className="w-3.5 h-3.5" /> Choose file…
               </button>
             </div>
 

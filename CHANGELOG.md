@@ -10,6 +10,23 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.29.0] — 2026-12-10
+### Added
+- **Right-click a lesson for a full menu** (hold a lesson on a phone): Edit, Copy, Paste, Copy the whole day, Copy the whole week, Bump, Plan a unit, Add a task due this lesson, Add event, No reminder and Clear.
+- **Copy and paste lessons.** Copy one lesson, a whole day or a whole week and paste it somewhere else, from the menu or with ⌘C / Ctrl+C and ⌘V / Ctrl+V on the selected lesson. A day or week pastes class by class, in order. Pasting onto a lesson that already has words asks **Add below**, **Replace** or **Cancel**; empty lessons paste straight away, and Undo puts everything back.
+- **Drag a lesson** onto another lesson of the same class to move it, or to swap the two. Tasks tied to a lesson move with it.
+- **The phone's lesson editor shows formatting as you type:** bold looks bold and highlight looks yellow, with no asterisks or equals signs. What is saved is unchanged, so the binder, print and sync work as before.
+### Changed
+- **Events and Reminders share one toolbar button and one window** with two tabs. The E and R keys still open their own tab.
+- **Every window and the ⚙ Settings menu follow your theme**, on light and dark themes alike (no more white windows on Midnight or Chalkboard).
+- **Plain names:** "Set up a new year" (was the setup wizard), "Print / Export" (was Export & Print Studio), "Full backup" (was Full Workspace JSON Archive), and plainer names and descriptions for each Print / Export format.
+- The Class View toolbar icon is now a graduation cap, so it no longer looks like a to-do list.
+- Setting up a new year: the NIST preset is still first but no longer marked "Recommended".
+### Fixed
+- **Privacy mode now hides the Tasks tab** on the website and Mac app. Before, tasks stayed readable while plans were hidden.
+- Phone: the pin and bin buttons no longer sit on top of a note's words, and the demo note no longer says "Hover".
+- README: the current version line was out of date.
+
 ## [1.28.0] — 2026-12-09
 ### Added
 - **Privacy mode** for the projector: press **H** or the new 👁 eye button (first in the toolbar, top bar on a phone) to blur your lesson plans, unit tags, tasks, notes, break notes and events. Class names, colours, times and duty bars stay, and printing is not affected. A small "Private · plans hidden" pill shows while it's on; press H, the eye or **Show** to bring plans back.

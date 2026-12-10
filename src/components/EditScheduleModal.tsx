@@ -254,7 +254,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                 {tabBtn('year', 'Year & cycle')}
                 <span
                   className="px-3 py-2 text-[13px] font-semibold text-slate-500 flex items-center gap-1.5 cursor-not-allowed"
-                  title="Bell times are set in the setup wizard and can't change during the year"
+                  title="Period times are set when you set up the year and can't change during the year"
                 >
                   <Lock className="w-3 h-3" /> Bell times (locked)
                 </span>

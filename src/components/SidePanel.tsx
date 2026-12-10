@@ -572,7 +572,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-blue-700" />
-              New year setup wizard
+              Set up a new year
             </button>
 
             <button
@@ -640,7 +640,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-700 text-white hover:bg-blue-800 font-semibold cursor-pointer shadow-xs"
             >
               <Download className="w-3.5 h-3.5" />
-              Export / duplex print studio
+              Print / Export
             </button>
           </MenuSection>
 

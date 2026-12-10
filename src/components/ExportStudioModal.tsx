@@ -128,7 +128,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
         showToast('The print dialog could not open. Click the window and try again.');
         return;
       }
-      const pages = `${selectedWeeks * 2} ${paperSize} pages for ${format === 'blank-pdf' ? 'blank' : 'filled'} duplex printing`;
+      const pages = `${selectedWeeks * 2} ${paperSize} pages for ${format === 'blank-pdf' ? 'blank' : 'filled'} two-sided printing`;
       showToast(
         outcome === 'browser'
           ? `Opened in your browser to print: ${pages} (saved in Downloads).`
@@ -184,7 +184,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
       showToast(
         jsonPass.trim()
           ? 'Downloaded the workspace backup, locked with your passphrase.'
-          : 'Downloaded full workspace JSON archive.',
+          : 'Full backup downloaded.',
       );
       return;
     }
@@ -233,13 +233,13 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
   const FORMATS: { id: ExportFormat; title: string; desc: string }[] = [
     {
       id: 'binder-pdf',
-      title: `Binder Duplex PDF / Print (${paperSize})`,
-      desc: 'Mon–Wed verso + Thu–Fri+NOTES recto with mirrored 18mm 2-ring punch margins',
+      title: `Binder pages, filled in (${paperSize})`,
+      desc: 'Two-sided pages for your binder: Mon–Wed on the left, Thu–Fri and Notes on the right, with room for the hole punch',
     },
     {
       id: 'blank-pdf',
-      title: 'Blank Printable Binder Sheets',
-      desc: 'Exact course colors, dates, A–J days, duties & AM/ECA — empty cells for pen/pencil',
+      title: 'Binder pages, blank',
+      desc: 'Your classes, colours, dates, cycle days and duties, with empty boxes to write in by hand',
     },
     {
       id: 'id-card',
@@ -248,23 +248,23 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
     },
     {
       id: 'pacing',
-      title: 'Single-Course Pacing Sheet',
-      desc: 'Chronological A1..H18 log for a single course in Print/PDF, Markdown, or CSV',
+      title: 'One class, lesson by lesson',
+      desc: 'Every lesson of one class in date order, to print or save as PDF, Markdown or CSV',
     },
     {
       id: 'json',
-      title: 'Full Workspace JSON Archive',
-      desc: 'Lossless backup of all binders, notes & markers (optionally locked with a passphrase)',
+      title: 'Full backup',
+      desc: 'Everything in one file: all your timetables, notes and tasks. You can lock it with a passphrase',
     },
     {
       id: 'xlsx',
-      title: 'Excel (.xlsx) / CSV Workbook',
-      desc: 'Exports matching Grid + FINAL (with notes) spreadsheet structure',
+      title: 'Excel or CSV spreadsheet',
+      desc: 'A Grid sheet of your timetable and a FINAL sheet of every lesson with its notes',
     },
     {
       id: 'ics-archive',
-      title: 'Calendar (.ics) & Offline HTML / Markdown',
-      desc: 'Apple/Google Calendar feed or forever-readable standalone archive',
+      title: 'Calendar file or a copy to keep',
+      desc: 'A calendar file (.ics) for Apple or Google Calendar, or a web page or Markdown file that opens without MVPlanner',
     },
   ];
 
@@ -274,10 +274,10 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
           <div>
             <h2 className="text-sm font-bold text-slate-900">
-              Export &amp; Print Studio — {binder.title}
+              Print / Export · {binder.title}
             </h2>
             <p className="text-xs text-slate-500">
-              Export any custom week range for duplex binder printing or digital archiving
+              Pick the weeks, then print them or save them as a file
             </p>
           </div>
           <button
@@ -421,7 +421,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
                 type="password"
                 value={jsonPass}
                 onChange={(e) => setJsonPass(e.target.value)}
-                placeholder="Leave blank for plain JSON…"
+                placeholder="Leave blank for no lock…"
                 className="flex-1 min-w-[200px] rounded border border-slate-300 bg-white px-2.5 py-1"
               />
             </div>
@@ -493,7 +493,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
                 <>
                   <div className="font-bold text-slate-900">
                     {selectedWeeks} week{selectedWeeks === 1 ? '' : 's'} selected → {selectedWeeks * 2}{' '}
-                    {paperSize} pages ({selectedWeeks} duplex spreads)
+                    {paperSize} pages ({selectedWeeks} two-sided sheets)
                   </div>
                   <div className="text-slate-500">
                     Aligned row-for-row across left &amp; right pages with mirrored 18mm punch gutters.

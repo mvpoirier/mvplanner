@@ -291,15 +291,15 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
 
   return (
     <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 md:p-5">
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="New year setup wizard" className="w-full max-w-4xl rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Set up a new year" className="w-full max-w-4xl rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
           <div>
             <h2 className="text-sm font-bold text-slate-900">
-              Bespoke Academic Year Setup Wizard
+              Set up a new year
             </h2>
             <p className="text-xs text-slate-500">
-              Configure your school cycle, bell rows, courses, and August–June holidays
+              Your cycle, period times, classes and holidays, in five steps
             </p>
           </div>
           <button
@@ -359,9 +359,6 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="font-bold text-sm text-slate-900">NIST School Setup</div>
-                    <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
-                      Recommended
-                    </span>
                   </div>
                   <p className="text-slate-600">
                     Pre-loaded with NIST&apos;s 10-day <strong>A–J</strong> rotating cycle, bell times (
