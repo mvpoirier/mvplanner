@@ -15,6 +15,7 @@ import {
   MAX_DICE,
   numbersLeft,
   PICK_COUNTS,
+  RANGE_LIMIT,
   randInt,
   rangeBounds,
   rangeKey,
@@ -355,8 +356,17 @@ const RangeMode: React.FC<{
     writeJson(DRAWN_KEY, d);
   };
   const left = bounds ? numbersLeft(bounds, numbers, s.rangeRemove) : 0;
-  const lo = Math.min(s.rangeFrom, s.rangeTo);
-  const hi = Math.max(s.rangeFrom, s.rangeTo);
+  const clampLimit = (n: number) => Math.min(RANGE_LIMIT, Math.max(-RANGE_LIMIT, n));
+  const lo = clampLimit(Math.min(s.rangeFrom, s.rangeTo));
+  const hi = clampLimit(Math.max(s.rangeFrom, s.rangeTo));
+  const tooWide = Math.abs(s.rangeFrom) > RANGE_LIMIT || Math.abs(s.rangeTo) > RANGE_LIMIT;
+  // Keep and Remove use the draw differently, so switching starts a fresh one.
+  const setRemove = (remove: boolean) => {
+    if (remove === s.rangeRemove) return;
+    setLatest([]);
+    save([]);
+    onSettings({ rangeRemove: remove });
+  };
 
   const pick = useCallback(() => {
     if (busy || !bounds || left === 0) return;
@@ -434,12 +444,15 @@ const RangeMode: React.FC<{
               </button>
             )}
           </div>
+          {tooWide && (
+            <p className="text-[12px] text-amber-700">The largest range is {(-RANGE_LIMIT).toLocaleString()} to {RANGE_LIMIT.toLocaleString()}, so bigger numbers are cut to that.</p>
+          )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <div className={segWrap} role="radiogroup" aria-label="After a pick">
-              <button type="button" role="radio" aria-checked={!s.rangeRemove} disabled={busy} onClick={() => onSettings({ rangeRemove: false })} className={seg(!s.rangeRemove)} title="A number can come up again">
+              <button type="button" role="radio" aria-checked={!s.rangeRemove} disabled={busy} onClick={() => setRemove(false)} className={seg(!s.rangeRemove)} title="A number can come up again">
                 Keep numbers
               </button>
-              <button type="button" role="radio" aria-checked={s.rangeRemove} disabled={busy} onClick={() => onSettings({ rangeRemove: true })} className={seg(s.rangeRemove)} title="No repeats until you press Reset">
+              <button type="button" role="radio" aria-checked={s.rangeRemove} disabled={busy} onClick={() => setRemove(true)} className={seg(s.rangeRemove)} title="No repeats until you press Reset">
                 Remove numbers
               </button>
             </div>

@@ -87,6 +87,20 @@ describe('Copy, paste and move lessons', () => {
     expect(Object.keys(out.cellPlans).length).toBe(Object.keys(b.cellPlans).length + plan.writes.length);
   });
 
+  it('keeps a lesson in the same position of its class when an earlier lesson is empty', () => {
+    const { b, week, next, lessonsOf } = setup();
+    const keys = lessonsOf(b, week, 'PHY10');
+    expect(keys.length).toBeGreaterThan(2);
+    const plans = { ...b.cellPlans };
+    delete plans[keys[0]];
+    plans[keys[1]] = { text: 'SECOND', ink: 'default' } as never;
+    const bb = { ...b, cellPlans: plans };
+    const clip = copyWeek(bb, week)!;
+    const plan = planPaste(bb, clip, next, null, null);
+    // lands on the second PHY10 lesson of next week, not the first
+    expect(plan.writes.find((w) => w.text === 'SECOND')?.key).toBe(lessonsOf(bb, next, 'PHY10')[1]);
+  });
+
   it('pastes a day onto a day, skipping lessons whose class does not meet then', () => {
     const { b, week, next } = setup();
     const mon = week.days[0];

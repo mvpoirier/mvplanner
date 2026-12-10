@@ -10,6 +10,14 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.29.1] — 2026-12-10
+### Fixed
+- **Pasting a day or a week** now keeps each lesson in the same position among its class's lessons, even when an earlier lesson of that class is empty (before, the later lessons moved up).
+- **The Now marker on Thursday and Friday:** the right-hand page now shows the "NOW · minutes left" chip in the lesson, so the default look marks the lesson happening now on every day.
+- **Narrow windows (about 820 to 1100 px wide):** the search box no longer sits under the toolbar icons (below 900 px it shrinks to a magnifier that opens as you click it), and the slim period column keeps enough width for break names, break times and the last time.
+- **Events at a set time that replace a lesson:** the reminder now comes at the event's own time instead of at the start of the lesson.
+- **Random range:** numbers beyond ±1,000,000 now show a note, and the labels show the limits actually used. Switching between Keep numbers and Remove numbers starts a fresh draw, so "picked" and "left" add up.
+
 ## [1.29.0] — 2026-12-10
 ### Added
 - **Right-click a lesson for a full menu** (hold a lesson on a phone): Edit, Copy, Paste, Copy the whole day, Copy the whole week, Bump, Plan a unit, Add a task due this lesson, Add event, No reminder and Clear.

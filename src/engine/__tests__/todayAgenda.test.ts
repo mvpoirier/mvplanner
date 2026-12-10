@@ -54,4 +54,16 @@ describe('Agenda, menu bar and reminders', () => {
     expect(dueReminders([p3], 750, { ...DEFAULT_REMINDER_PREFS, leadMin: 0 }, new Set())).toEqual([p3]);
     expect(reminderText(p3, 740, true)).toBe('In 10 min · P3 9.7 SCI at 12:30 — Lab report');
   });
+
+  it('gives a timed Replace event its reminder at its own time, not at the start of the row', () => {
+    const b = {
+      ...binder,
+      events: [
+        { id: 'r1', title: 'Fire drill', color: '#dc2626', repeat: 'once' as const, start: '2026-11-26', end: '2026-11-26', rows: [], at: '10:40', mode: 'replace' as const, createdAt: '2026-11-01T00:00:00Z' },
+      ],
+    };
+    const items = agendaFor(b, resolveSchedule(b), '2026-11-26').filter((i) => i.title.includes('Fire drill'));
+    expect(items).toHaveLength(1);
+    expect(items[0].start).toBe('10:40');
+  });
 });
