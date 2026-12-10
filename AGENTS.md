@@ -43,6 +43,13 @@ The Claude artifact / Mac app build is `npm run build:app` (output in `dist-app/
 - Review work lives in `docs/review/`: `QUEUE.md`, the builder's `brief-NN-<name>.md`, and reviewers' `report-NN-<name>.md` or `draft-NN-<name>.md`.
 - Ideas live in `docs/ideas/`: one file per idea, with the template and an index of every idea and its status in `docs/ideas/README.md`. Anyone may add one; the builder checks it and Mike decides.
 
+## Saving Tokens
+
+Mike's weekly Claude limit is shared by every repo (Mike, 10 Dec 2026):
+- Routine work (queue checks, small fixes, bank or data updates, docs) runs on Sonnet 5.5 at medium effort; say when a task needed Opus. Design work uses Opus, not Fable, unless Mike asks.
+- Never read a big built or data file whole (over about 20 KB, such as a built page or JSON data): use `grep`, `head` or a line range.
+- Start a fresh thread after two or three releases, or once a thread gets long, with a short hand-off note.
+
 ## Usage Log
 
 When a Claude thread's work in this repo ends (task done, PR merged or thread resolved), add one line to `docs/usage-log.md`: date, thread title, model, effort, cost at API prices and the weekly-limit flag, all read from the session's own details. Commit it with the last change, or on its own; it needs no "go". Workflow HQ rolls these logs up to show cost per repo and suggest savings (Mike, 6 Dec 2026).
