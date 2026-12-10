@@ -550,13 +550,14 @@ body {
 }
 .week-progress > span { display: block; height: 100%; background: #1d3f7a; border-radius: 2px; }
 
-.binder-search { position: relative; }
+.binder-search { position: relative; flex: 0 1 230px; min-width: 0; }
 .binder-search-pill {
   display: flex;
   align-items: center;
   gap: 5px;
   height: 20px;
-  width: 230px;
+  width: 100%;
+  min-width: 0;
   padding: 0 6px 0 8px;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
@@ -579,6 +580,14 @@ body {
   border: 1px solid #e2e8f0;
   border-radius: 3px;
   padding: 0 3px;
+}
+@media (max-width: 1100px) { .binder-search-kbd { display: none; } }
+/* Narrow binder: search shrinks to its magnifier and opens over the toolbar while you type */
+@media (max-width: 900px) {
+  .paper-right .binder-search { flex: 0 0 24px; margin: 0 auto 0 4px; }
+  .paper-right .binder-search-pill:not(:focus-within) { width: 24px; padding: 0 0 0 6px; }
+  .paper-right .binder-search-pill:not(:focus-within) .binder-search-input { width: 0; flex: 0 0 0; }
+  .paper-right .binder-search-pill:focus-within { position: absolute; left: 0; top: 0; width: 230px; z-index: 30; }
 }
 .binder-search-results {
   position: absolute;

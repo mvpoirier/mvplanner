@@ -53,7 +53,10 @@ export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule
     const plan = binder.cellPlans[cellKey];
     const noteLine = plainText(plan?.text ?? '').trim().split('\n')[0] || null;
     // Events at a clock time get their own reminder at that time.
-    const timed = slot.events.filter((e) => e.at);
+    // A timed Replace event is held in slot.replacedBy, so it counts here too (its reminder is at
+    // its own time, not at the start of the row).
+    const replacedTimed = slot.exceptionKind === 'blocked' && slot.replacedBy?.at ? slot.replacedBy : null;
+    const timed = [...(replacedTimed ? [replacedTimed] : []), ...slot.events.filter((e) => e.at)];
     for (const ev of timed) {
       items.push({
         periodId: period.id,
@@ -70,6 +73,8 @@ export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule
       });
     }
     const rowEvents = slot.events.filter((e) => !e.at);
+    // The row itself is that event, already listed at its own time
+    if (replacedTimed) return;
 
     let kind: ReminderKind;
     let title: string;

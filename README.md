@@ -79,7 +79,7 @@ Build it with `npm run build:app` (relative asset paths, output in `dist-app/`).
 
 ### Versions and roadmap
 
-Current version: **1.29.0** (shown at the bottom of the ⚙ Settings menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current version: **1.29.1** (shown at the bottom of the ⚙ Settings menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 **Next milestone, v2.0:** native, unsigned **macOS (.dmg)** and **Android (.apk)** apps from this codebase, downloadable from GitHub Releases (no app stores), plus optional **Google Drive sync** that only reaches MVPlanner's own file, never the rest of your Drive.
 

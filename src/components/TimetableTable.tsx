@@ -100,6 +100,15 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   const updateCellPlan = usePlannerStore((s) => s.updateCellPlan);
   const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
   const inlineRef = useRef<HTMLTextAreaElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const [tableW, setTableW] = useState(0);
+  useEffect(() => {
+    const el = tableRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setTableW(Math.round(el.getBoundingClientRect().width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [labels]);
   // Themes: plain Default keeps the original inline colours exactly. Any other theme draws class
   // colours through CSS variables (the class colour itself stays the user's own).
   const theme = useActiveTheme(week.mondayIso);
@@ -163,7 +172,8 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   // Period column: slim (one narrow column, times in the corners) or wide (name | times)
   const slim = look.column === 'slim';
   const labelSpan = slim ? 1 : 2;
-  const labelPct = labels ? labelColPct(look) : 0;
+  // The slim period column keeps at least 66 px so break names and times aren't cut when the page is narrow
+  const labelPct = labels ? Math.min(30, Math.max(labelColPct(look), slim && tableW > 0 ? (66 / tableW) * 100 : 0)) : 0;
   const dayPct = (100 - labelPct) / Math.max(1, dayIndices.length);
   const colWidths = [
     ...(labels ? (slim ? [labelPct] : [labelPct * (8 / 19), labelPct * (11 / 19)]) : []),
@@ -195,7 +205,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
         }}
       />
     )}
-    <table className="tt-table" {...tableAttrs(look)}>
+    <table ref={tableRef} className="tt-table" {...tableAttrs(look)}>
       <colgroup>
         {colWidths.map((w, i) => (
           <col key={i} style={{ width: `${w.toFixed(3)}%` }} />
@@ -684,7 +694,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                         clock={clock}
                         nowMin={nowMin}
                         colour={nowColour(look, nowHere, slot.course && themed ? undefined : slot.course?.color)}
-                        withLabel={look.now.labelPlace === 'lesson'}
+                        withLabel={look.now.labelPlace === 'lesson' || !labels}
                       />
                     )}
                     {nextUp && nextUp.periodId === period.id && day.iso === today && (

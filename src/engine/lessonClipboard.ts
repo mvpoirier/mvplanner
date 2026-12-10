@@ -20,6 +20,11 @@ export interface ClipItem {
   periodId: string;
   /** 0 = Monday … 4 = Friday. */
   dayIndex: number;
+  /**
+   * Position among that class's lessons in the copied day or week (empty lessons count too), so a
+   * paste puts it in the same position even when an earlier lesson of the class has no words.
+   */
+  nth?: number;
 }
 
 export interface LessonClip {
@@ -74,16 +79,35 @@ export function copyLesson(binder: AcademicYearBinder, week: ResolvedWeek, day: 
   return { kind: 'lesson', items: [item], label: `${day.dow} ${day.shortDate} · ${label}` };
 }
 
+/** Written lessons of the given days, each tagged with its position among its class's lessons. */
+function itemsFor(binder: AcademicYearBinder, week: ResolvedWeek, days: ResolvedDay[]): ClipItem[] {
+  const count = new Map<string, number>();
+  const items: ClipItem[] = [];
+  for (const d of days) {
+    const di = dayIndexIn(week, d.iso);
+    for (const p of binder.periods) {
+      const slot = writableSlot(binder, d, p.id);
+      let nth: number | undefined;
+      if (slot?.courseId) {
+        nth = count.get(slot.courseId) ?? 0;
+        count.set(slot.courseId, nth + 1);
+      }
+      const item = itemAt(binder, d, di, p.id);
+      if (item) items.push({ ...item, nth });
+    }
+  }
+  return items;
+}
+
 /** Every written lesson of one day. Null when the day is empty. */
 export function copyDay(binder: AcademicYearBinder, week: ResolvedWeek, day: ResolvedDay): LessonClip | null {
-  const di = dayIndexIn(week, day.iso);
-  const items = binder.periods.map((p) => itemAt(binder, day, di, p.id)).filter((x): x is ClipItem => !!x);
+  const items = itemsFor(binder, week, [day]);
   return items.length ? { kind: 'day', items, label: `${day.dow} ${day.shortDate}` } : null;
 }
 
 /** Every written lesson of one week. Null when the week is empty. */
 export function copyWeek(binder: AcademicYearBinder, week: ResolvedWeek): LessonClip | null {
-  const items = week.days.flatMap((d, di) => binder.periods.map((p) => itemAt(binder, d, di, p.id)).filter((x): x is ClipItem => !!x));
+  const items = itemsFor(binder, week, week.days);
   return items.length ? { kind: 'week', items, label: `the week of ${week.dateRange}` } : null;
 }
 
@@ -110,7 +134,9 @@ function planOnto(binder: AcademicYearBinder, items: ClipItem[], days: Array<{ d
   }
   for (const item of items) {
     if (item.courseId) {
-      const key = free.get(item.courseId)?.shift();
+      const slots = free.get(item.courseId);
+      // Same position as when copied (empty lessons counted); older clips fall back to in order
+      const key = item.nth !== undefined ? slots?.[item.nth] : slots?.shift();
       if (key) writes.push(write(binder, key, item));
       else skipped++;
       continue;
