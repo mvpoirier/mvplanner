@@ -16,8 +16,9 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 - **Copy and paste lessons.** Copy one lesson, a whole day or a whole week and paste it somewhere else, from the menu or with ⌘C / Ctrl+C and ⌘V / Ctrl+V on the selected lesson. A day or week pastes class by class, in order. Pasting onto a lesson that already has words asks **Add below**, **Replace** or **Cancel**; empty lessons paste straight away, and Undo puts everything back.
 - **Drag a lesson** onto another lesson of the same class to move it, or to swap the two. Tasks tied to a lesson move with it.
 - **The phone's lesson editor shows formatting as you type:** bold looks bold and highlight looks yellow, with no asterisks or equals signs. What is saved is unchanged, so the binder, print and sync work as before.
+- **Customise toolbar** (computer only): right-click the toolbar, or ⚙ Settings → Look → Customise toolbar…, to tick buttons on or off and drag them into order (arrows work too). Up to eight fit the row; Settings always stays, last. New buttons to choose from: Themes, Timer, Random pick, Tasks board, Sync file, Holidays & overrides, Saved versions, Copy this week, Full backup and Set up a new year. Your layout is saved on each computer, **Reset** puts the starting set back, and keyboard shortcuts keep working for buttons you take off.
 ### Changed
-- **Events and Reminders share one toolbar button and one window** with two tabs. The E and R keys still open their own tab.
+- The toolbar now starts with eight buttons: Privacy, Tools, Class View, Events, Reminders, Print / Export, **Edit schedule** and Settings.
 - **Every window and the ⚙ Settings menu follow your theme**, on light and dark themes alike (no more white windows on Midnight or Chalkboard).
 - **Plain names:** "Set up a new year" (was the setup wizard), "Print / Export" (was Export & Print Studio), "Full backup" (was Full Workspace JSON Archive), and plainer names and descriptions for each Print / Export format.
 - The Class View toolbar icon is now a graduation cap, so it no longer looks like a to-do list.

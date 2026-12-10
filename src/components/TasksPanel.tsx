@@ -640,6 +640,12 @@ export const TasksPanel: React.FC<{ binder: AcademicYearBinder }> = ({ binder })
     window.addEventListener('mvp-task-add', take);
     return () => window.removeEventListener('mvp-task-add', take);
   }, [binder.archived]);
+  // The toolbar's Tasks board button
+  useEffect(() => {
+    const openBoard = () => setBoardOpen(true);
+    window.addEventListener('mvp-board-open', openBoard);
+    return () => window.removeEventListener('mvp-board-open', openBoard);
+  }, []);
 
   const dropOnGroup = (groupId: string, beforeId?: string) => {
     const id = dragId.current;

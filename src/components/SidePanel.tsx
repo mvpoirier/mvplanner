@@ -148,6 +148,8 @@ interface SidePanelProps {
   onOpenExport: () => void;
   /** ☰ → Look → Themes… */
   onOpenThemes: () => void;
+  /** Customise toolbar (computer only). */
+  onOpenToolbar: () => void;
   /** The name of the theme in use. */
   themeName: string;
   fileSyncStatus: FileSyncStatus;
@@ -190,6 +192,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   onOpenCalendarImport,
   onOpenExport,
   onOpenThemes,
+  onOpenToolbar,
   themeName,
   fileSyncStatus,
   fileSyncName,
@@ -415,6 +418,19 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               </span>
               <span aria-hidden className="text-[15px]">🎨</span>
             </button>
+            {!isPhone && (
+              <button
+                type="button"
+                onClick={onOpenToolbar}
+                className="w-full flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left hover:bg-slate-50 cursor-pointer"
+              >
+                <span>
+                  <span className="block text-[11.5px] font-bold text-slate-800">Customise toolbar…</span>
+                  <span className="block text-[10.5px] text-slate-500">Choose and reorder the buttons above Notes</span>
+                </span>
+                <span aria-hidden className="text-[15px]">🧰</span>
+              </button>
+            )}
             {/* View Mode */}
             <div>
               <div className="text-[10.5px] font-semibold text-slate-500 mb-1">View mode</div>
@@ -596,7 +612,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
             >
               <CalendarDays className="w-3.5 h-3.5 text-slate-600" />
-              Events &amp; reminders…
+              Events…
             </button>
 
             <button
