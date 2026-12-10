@@ -27,7 +27,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 19 | [brief-19-v1230-events-playtest.md](brief-19-v1230-events-playtest.md) | Open | needs a browser (and a phone or phone emulation) | High | Neon High · Opus 5.5 High | Break notes, Events (repeats, keep/replace, move plan), old banners and weekday rules as Events, reminders, phone and print; start only when ☰ shows v1.23.0 |
 | 20 | [brief-20-v1240-binder-layout-playtest.md](brief-20-v1240-binder-layout-playtest.md) | Open | needs a browser with print preview | High | Neon High · Opus 5.5 High | New binder layout (slim period column, Day pills, ⚙ Settings) on screen and in print |
 | 21 | [brief-21-tasks-events-data-audit.md](brief-21-tasks-events-data-audit.md) | Open | Non-Claude preferred | High | Neon High | Tasks, pins, break notes and events through sync, backups, restore, clone, undo and schedule changes |
-| 22 | [brief-22-v1290-menu-copy-toolbar-playtest.md](brief-22-v1290-menu-copy-toolbar-playtest.md) | Open | needs a browser (desktop and phone) | High | Neon High · Opus 5.5 High | v1.29.0: lesson menu, copy and paste, drag, customisable toolbar, themed windows and the phone lesson editor |
+| 22 | [brief-22-v1290-menu-copy-toolbar-playtest.md](brief-22-v1290-menu-copy-toolbar-playtest.md) | Done (PR #TBD) | needs a browser (desktop and phone) | High | Neon High · Opus 5.5 High | v1.29.0: lesson menu, copy and paste, drag, customisable toolbar, themed windows and the phone lesson editor |
 
 Briefs 04 to 07 were written for v1.11.0 and reviewed at v1.16.0. All of 04–10 were code reads (the reviewer had no browser), so a hands-on playtest is still to do.
 
