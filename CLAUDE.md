@@ -2,6 +2,13 @@
 
 If your prompt says you are the reviewer, follow REVIEWER.md instead and ignore the builder rules below.
 
+## Check Reviews From Workflow HQ (10 Dec 2026)
+
+Mike asked, from Workflow HQ, for the finished reviewer work in this repo to be checked. **Builder only** (reviewers skip this section). On resume, before other work:
+
+1. Check each finished review waiting in `docs/review/QUEUE.md` and any open reviewer PRs (when asked: briefs 17 (PR #94), 18 (PR #95), 19 (PR #96), 20 (PR #97), 22 (PR #98)): check each finding, merge what's good and plan fixes for what it found. Build after Mike's "go".
+2. **Delete this whole section** in the same commit as the queue update, so the Workflow HQ page stops showing "Review check asked for". If nothing is waiting any more, still delete it.
+
 @AGENTS.md
 
 **Read `AGENTS.md` first** (the project, Mike's hard rules, branches); Claude Code loads it through the line above. This file is for the **builder**: the one session Mike is building with, normally Claude in his claude.ai Project or Claude Code.
