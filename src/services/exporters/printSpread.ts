@@ -30,7 +30,7 @@ import { rowTimes, rowWeights } from '../../periods/format';
 const esc = escHtml;
 
 function getRowHeightMm(kind: string): number {
-  if (kind === 'banner') return 18;
+  if (kind === 'banner') return 26; // AM and ECA strips: roomy, since the rows are stretched to fill the page
   if (kind === 'divider') return 7.5;
   return 38; // P1–P4 generous writing height on A4/Letter portrait
 }
@@ -81,8 +81,8 @@ function renderPrintTable(
   const totalMm = fixedMm.reduce((a, b) => a + b, 0);
   const w = rowWeights(binder.periods, look, (p) => getRowHeightMm(p.kind));
   const wSum = w.reduce((a, b) => a + b, 0) || 1;
-  // One header row (12 mm) instead of three (22.5 mm): the rows share the space it frees
-  const bodyMm = Math.min(totalMm + 10.5, maxBodyMm);
+  // The rows fill the page (A4 or Letter): the table is as tall as the space left under the header
+  const bodyMm = maxBodyMm;
   const rowMm = (look.rowHeights === 'length' ? w.map((x) => (x / wSum) * totalMm) : fixedMm).map((mm) => (mm * bodyMm) / totalMm);
   let labelIndex = -1;
   const slim = look.column === 'slim';
@@ -256,7 +256,10 @@ export function buildPrintSpreadHTML(
   const rightShare = (2 * (100 - labelColPct(pLook))) / 3;
   const clock: ClockFormat = isClockFormat(binder.clockFormat) ? binder.clockFormat : '24';
 
-  const pagesHtml = slice
+  // Double-sided binder printing: sheet 1's front is blank, so its back is the first week's Mon–Wed
+  // (left page) and the next sheet's front is Thu–Fri (right page). Every spread then pairs correctly.
+  const blankFront = '<section class="print-page blank"></section>';
+  const pagesHtml = blankFront + slice
     .map((week) => {
       const heading = formatWeekHeading(week);
       const total = schedule.summary.totalTeachingWeeks;

@@ -9,6 +9,9 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 - **Google Drive sync** (optional) using the narrow `drive.file` / `drive.appdata` scopes, alongside the sync file.
 
 ## [Unreleased]
+### Changed
+- **Binder print for double-sided printing:** the first page printed is now a blank front, so each week's Mon–Wed sits on its back and every spread in the binder pairs Mon–Wed on the left with Thu–Fri and Notes on the right.
+- **Taller rows in print:** the rows now fill the whole A4 or Letter page (before, a strip was left empty at the bottom), with AM and ECA given the biggest share. Screen is unchanged.
 
 ## [1.29.1] — 2026-12-10
 ### Fixed

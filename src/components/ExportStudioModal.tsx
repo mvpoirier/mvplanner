@@ -128,7 +128,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
         showToast('The print dialog could not open. Click the window and try again.');
         return;
       }
-      const pages = `${selectedWeeks * 2} ${paperSize} pages for ${format === 'blank-pdf' ? 'blank' : 'filled'} two-sided printing`;
+      const pages = `${selectedWeeks * 2 + 1} ${paperSize} pages (starting with one blank front) for ${format === 'blank-pdf' ? 'blank' : 'filled'} two-sided printing`;
       showToast(
         outcome === 'browser'
           ? `Opened in your browser to print: ${pages} (saved in Downloads).`
@@ -492,8 +492,8 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
               ) : format === 'binder-pdf' || format === 'blank-pdf' ? (
                 <>
                   <div className="font-bold text-slate-900">
-                    {selectedWeeks} week{selectedWeeks === 1 ? '' : 's'} selected → {selectedWeeks * 2}{' '}
-                    {paperSize} pages ({selectedWeeks} two-sided sheets)
+                    {selectedWeeks} week{selectedWeeks === 1 ? '' : 's'} selected → {selectedWeeks * 2 + 1}{' '}
+                    {paperSize} pages ({selectedWeeks + 1} two-sided sheets, the first front blank)
                   </div>
                   <div className="text-slate-500">
                     Aligned row-for-row across left &amp; right pages with mirrored 18mm punch gutters.
