@@ -40,3 +40,11 @@ describe('Mac app print file name', () => {
     expect(printFileName('<html><body></body></html>')).toBe('MVPlanner Print.html');
   });
 });
+
+describe('double-sided binder print order', () => {
+  it('starts with a blank front, then Mon–Wed, Thu–Fri for each week', () => {
+    const html = buildPrintSpreadHTML(createDemoBinder(), 11, 12, { paperSize: 'A4', noteFont: 'sans', blankMode: false });
+    const pages = [...html.matchAll(/<section class="print-page (blank|verso|recto)"/g)].map((m) => m[1]);
+    expect(pages).toEqual(['blank', 'verso', 'recto', 'verso', 'recto']);
+  });
+});
