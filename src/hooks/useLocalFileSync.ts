@@ -35,6 +35,7 @@ import {
   isPhoneDevice,
   loadMacSeen,
   rememberMacSeen,
+  shortSyncPath,
   type SyncFileCandidate,
   type SyncFileSnapshot,
   type SyncLinkedApps,
@@ -275,7 +276,7 @@ export function useLocalFileSync(): FileSyncControls {
     const handle = handleRef.current;
     if (!handle || !activeRef.current) return;
     const mine = linksRef.current[thisApp(handle)];
-    const stale = !mine || (handle.path ? linksRef.current.mac?.path !== handle.path : false);
+    const stale = !mine || (handle.path ? linksRef.current.mac?.path !== shortSyncPath(handle.path) : false);
     if (!stale) return;
     // Only sign the copy just read: if another device saved meanwhile, the next check picks that up.
     if ((await getSyncFileLastModified(handle)) !== knownModifiedRef.current) return;

@@ -39,7 +39,7 @@ export function localDay(d = new Date()): string {
 
 const isLessonRow = (b: AcademicYearBinder, key: string) => {
   const row = b.periods.find((p) => p.id === parseCellKey(key).periodId);
-  return !row || row.acceptsCourses;
+  return !row || (row.acceptsCourses && row.kind !== 'divider');
 };
 
 /** Counts across every timetable, since restoring a version replaces them all. */
@@ -50,13 +50,15 @@ export function summarise(ws: PlannerWorkspace): VersionSummary {
     notes: binders.reduce(
       (n, b) =>
         n +
+        // Break and lunch notes live with the plans but are notes, not lessons
+        Object.entries(b.cellPlans).filter(([k, p]) => p.text.trim() && !isLessonRow(b, k)).length +
         (b.notesMerged
           ? (b.tasks ?? []).filter((t) => t.note).length
           : Object.values(b.weeklyNotes ?? {}).reduce((m, list) => m + list.length, 0) + (b.pinnedNotes ?? []).length),
       0,
     ),
     units: binders.reduce((n, b) => n + Object.keys(b.units ?? {}).length, 0),
-    tasks: binders.reduce((n, b) => n + (b.tasks ?? []).filter((t) => !t.doneAt).length, 0),
+    tasks: binders.reduce((n, b) => n + (b.tasks ?? []).filter((t) => !t.note && !t.doneAt).length, 0),
     events: binders.reduce((n, b) => n + allEvents(b).length, 0),
     timetables: binders.length,
   };

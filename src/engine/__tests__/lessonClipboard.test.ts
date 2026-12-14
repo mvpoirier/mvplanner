@@ -146,4 +146,18 @@ describe('Copy, paste and move lessons', () => {
     expect(swapped.tasks!.find((t) => t.text === 'Bring kit')!.dueKey).toBe(c);
     expect(swapped.tasks!.find((t) => t.text === 'Mark it')!.dueKey).toBe(a);
   });
+
+  it('a day paste keeps a written lesson when the target day has fewer slots of that class (v1.30.6)', () => {
+    const { b, week, lessonsOf } = setup();
+    // a class with two lessons on one day
+    const day = week.days.find((d) => lessonsOf(b, { ...week, days: [d] }, 'SCI8').length >= 2)!;
+    const [k1, k2] = lessonsOf(b, { ...week, days: [day] }, 'SCI8');
+    const b2: AcademicYearBinder = { ...b, cellPlans: { ...b.cellPlans } };
+    b2.cellPlans[k1] = { text: '', ink: 'pencil', updatedAt: '' };
+    b2.cellPlans[k2] = { text: 'Second lesson only', ink: 'pencil', updatedAt: '' };
+    const clip = copyDay(b2, week, day)!;
+    const target = week.days.find((d) => lessonsOf(b2, { ...week, days: [d] }, 'SCI8').length === 1)!;
+    const plan = planPaste(b2, clip, week, target, null);
+    expect(plan.writes.some((w) => w.text === 'Second lesson only')).toBe(true);
+  });
 });

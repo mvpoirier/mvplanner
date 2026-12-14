@@ -305,7 +305,7 @@ export const CellMenu: React.FC<{
           ✏️ Edit “{eventLabel(ev)}”
         </button>
       ))}
-      {slot.replacedBy && slot.course && !binder.archived && (plan?.text.trim() || plan?.unit) && (
+      {slot.replacedBy && slot.course && !binder.archived && (plan?.text.trim() || plan?.unit || (binder.tasks ?? []).some((t) => !t.doneAt && t.dueKey === key)) && (
         <button type="button" role="menuitem" onClick={act(() => onMove(day.iso, period.id))}>
           ↪ Move plan to next {slot.course.code} lesson
         </button>

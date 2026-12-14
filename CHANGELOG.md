@@ -10,6 +10,16 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.30.6] — 2026-12-14
+### Fixed
+- **Paste day or week** no longer drops a written lesson when the day you paste onto has fewer lessons of that class: the lesson goes into the next free one.
+- **Move plan to next lesson** now also shows for a replaced lesson that has only a to-do (desktop, right-click menu and phone), and moving a to-do alone no longer pushes the next lesson's plan out of place.
+- **Privacy Mode** no longer shows a replaced lesson's event title when you hover over it.
+- **Student names:** opening a fresh demo no longer wipes the names saved for your other timetables, and *Delete all timetables* now forgets every deleted timetable's names. Old absent names are also cleared when the app starts.
+- **Clear lessons** leaves notes typed in Lunch rows alone, like Break notes.
+- **Saved versions** no longer counts notes as to-dos, and counts Break and Lunch notes as notes, not lessons.
+- **Mac sync:** the linked file is no longer re-written every time the app opens.
+
 ## [1.30.5] — 2026-12-14
 ### Changed
 - **Modern notes with a class take that class's colour** from the planner (the whole card, like a to-do). Notes with no class stay yellow, or the note colour you picked.

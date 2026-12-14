@@ -8,6 +8,7 @@
   html.privacy-on .tt-break-note,
   html.privacy-on .tt-break-ev,
   html.privacy-on .ev-chip,
+  html.privacy-on .ev-replaced,
   html.privacy-on .ev-replaced > *,
   html.privacy-on .notes-panel-body,
   /* the Tasks tab sits beside .notes-panel-body, not inside it (v1.29.0 fix) */
