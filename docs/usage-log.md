@@ -24,3 +24,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-14 | Merge Notes and Tasks into Notes (v1.30.0) | Sonnet 5.5 | medium | not shown in session | not shown |
 | 2026-12-14 | Process the reviewer queue (check-21-25, PRs #103 #106 #108 #109) | Sonnet 5.5 | medium | not shown in session | not shown |
 | 2026-12-14 | Modern notes yellow with colour choice (v1.30.1) | Sonnet 5.5 | medium | not shown in session | not shown |
+| 2026-12-14 | Build group K data and privacy fixes (v1.30.2) | Sonnet 5.5 | medium | not shown in session | not shown |

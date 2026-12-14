@@ -4,6 +4,8 @@ import {
   browserName,
   manualSyncPayload,
   describeSaver,
+  shortSyncPath,
+  cloudPlaceName,
   parseSyncFileText,
   savedByThis,
   takeSavedBy,
@@ -22,6 +24,15 @@ import { encryptJSON } from '../../store/cryptoLock';
 import type { PlannerWorkspace } from '../../types/planner';
 
 const at = (iso: string | undefined): PlannerWorkspace => ({ ...createInitialWorkspace(), updatedAt: iso });
+
+describe('sync file path', () => {
+  it('keeps the Mac user name out of the file but the cloud place readable', () => {
+    const p = shortSyncPath('/Users/mike/Library/CloudStorage/GoogleDrive-a@b.com/My Drive/MVPlanner/w.json');
+    expect(p.startsWith('~/Library/CloudStorage/')).toBe(true);
+    expect(p).not.toContain('/Users/');
+    expect(cloudPlaceName(p)).toContain('Google Drive');
+  });
+});
 
 describe('linked sync file', () => {
   it('picks whichever copy was edited most recently', () => {

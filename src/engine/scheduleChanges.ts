@@ -17,6 +17,7 @@ import {
 import { gridFor, resolveSchedule, sortedChanges } from './cycleEngine';
 import { listValidCourseSlots, type CourseSlotRef } from './smartBumpEngine';
 import { remapTaskLessons } from './tasks';
+import { allEvents } from './events';
 
 export interface ScheduleEdit {
   from: string;
@@ -50,6 +51,8 @@ export interface ScheduleChangePlan {
   /** Lessons that go to Not placed (also listed in each course's moves with nowKey null). */
   unplaced: UnplacedLesson[];
   changedSlots: number;
+  /** Titles of events that repeat on cycle days the new cycle no longer has (they would stop happening). */
+  orphanedEvents: string[];
 }
 
 const hasContent = (p: CellPlan | undefined): p is CellPlan => !!p && (p.text.trim() !== '' || !!p.unit);
@@ -185,5 +188,10 @@ export function planScheduleChange(binder: AcademicYearBinder, edit: ScheduleEdi
   }
 
   summaries.sort((a, b) => (next.courses[a.courseId]?.code ?? a.courseId).localeCompare(next.courses[b.courseId]?.code ?? b.courseId));
-  return { next, courses: summaries, unplaced, changedSlots };
+  const orphanedEvents = cycleChanged
+    ? allEvents(binder)
+        .filter((ev) => ev.repeat === 'cycle' && (ev.cycleDays ?? []).some((d) => !edit.cycleLetters.includes(d)))
+        .map((ev) => ev.title)
+    : [];
+  return { next, courses: summaries, unplaced, changedSlots, orphanedEvents };
 }

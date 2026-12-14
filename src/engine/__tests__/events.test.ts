@@ -211,6 +211,41 @@ describe('Replaced lessons, break notes and reminders', () => {
     expect(res.cellPlans[after.key].text).toBe('Write-up');
   });
 
+  const p3course = () => resolveSlot(base, schedule.daysByIso['2026-11-25'], base.periods.find((x) => x.id === 'P3')!).courseId;
+
+  it('Move plan keeps the year\'s last lesson instead of dropping it', () => {
+    const courseId = p3course();
+    const slots = listValidCourseSlots(base, courseId!);
+    const from = slots[slots.length - 2];
+    const last = slots[slots.length - 1];
+    const b: AcademicYearBinder = {
+      ...base,
+      events: [ev({ mode: 'replace' })],
+      cellPlans: {
+        [from.key]: { text: 'A', ink: 'pencil' },
+        [last.key]: { text: 'B', ink: 'pencil' },
+      },
+    };
+    const res = moveReplacedLesson(b, courseId!, from.date, from.periodId)!;
+    expect(res.cellPlans[last.key].text).toBe('A');
+    expect(res.droppedPlan?.text).toBe('B');
+    expect(res.droppedKey).toBe(last.key);
+  });
+
+  it('Move plan works for a lesson that only has an open task', () => {
+    const courseId = p3course();
+    const slots = listValidCourseSlots(base, courseId!);
+    const b: AcademicYearBinder = {
+      ...base,
+      cellPlans: {},
+      tasks: [{ id: 't1', text: 'Mark labs', cat: courseId!, order: 0, createdAt: '2026-11-01T00:00:00Z', dueKey: slots[0].key }],
+    };
+    const res = moveReplacedLesson(b, courseId!, slots[0].date, slots[0].periodId);
+    expect(res?.toKey).toBe(slots[1].key);
+    expect(res?.lessonMoves[0]).toEqual([slots[0].key, slots[1].key]);
+    expect(moveReplacedLesson({ ...b, tasks: [] }, courseId!, slots[0].date, slots[0].periodId)).toBeNull();
+  });
+
   it('a break note becomes a reminder item, forced when 🔔 is on', () => {
     const b: AcademicYearBinder = {
       ...base,

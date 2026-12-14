@@ -23,7 +23,7 @@ Live deployment: **https://mvpoirier.github.io/mvplanner/**
 - **Set up a new year** (five steps): Clone a prior year, start from NIST A–J or blank custom cycle, or import `.xlsx`/`.csv`; interactive bell-row builder, course palette, visual cycle grid painter with load counters, and `.ics`/CSV/paste bulk holiday importer.
 - **Local-first privacy**: saves automatically in your browser, even offline, with an optional **passphrase lock** and plain or locked backups. If saving ever fails, a banner says so and offers a backup download; data the app can't read at start is kept aside, never saved over.
 - **Saved versions** (⚙ Settings): one copy a day for the last 30 days on this device, plus the last 10 copies made before clearing lessons, changing the schedule, deleting or restoring. Restoring a copy replaces all timetables, after saving the current state as a version.
-- **Privacy mode** (v1.28.0): press **H** or the 👁 eye button to blur lesson plans, tasks, notes and events while a tool is on the projector; class names, colours and times stay. Hides by itself after 2 minutes with no use (Off/1/2/5/10 min) and when Tools opens; right-click the eye for settings (kept on this device). Printing is not affected.
+- **Privacy mode** (v1.28.0): press **H** or the 👁 eye button to blur lesson plans, tasks, notes and events while a tool is on the projector; class names, colours and times stay. Hides by itself after 2 minutes with no use (Off/1/2/5/10 min) and when Tools opens; right-click the eye for settings (kept on this device). Printing, exports and Full backup are not affected.
 - **Keyboard**: Tab to any lesson, break or sticky note and press Enter to edit it (Esc puts you back on the lesson); Enter on a task edits it too. Every window takes the cursor when it opens, Esc closes it and Tab stays inside it. Page shortcuts (← → D T C R P S, H for privacy mode, Backspace, ⌘K / Ctrl+K) pause while a window or the menu is open. Everything you can Tab to shows a blue focus ring, and screen readers hear each lesson's day, period, class and plan.
 - **Print / Export (7 formats)**:
   1. Binder pages, filled in: two-sided A4 / US Letter with mirrored `18mm` 2-ring punch margins
@@ -77,7 +77,7 @@ Build it with `npm run build:app` (relative asset paths, output in `dist-app/`).
 
 ### Versions and roadmap
 
-Current version: **1.30.1** (shown at the bottom of the ⚙ Settings menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current version: **1.30.2** (shown at the bottom of the ⚙ Settings menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 **Next milestone, v2.0:** native, unsigned **macOS (.dmg)** and **Android (.apk)** apps from this codebase, downloadable from GitHub Releases (no app stores), plus optional **Google Drive sync** that only reaches MVPlanner's own file, never the rest of your Drive.
 

@@ -5,6 +5,7 @@
 import type {
   AcademicYearBinder,
   CalendarException,
+  CellPlan,
   PeriodRow,
   PlannerEvent,
   RecurringWeekdayRule,
@@ -319,10 +320,19 @@ export function moveReplacedLesson(
   date: string,
   periodId: string,
   schedule?: import('./cycleEngine').ResolvedSchedule,
-): { cellPlans: AcademicYearBinder['cellPlans']; toKey: string; lessonMoves: Array<[string, string | null]> } | null {
+): {
+  cellPlans: AcademicYearBinder['cellPlans'];
+  toKey: string;
+  lessonMoves: Array<[string, string | null]>;
+  droppedPlan?: CellPlan;
+  droppedKey?: string;
+} | null {
   const key = `${date}__${periodId}`;
   const plan = binder.cellPlans[key];
-  if (!plan || (!plan.text.trim() && !plan.unit)) return null;
+  const hasPlan = Boolean(plan && (plan.text.trim() || plan.unit));
+  // A lesson with only a task attached (no plan yet) can still move, so the task follows the class.
+  const hasTask = (binder.tasks ?? []).some((t) => !t.doneAt && t.dueKey === key);
+  if (!hasPlan && !hasTask) return null;
   const order = binder.periods.map((p) => p.id);
   const pi = order.indexOf(periodId);
   const slots = listValidCourseSlots(binder, courseId, schedule);
@@ -330,13 +340,25 @@ export function moveReplacedLesson(
   if (!next) return null;
   let plans = { ...binder.cellPlans };
   let lessonMoves: Array<[string, string | null]> = [];
+  let droppedPlan: CellPlan | undefined;
+  let droppedKey: string | undefined;
   const there = plans[next.key];
   if (there && (there.text.trim() || there.unit)) {
     const bumped = smartBumpForward(binder, courseId, next.date, next.periodId, 'blank', schedule);
     plans = bumped.nextCellPlans;
     lessonMoves = bumped.lessonMoves ?? [];
+    droppedPlan = bumped.droppedPlan ?? undefined;
+    droppedKey = bumped.droppedKey ?? undefined;
+    // The target is the class's very last lesson: nothing can shift, so its plan would be overwritten.
+    if (bumped.movedCount === 0 && !droppedPlan) {
+      droppedPlan = { ...there };
+      droppedKey = next.key;
+      lessonMoves = [[next.key, null]];
+    }
   }
-  plans[next.key] = { ...plan };
-  delete plans[key];
-  return { cellPlans: plans, toKey: next.key, lessonMoves: [[key, next.key], ...lessonMoves] };
+  if (hasPlan && plan) {
+    plans[next.key] = { ...plan };
+    delete plans[key];
+  }
+  return { cellPlans: plans, toKey: next.key, lessonMoves: [[key, next.key], ...lessonMoves], droppedPlan, droppedKey };
 }

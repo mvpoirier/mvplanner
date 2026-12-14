@@ -156,7 +156,7 @@ export const PrivacySettings: React.FC = () => {
           </button>
         </div>
         <p className="privacy-sub">
-          Hides lesson plans, notes, tasks and events on screen. Class names, colours and times stay. Printing is not affected.
+          Hides lesson plans, notes, tasks and events on screen. Class names, colours and times stay. Printing, exports and Full backup are not affected.
         </p>
         <button type="button" className="privacy-main" onClick={() => setPrivate(!prefs.hidden)}>
           {prefs.hidden ? 'Show plans' : 'Hide plans now'} <kbd>H</kbd>
