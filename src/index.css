@@ -1455,32 +1455,9 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 @media (hover: none) { .tt-slot:hover:not(.selected) .cell-trash { opacity: 0; } }
 @media print { .cell-trash { display: none !important; } }
 
-/* ---- Notes | Tasks switch (NotesHeading.tsx) ---- */
+/* ---- Notes heading (NotesHeading.tsx) ---- */
 .notes-switch-row { gap: 4px; height: 28px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
-.notes-switch {
-  flex: 1;
-  display: flex;
-  padding: 2px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--th-text, #334155) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--th-text, #334155) 14%, transparent);
-}
-.notes-switch button {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 2px 0;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  font: 700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
-  color: color-mix(in srgb, var(--th-text, #334155) 60%, transparent);
-  cursor: pointer;
-}
-.notes-switch button.on { background: var(--th-paper, #fff); color: var(--th-text, #0f172a); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.15); }
-.notes-switch-count { font-size: 10px; font-weight: 600; opacity: 0.55; }
+.notes-title { margin: 0; font: 800 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; color: var(--th-text, #1e293b); }
 .notes-look-btn { padding: 2px; }
 
 /* ---- Pinned notes and hover icons ---- */
@@ -1498,6 +1475,8 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 .note-pin { top: 3px; }
 .note-trash { bottom: 3px; }
 .sticky-note:hover .note-pin, .sticky-note:hover .note-trash,
+.note-modern:hover .note-pin, .note-modern:hover .note-trash,
+.note-modern:focus-within .note-pin, .note-modern:focus-within .note-trash,
 .note-list-item:hover .note-pin, .note-list-item:hover .note-trash,
 .sticky-note:focus-within .note-pin, .sticky-note:focus-within .note-trash,
 .note-list-item:focus-within .note-pin, .note-list-item:focus-within .note-trash { opacity: 1; }
@@ -1506,6 +1485,7 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 .note-trash:hover { color: #b91c1c; }
 .note-list-item .note-pin { top: 0; }
 .note-list-item .note-trash { bottom: 0; }
+.note-pinned-since.late { color: #b91c1c; opacity: 1; }
 .note-pinned-since {
   display: block;
   margin-top: 3px;
@@ -1638,6 +1618,41 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 .task-row:hover .task-grip, .task-row:hover .task-trash,
 .task-row:focus-within .task-trash, .task-trash:focus-visible { opacity: 1; }
 .task-trash:hover { color: #b91c1c; }
+.task-archive-btn { right: 17px; }
+.task-archive-btn:hover { color: #1d3f7a; }
+/* Modern look: a note is the same flat card as a to-do */
+.note-modern {
+  position: relative;
+  padding: 6px 34px 6px 8px;
+  min-height: 30px;
+  font-size: 12px;
+  line-height: 1.3;
+  border-left: 4px solid var(--cls, #cbd5e1);
+  border-radius: 4px 7px 7px 4px;
+  background: color-mix(in srgb, var(--cls, #e2e8f0) 32%, var(--th-paper, #fff));
+  color: var(--th-text, #1e293b);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  cursor: default;
+}
+.note-modern:hover { background: color-mix(in srgb, var(--cls, #e2e8f0) 40%, var(--th-paper, #fff)); }
+.note-modern:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.note-modern .note-pinned-since { display: block; opacity: 0.7; font-size: 10px; }
+.note-modern .note-pin { top: 4px; }
+.note-modern .note-trash { bottom: 4px; }
+/* The Notes list has no class headings: a to-do is a card with its class colour down the side */
+.task-row.flat {
+  padding: 5px 34px 5px 6px;
+  border-left: 4px solid var(--cls, #cbd5e1);
+  border-radius: 4px 7px 7px 4px;
+  background: color-mix(in srgb, var(--cls, #e2e8f0) 32%, var(--th-paper, #fff));
+  color: var(--th-text, #1e293b);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+.task-row.flat:hover { background: color-mix(in srgb, var(--cls, #e2e8f0) 40%, var(--th-paper, #fff)); }
+.task-row.flat .task-due { color: color-mix(in srgb, var(--th-text, #1e293b) 65%, transparent); }
+.task-row.flat .task-due.late { color: #dc2626; }
+.task-tick-opt { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 11px; cursor: pointer; }
+.task-tick-opt input { width: 12px; height: 12px; accent-color: #16a34a; }
 .task-add-btn {
   display: flex;
   align-items: center;

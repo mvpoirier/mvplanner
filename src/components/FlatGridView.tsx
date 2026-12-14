@@ -4,7 +4,8 @@ import React from 'react';
 import type { AcademicYearBinder } from '../types/planner';
 import { formatWeekHeading, type ResolvedSchedule, type ResolvedWeek } from '../engine/cycleEngine';
 import type { SelectedCell } from '../store/usePlannerStore';
-import { TimetableTable, WeeklyNotesPanel } from './TimetableTable';
+import { TimetableTable } from './TimetableTable';
+import { NotesPanel } from './NotesPanel';
 
 interface FlatGridViewProps {
   binder: AcademicYearBinder;
@@ -57,7 +58,7 @@ export const FlatGridView: React.FC<FlatGridViewProps> = ({
             onTabEdit={onTabEdit}
           />
         </div>
-        <WeeklyNotesPanel binder={binder} week={week} />
+        <NotesPanel binder={binder} />
       </div>
     </section>
   );

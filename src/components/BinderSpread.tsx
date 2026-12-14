@@ -9,7 +9,8 @@ import { BinderTitle } from './BinderTitle';
 import { PageTurn } from './PageTurn';
 import { useActiveTheme, useChosenCoverHex } from '../themes/useTheme';
 import { isPlainDefault, monthTabColor } from '../themes/engine';
-import { TimetableTable, WeeklyNotesPanel } from './TimetableTable';
+import { TimetableTable } from './TimetableTable';
+import { NotesPanel } from './NotesPanel';
 import { monthLabel } from '../engine/dateUtils';
 import { usePeriodLook } from '../periods/usePeriodLook';
 import { labelColPct } from '../periods/render';
@@ -286,7 +287,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
               onTabEdit={onTabEdit}
               />
             </div>
-            <WeeklyNotesPanel binder={binder} week={week} />
+            <NotesPanel binder={binder} />
           </div>
         </section>
       </div>

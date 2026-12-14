@@ -38,7 +38,14 @@ export function summarise(ws: PlannerWorkspace): VersionSummary {
   const binders = Object.values(ws.binders ?? {});
   return {
     lessons: binders.reduce((n, b) => n + Object.values(b.cellPlans).filter((p) => p.text.trim()).length, 0),
-    notes: binders.reduce((n, b) => n + Object.values(b.weeklyNotes).reduce((m, list) => m + list.length, 0), 0),
+    notes: binders.reduce(
+      (n, b) =>
+        n +
+        (b.notesMerged
+          ? (b.tasks ?? []).filter((t) => t.note).length
+          : Object.values(b.weeklyNotes ?? {}).reduce((m, list) => m + list.length, 0) + (b.pinnedNotes ?? []).length),
+      0,
+    ),
     units: binders.reduce((n, b) => n + Object.keys(b.units ?? {}).length, 0),
     timetables: binders.length,
   };

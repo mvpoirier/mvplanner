@@ -6,6 +6,7 @@ import { encryptJSON } from '../../store/cryptoLock';
 import { richLineHtml } from '../../engine/richText';
 import { escHtml, safeColor } from '../../engine/html';
 import { readableOn } from '../../themes/colour';
+import { notesInWeek } from '../../engine/tasks';
 
 export function triggerFileDownload(content: string, filename: string, mime = 'text/plain;charset=utf-8'): void {
   const blob = new Blob([content], { type: mime });
@@ -63,7 +64,7 @@ export function generateMarkdownArchive(
       }
       lines.push('');
     }
-    const notes = binder.weeklyNotes[week.mondayIso] ?? [];
+    const notes = notesInWeek(binder, week.mondayIso);
     if (notes.length > 0) {
       lines.push('**Weekly NOTES:**');
       for (const n of notes) lines.push(`- ${n.text}`);
@@ -88,7 +89,7 @@ export function generateOfflineHtmlArchive(
 
   const sections = slice
     .map((week) => {
-      const notes = binder.weeklyNotes[week.mondayIso] ?? [];
+      const notes = notesInWeek(binder, week.mondayIso);
       const rows = week.days
         .map((day) => {
           const tag = day.occurrenceTag ?? day.classification.pause?.title ?? '—';

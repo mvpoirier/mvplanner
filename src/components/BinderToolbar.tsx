@@ -49,7 +49,7 @@ export const TOOLBAR_BUTTONS: Record<ToolbarId, ToolbarButtonInfo> = {
   themes: { label: 'Themes', key: '', Icon: Palette, about: 'Change how the timetable looks' },
   timer: { label: 'Timer', key: '', Icon: Timer, about: 'Opens Tools on the Timer' },
   random: { label: 'Random pick', key: '', Icon: Dices, about: 'Opens Tools on Random' },
-  board: { label: 'Tasks board', key: '', Icon: SquareKanban, about: 'All tasks on one full-screen board' },
+  board: { label: 'Board', key: '', Icon: SquareKanban, about: 'All your to-dos on one full-screen board' },
   sync: { label: 'Sync file', key: '', Icon: Link2, about: 'Link or check your sync file' },
   holidays: { label: 'Holidays & overrides', key: '', Icon: CalendarOff, about: 'No-school days and changed days' },
   versions: { label: 'Saved versions', key: '', Icon: History, about: 'Go back to an earlier copy' },

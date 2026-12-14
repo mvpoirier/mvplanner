@@ -85,9 +85,9 @@ describe('undo', () => {
     store().updateCellPlan(D, P, { text: 'Lab day' });
     store().endEditGroup();
     store().pinCellToWeeklyNotes('2026-12-07', D, P, '13 PHY');
-    expect(binder().weeklyNotes['2026-12-07']?.at(-1)?.text).toBe('13 PHY: Lab day');
+    expect(binder().tasks?.at(-1)).toMatchObject({ text: '13 PHY: Lab day', note: true, sourceCellKey: KEY });
     store().undo();
-    expect(binder().weeklyNotes['2026-12-07'] ?? []).toHaveLength(0);
+    expect((binder().tasks ?? []).filter((t) => t.sourceCellKey)).toHaveLength(0);
     expect(text(KEY)).toBe('Lab day');
   });
 });
@@ -274,5 +274,26 @@ describe('v1.24.2 tasks safety (review 14 and 12.6)', () => {
     expect(store().toastMessage).toMatch(/^Deleted “Spare”\. A copy is in Saved versions\. .*Z to undo\.$/);
     store().undo();
     expect(store().workspace.binders[id]).toBeDefined();
+  });
+
+  it('15.0: an old file (weekly + pinned notes, no notesMerged) is converted once on the way in, and a clone is born converted', () => {
+    const old = structuredClone(store().workspace);
+    const id = old.activeBinderId;
+    const b = old.binders[id];
+    delete b.notesMerged;
+    b.tasks = [];
+    b.weeklyNotes = { '2020-01-06': [{ id: 'w1', text: 'Ancient', ink: 'blue' }] };
+    b.pinnedNotes = [{ id: 'p1', text: 'Always', ink: 'red', since: '2020-01-06' }];
+    const ws = normaliseWorkspace(old)!;
+    const nb = ws.binders[id];
+    expect(nb.notesMerged).toBe(true);
+    expect(nb.tasks!.map((t) => [t.text, !!t.doneAt])).toEqual([
+      ['Always', false],
+      ['Ancient', true],
+    ]);
+    expect(nb.weeklyNotes).toEqual(b.weeklyNotes); // old data kept
+    expect(normaliseWorkspace(ws)!.binders[id].tasks).toHaveLength(2); // never twice
+    const cloneId = store().cloneBinderToNewYear(id, 'Next', '2027-08-20', '2028-06-20', '2027-08-20');
+    expect(store().workspace.binders[cloneId].notesMerged).toBe(true);
   });
 });

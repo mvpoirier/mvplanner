@@ -1,5 +1,6 @@
 // Binder search (⌘K): lesson notes, weekly notes, courses, events and holidays across the whole year.
 
+import { notesInWeek } from './tasks';
 import type { AcademicYearBinder } from '../types/planner';
 import { resolveSlot, type ResolvedSchedule } from './cycleEngine';
 import { plainText } from './richText';
@@ -118,7 +119,7 @@ export function searchBinder(
       }
     }
 
-    for (const note of binder.weeklyNotes[week.mondayIso] ?? []) {
+    for (const note of notesInWeek(binder, week.mondayIso)) {
       if (matches(plainText(note.text), terms)) {
         hits.push({
           kind: 'note',

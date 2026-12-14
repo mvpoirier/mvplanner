@@ -1,13 +1,7 @@
-// Notes panel → Tasks (to-dos per class, your own categories and "Other"), plus pinned notes.
+// The Notes panel: notes and to-dos in one list (to-dos grouped by class, your own categories and "Other").
 // Pure functions on a binder, so the store, the panel and the Board share one set of rules.
 
-import type {
-  AcademicYearBinder,
-  PinnedNote,
-  TaskCategory,
-  TaskItem,
-  WeeklyNoteItem,
-} from '../types/planner';
+import type { AcademicYearBinder, InkTone, TaskCategory, TaskItem } from '../types/planner';
 import type { ResolvedSchedule } from './cycleEngine';
 import { listValidCourseSlots } from './smartBumpEngine';
 import { addDays, mondayOf } from './dateUtils';
@@ -47,18 +41,77 @@ export function groupIdFor(binder: AcademicYearBinder, cat: string): string {
 
 const byOrder = (a: TaskItem, b: TaskItem) => a.order - b.order || a.createdAt.localeCompare(b.createdAt);
 
-/** Open tasks grouped by class / category, in display order. */
+/** A to-do has a tick box; a note (`note: true`) does not. */
+export const isTodo = (t: TaskItem): boolean => !t.note;
+
+/** Open to-dos grouped by class / category, in display order (notes aren't in groups). */
 export function taskGroups(binder: AcademicYearBinder): TaskGroup[] {
-  const open = tasksOf(binder).filter((t) => !t.doneAt);
+  const open = tasksOf(binder).filter((t) => !t.doneAt && isTodo(t));
   return taskTargets(binder).map((g) => ({
     ...g,
     tasks: open.filter((t) => groupIdFor(binder, t.cat) === g.id).sort(byOrder),
   }));
 }
 
-export const openTaskCount = (binder: AcademicYearBinder): number => tasksOf(binder).filter((t) => !t.doneAt).length;
+export const openTaskCount = (binder: AcademicYearBinder): number =>
+  tasksOf(binder).filter((t) => !t.doneAt && isTodo(t)).length;
 
-/** Done archive, newest first. */
+/** Open notes (no tick box), oldest first, so a new note lands at the bottom of the notes. */
+export function openNotes(binder: AcademicYearBinder): TaskItem[] {
+  return tasksOf(binder)
+    .filter((t) => !t.doneAt && t.note)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+}
+
+/** The panel's dropdown: everything, notes only, to-dos only, due this week, or one class/category. */
+export type ItemFilter = string;
+
+/**
+ * What the list shows: notes first (oldest to newest), then the to-dos grouped by class in the
+ * order of your classes. `lingering` = ids just ticked, still shown greyed for a moment.
+ */
+export function visibleItems(
+  binder: AcademicYearBinder,
+  filter: ItemFilter,
+  lingering: readonly string[],
+  today: string,
+): TaskItem[] {
+  const weekEnd = dueThisWeekEnd(today);
+  const all = tasksOf(binder);
+  const shown = all.filter((t) => !t.doneAt || lingering.includes(t.id));
+  const pick = shown.filter((t) => {
+    if (filter === 'notes') return !!t.note;
+    if (filter === 'todo') return isTodo(t);
+    if (filter === 'week') return !!t.due && t.due <= weekEnd;
+    if (filter === 'all') return true;
+    return groupIdFor(binder, t.cat) === filter && (isTodo(t) || !!t.cat);
+  });
+  const notes = pick.filter((t) => t.note).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  const rank = new Map(taskTargets(binder).map((g, i) => [g.id, i]));
+  const todos = pick
+    .filter(isTodo)
+    .sort(
+      (a, b) =>
+        (rank.get(groupIdFor(binder, a.cat)) ?? 99) - (rank.get(groupIdFor(binder, b.cat)) ?? 99) || byOrder(a, b),
+    );
+  return [...notes, ...todos];
+}
+
+/** Counts for the dropdown: [all, notes, to-dos, due this week]. */
+export function filterCounts(binder: AcademicYearBinder, today: string): Record<string, number> {
+  const weekEnd = dueThisWeekEnd(today);
+  const open = tasksOf(binder).filter((t) => !t.doneAt);
+  const out: Record<string, number> = {
+    all: open.length,
+    notes: open.filter((t) => t.note).length,
+    todo: open.filter(isTodo).length,
+    week: open.filter((t) => t.due && t.due <= weekEnd).length,
+  };
+  for (const g of taskTargets(binder)) out[g.id] = open.filter((t) => groupIdFor(binder, t.cat) === g.id && (isTodo(t) || !!t.cat)).length;
+  return out;
+}
+
+/** Archive (ticked to-dos and archived notes), newest first. */
 export function doneTasks(binder: AcademicYearBinder): TaskItem[] {
   return tasksOf(binder)
     .filter((t) => t.doneAt)
@@ -117,18 +170,34 @@ export function remapTaskLessons(
 
 export const isLate = (t: TaskItem, todayIso: string): boolean => !t.doneAt && !!t.due && t.due < todayIso;
 
-/** Adds a task at the top of its class or category. */
+/**
+ * Adds a to-do at the top of its class or category, or (`note: true`) a plain note, which goes
+ * at the bottom of the notes.
+ */
 export function addTask(
   binder: AcademicYearBinder,
-  input: { text: string; cat?: string; due?: string; dueKey?: string },
+  input: {
+    text: string;
+    cat?: string;
+    due?: string;
+    dueKey?: string;
+    note?: boolean;
+    ink?: InkTone;
+    sourceCellKey?: string;
+  },
   nowIso: string = new Date().toISOString(),
 ): AcademicYearBinder {
   const text = input.text.trim();
   if (!text) return binder;
   const cat = input.cat ? groupIdFor(binder, input.cat) : OTHER_CAT;
-  const siblings = tasksOf(binder).filter((t) => !t.doneAt && groupIdFor(binder, t.cat) === cat);
-  const order = siblings.length ? Math.min(...siblings.map((t) => t.order)) - 1 : 0;
-  const task: TaskItem = { id: newId('task'), text, cat, order, createdAt: nowIso };
+  const siblings = tasksOf(binder).filter((t) => !t.doneAt && isTodo(t) && groupIdFor(binder, t.cat) === cat);
+  const order = input.note ? 0 : siblings.length ? Math.min(...siblings.map((t) => t.order)) - 1 : 0;
+  const task: TaskItem = { id: newId(input.note ? 'note' : 'task'), text, cat, order, createdAt: nowIso };
+  if (input.note) {
+    task.note = true;
+    task.ink = input.ink ?? 'pencil';
+  }
+  if (input.sourceCellKey) task.sourceCellKey = input.sourceCellKey;
   if (input.due) task.due = input.due;
   if (input.dueKey) task.dueKey = input.dueKey;
   return { ...binder, tasks: [...tasksOf(binder), task] };
@@ -138,7 +207,7 @@ export function addTask(
 export function updateTask(
   binder: AcademicYearBinder,
   id: string,
-  patch: Partial<Pick<TaskItem, 'text' | 'cat' | 'due' | 'dueKey'>>,
+  patch: Partial<Pick<TaskItem, 'text' | 'cat' | 'due' | 'dueKey' | 'note' | 'ink'>>,
 ): AcademicYearBinder {
   return {
     ...binder,
@@ -167,7 +236,13 @@ export function retargetTask(
   const task = tasksOf(binder).find((t) => t.id === id);
   if (!task) return binder;
   const cat = groupIdFor(binder, next.cat);
-  let b = cat !== groupIdFor(binder, task.cat) ? moveTask(binder, id, cat, 0) : binder;
+  let b = binder;
+  if (cat !== groupIdFor(binder, task.cat)) {
+    if (task.note) {
+      // A note has no order in a class; it just changes class (and leaves the old class's lesson)
+      b = updateTask(binder, id, { cat, dueKey: undefined });
+    } else b = moveTask(binder, id, cat, 0);
+  }
   const cur = tasksOf(b).find((t) => t.id === id)!;
   const due = next.due || undefined;
   if (due === cur.due && (cur.dueKey || !due)) return b;
@@ -190,7 +265,7 @@ export function restoreTask(binder: AcademicYearBinder, id: string, keepPlace = 
   const task = tasksOf(binder).find((t) => t.id === id);
   if (!task) return binder;
   const cat = groupIdFor(binder, task.cat);
-  const siblings = tasksOf(binder).filter((t) => !t.doneAt && t.id !== id && groupIdFor(binder, t.cat) === cat);
+  const siblings = tasksOf(binder).filter((t) => !t.doneAt && isTodo(t) && t.id !== id && groupIdFor(binder, t.cat) === cat);
   const order = keepPlace ? task.order : siblings.length ? Math.min(...siblings.map((t) => t.order)) - 1 : 0;
   return {
     ...binder,
@@ -221,7 +296,7 @@ export function moveTask(binder: AcademicYearBinder, id: string, toCat: string, 
   if (!task || task.doneAt) return binder;
   const cat = groupIdFor(binder, toCat);
   const list = tasksOf(binder)
-    .filter((t) => !t.doneAt && t.id !== id && groupIdFor(binder, t.cat) === cat)
+    .filter((t) => !t.doneAt && isTodo(t) && t.id !== id && groupIdFor(binder, t.cat) === cat)
     .sort(byOrder);
   const at = Math.max(0, Math.min(index, list.length));
   list.splice(at, 0, task);
@@ -313,54 +388,48 @@ export function upcomingLessons(
     .map((s) => ({ key: s.key, date: s.date }));
 }
 
-// ---------- Pinned notes ----------
+// ---------- Old weekly and pinned notes → the single list ----------
 
-/** The notes shown for a week: pinned ones (pinned on or before it) first, then the week's own. */
-export function notesForWeek(
-  binder: AcademicYearBinder,
-  mondayIso: string,
-): { note: WeeklyNoteItem; pinned: PinnedNote | null }[] {
-  const pinned = (binder.pinnedNotes ?? []).filter((p) => p.since <= mondayIso);
-  return [
-    ...pinned.map((p) => ({ note: p as WeeklyNoteItem, pinned: p })),
-    ...(binder.weeklyNotes[mondayIso] ?? []).map((n) => ({ note: n, pinned: null })),
-  ];
-}
-
-/** Pins a week's note: it then shows every week from this one on. */
-export function pinNote(binder: AcademicYearBinder, mondayIso: string, noteId: string): AcademicYearBinder {
-  const list = binder.weeklyNotes[mondayIso] ?? [];
-  const note = list.find((n) => n.id === noteId);
-  if (!note) return binder;
-  return {
-    ...binder,
-    weeklyNotes: { ...binder.weeklyNotes, [mondayIso]: list.filter((n) => n.id !== noteId) },
-    pinnedNotes: [...(binder.pinnedNotes ?? []), { ...note, since: mondayIso }],
+/**
+ * One-time move of the old per-week notes and pinned notes into the single Notes list.
+ * Pinned notes and the notes of this week (and later weeks) stay shown; the notes of earlier
+ * weeks go straight to the Archive (nothing is lost). The old fields are left untouched, and
+ * ids are fixed (`mig-…`), so doing it twice never makes copies.
+ */
+export function mergeOldNotes(binder: AcademicYearBinder, todayIso: string): AcademicYearBinder {
+  if (binder.notesMerged) return binder;
+  const thisMonday = mondayOf(todayIso);
+  const have = new Set(tasksOf(binder).map((t) => t.id));
+  const made: TaskItem[] = [];
+  const make = (n: { id: string; text: string; ink: InkTone; sourceCellKey?: string }, date: string, archived: boolean) => {
+    const id = `mig-${n.id}`;
+    if (have.has(id)) return;
+    const item: TaskItem = {
+      id,
+      text: n.text,
+      note: true,
+      ink: n.ink,
+      cat: OTHER_CAT,
+      order: 0,
+      createdAt: `${date}T00:00:00.000Z`,
+    };
+    if (n.sourceCellKey) item.sourceCellKey = n.sourceCellKey;
+    if (archived) item.doneAt = `${thisMonday}T00:00:00.000Z`;
+    made.push(item);
   };
+  for (const p of binder.pinnedNotes ?? []) make(p, p.since, false);
+  for (const monday of Object.keys(binder.weeklyNotes ?? {}).sort()) {
+    for (const n of binder.weeklyNotes[monday] ?? []) make(n, monday, monday < thisMonday);
+  }
+  return { ...binder, tasks: [...tasksOf(binder), ...made], notesMerged: true };
 }
 
-/** Unpins a note: it stays only on the week you unpinned it from. */
-export function unpinNote(binder: AcademicYearBinder, mondayIso: string, noteId: string): AcademicYearBinder {
-  const p = (binder.pinnedNotes ?? []).find((n) => n.id === noteId);
-  if (!p) return binder;
-  const { since: _s, ...note } = p;
-  void _s;
-  return {
-    ...binder,
-    pinnedNotes: (binder.pinnedNotes ?? []).filter((n) => n.id !== noteId),
-    weeklyNotes: { ...binder.weeklyNotes, [mondayIso]: [note, ...(binder.weeklyNotes[mondayIso] ?? [])] },
-  };
-}
-
-export function updatePinnedNote(binder: AcademicYearBinder, noteId: string, text: string): AcademicYearBinder {
-  return {
-    ...binder,
-    pinnedNotes: (binder.pinnedNotes ?? []).map((n) => (n.id === noteId ? { ...n, text } : n)),
-  };
-}
-
-export function deletePinnedNote(binder: AcademicYearBinder, noteId: string): AcademicYearBinder {
-  return { ...binder, pinnedNotes: (binder.pinnedNotes ?? []).filter((n) => n.id !== noteId) };
+/** The notes written in a week (by the day they were made): the record printed and exported for it. */
+export function notesInWeek(binder: AcademicYearBinder, mondayIso: string): TaskItem[] {
+  const end = addDays(mondayIso, 6);
+  return tasksOf(binder)
+    .filter((t) => t.note && t.createdAt.slice(0, 10) >= mondayIso && t.createdAt.slice(0, 10) <= end)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
 }
 
 /** Last day that counts as "due this week" (Sunday of today's week): overdue tasks count too. */

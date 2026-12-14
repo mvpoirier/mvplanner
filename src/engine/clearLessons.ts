@@ -10,21 +10,21 @@ export interface ClearOptions {
   to: string; // ISO date, inclusive
   courseId?: string | null; // only this class
   units: boolean; // also remove unit and sequence tags
-  notes: boolean; // also remove weekly notes for weeks in the range
+  notes: boolean; // also remove the notes written in the range (by the day they were made)
 }
 
 export interface ClearPlan {
   keys: string[]; // cell keys that will change
   lessons: number; // lessons with text that will be cleared
   tagsOnly: number; // cells with only a unit/sequence tag that will be cleared
-  noteWeeks: string[]; // Mondays whose notes will be removed
+  noteIds: string[]; // notes that will be removed
   notes: number;
 }
 
 export function planClear(binder: AcademicYearBinder, schedule: ResolvedSchedule, o: ClearOptions): ClearPlan {
   const keys: string[] = [];
   let lessons = 0;
-  if (o.from > o.to) return { keys, lessons, tagsOnly: 0, noteWeeks: [], notes: 0 }; // backwards range
+  if (o.from > o.to) return { keys, lessons, tagsOnly: 0, noteIds: [], notes: 0 }; // backwards range
   for (const [key, plan] of Object.entries(binder.cellPlans)) {
     const { date, periodId } = parseCellKey(key);
     if (date < o.from || date > o.to) continue;
@@ -40,18 +40,15 @@ export function planClear(binder: AcademicYearBinder, schedule: ResolvedSchedule
       if (hasText) lessons++;
     }
   }
-  const noteWeeks: string[] = [];
-  let notes = 0;
+  const noteIds: string[] = [];
   if (o.notes && !o.courseId) {
-    const firstMonday = mondayOf(o.from);
-    for (const [monday, list] of Object.entries(binder.weeklyNotes)) {
-      if (monday >= firstMonday && monday <= o.to && list.length) {
-        noteWeeks.push(monday);
-        notes += list.length;
-      }
+    for (const t of binder.tasks ?? []) {
+      const day = t.createdAt.slice(0, 10);
+      if (t.note && day >= o.from && day <= o.to) noteIds.push(t.id);
     }
   }
-  return { keys, lessons, tagsOnly: keys.length - lessons, noteWeeks, notes };
+  const notes = noteIds.length;
+  return { keys, lessons, tagsOnly: keys.length - lessons, noteIds, notes };
 }
 
 export function applyClear(binder: AcademicYearBinder, plan: ClearPlan, o: ClearOptions): AcademicYearBinder {
@@ -63,14 +60,14 @@ export function applyClear(binder: AcademicYearBinder, plan: ClearPlan, o: Clear
     if (!p.unit) delete cellPlans[key];
     else cellPlans[key] = p;
   }
-  const weeklyNotes = { ...binder.weeklyNotes };
-  for (const m of plan.noteWeeks) delete weeklyNotes[m];
+  const gone = new Set(plan.noteIds);
+  const tasks = gone.size ? (binder.tasks ?? []).filter((t) => !gone.has(t.id)) : binder.tasks;
   let units = binder.units;
   if (o.units && units) {
     const used = new Set(Object.values(cellPlans).map((p) => p.unit?.id).filter(Boolean));
     units = Object.fromEntries(Object.entries(units).filter(([id]) => used.has(id)));
   }
-  return { ...binder, cellPlans, weeklyNotes, units };
+  return { ...binder, cellPlans, ...(tasks !== binder.tasks ? { tasks } : {}), units };
 }
 
 /**

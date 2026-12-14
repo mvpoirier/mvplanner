@@ -534,7 +534,6 @@ export default function App() {
       case 'random':
         return openToolsOn('picker');
       case 'board':
-        usePlannerStore.getState().setNotesTab('tasks');
         return void setTimeout(() => window.dispatchEvent(new Event('mvp-board-open')), 60);
       case 'sync':
         return setFileSyncOpen(true);

@@ -26,6 +26,7 @@ import { periodLookOf } from '../../themes/engine';
 import { DEFAULT_PERIOD_LOOK, isClockFormat, type ClockFormat, type PeriodLook } from '../../periods/look';
 import { breakLabelHtml, cycleColour, labelCells, labelColPct, PERIODS_CSS, tableAttrs } from '../../periods/render';
 import { rowTimes, rowWeights } from '../../periods/format';
+import { notesInWeek } from '../../engine/tasks';
 
 const esc = escHtml;
 
@@ -269,7 +270,7 @@ export function buildPrintSpreadHTML(
           : `<span class="wk-k">${esc(w.nonTeachingLabel ?? '')}</span>`;
       const wt = weekTheme(options.theme, options.look, week.mondayIso);
       const themeAttr = wt ? pageAttrs(wt, options.coverHex ?? '#1d3f7a') : '';
-      const notes = options.blankMode ? [] : binder.weeklyNotes[week.mondayIso] ?? [];
+      const notes = options.blankMode ? [] : notesInWeek(binder, week.mondayIso).map((n) => ({ text: n.text, ink: n.ink ?? 'pencil' }));
       const notesHtml = notes
         .map((n) => {
           const ink = n.ink === 'red' ? 'ink-red' : n.ink === 'blue' ? 'ink-blue' : 'ink-pencil';

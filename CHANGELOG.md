@@ -10,6 +10,17 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.30.0] — 2026-12-14
+### Changed
+- **Notes and Tasks are one feature, called Notes.** The Notes | Tasks switch is gone: one list shows your notes first and your to-dos below, both in the same flat **Modern** look (class colour down the side; sticky notes, tilted or straight, and a list are still choices under the ⌄ beside Notes), with an **Everything** dropdown (Notes only, To do only, Due this week, each class or category with its count). **+ Add**, **Board** and **Archive** are always at the bottom of the panel, on the desktop and on the phone.
+- **Notes no longer belong to a week and there is no pinning:** a note shows every week until you archive it (📥) or delete it (🗑). Ticking a to-do archives it. The **Archive** (was *Done*) holds both, each with ↩ Put back.
+- **Any item can have a tick box, a class and a due date.** A note can become a to-do and back when you edit it. Something due on a class's lesson still shows the 🔔 badge there and in the reminder.
+- **Phone:** the Tasks and Notes tabs are now one **Notes** tab (Day, Week, Notes, More).
+- The toolbar's *Tasks board* is now **Board** (your to-dos, one column per class).
+### Notes for your data
+- The first time a file opens, your old weekly notes and pinned notes are moved into the new list: pinned notes and this week's notes stay shown, and notes from earlier weeks go to the Archive, so nothing is lost. The old data stays in the file, and doing it twice never makes copies. Print, Excel, archive exports, Search and *Clear lessons* use the week each note was written.
+
+
 ## [1.29.2] — 2026-12-11
 ### Changed
 - **Binder print for double-sided printing:** the first page printed is now a blank front, so each week's Mon–Wed sits on its back and every spread in the binder pairs Mon–Wed on the left with Thu–Fri and Notes on the right.

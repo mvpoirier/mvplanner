@@ -14,7 +14,6 @@ import {
   type PaperSize,
   type PlannerWorkspace,
   type ViewMode,
-  type WeeklyNoteItem,
   type NotesDisplay,
   DEFAULT_NOTES_DISPLAY,
   type TitleLook,
@@ -28,7 +27,7 @@ import { locateToday, resolveSchedule, resolveSlot } from '../engine/cycleEngine
 import { moveReplacedLesson, withEventDaySkipped, withEventSaved, withoutEvent } from '../engine/events';
 import { scheduleOn } from '../engine/scheduleChanges';
 import { todayISO } from '../engine/dateUtils';
-import { remapTaskLessons } from '../engine/tasks';
+import { addTask, mergeOldNotes, remapTaskLessons } from '../engine/tasks';
 import { modKey } from '../platform/keys';
 import { nextCellPlan } from '../engine/clearLessons';
 import { sanitizeThemeList, MAX_CUSTOM_THEMES } from '../themes/engine';
@@ -130,9 +129,6 @@ interface PlannerState {
   deleteEvent: (ev: PlannerEvent, onlyIso?: string) => void;
   /** An event replaced this lesson: move its plan to the class's next lesson. */
   moveReplacedLesson: (date: string, periodId: string) => void;
-  addWeeklyNote: (mondayIso: string, text: string, ink?: InkTone, sourceCellKey?: string) => void;
-  updateWeeklyNote: (mondayIso: string, noteId: string, text: string, ink?: InkTone) => void;
-  deleteWeeklyNote: (mondayIso: string, noteId: string) => void;
   pinCellToWeeklyNotes: (mondayIso: string, date: string, periodId: string, label: string) => void;
 
   // Multi-year Binder Shelf
@@ -141,7 +137,6 @@ interface PlannerState {
   updateActiveBinder: (updater: (b: AcademicYearBinder) => AcademicYearBinder) => void;
   /** Tasks and pinned notes: a quick change that doesn't touch the timetable (one undo step). */
   editNotesAndTasks: (updater: (b: AcademicYearBinder) => AcademicYearBinder) => void;
-  setNotesTab: (tab: 'notes' | 'tasks') => void;
   /** Tools panel: the student names for one class. */
   setClassList: (courseId: string, names: string[]) => void;
   /** Tools: locks and own table sizes for one class. */
@@ -179,7 +174,23 @@ export function normaliseWorkspace(raw: unknown): PlannerWorkspace | null {
   const out: PlannerWorkspace = { ...ws, activeBinderId };
   if (ws.customThemes !== undefined) out.customThemes = sanitizeThemeList(ws.customThemes);
   if (ws.timerPresets !== undefined) out.timerPresets = sanitizeTimerPresets(ws.timerPresets);
-  return withDemoClassLists(out);
+  return withDemoClassLists(withMergedNotes(out));
+}
+
+/**
+ * One-time: old weekly and pinned notes move into the single Notes list (the old data stays in
+ * the file). Runs on everything that comes in: saved data, backups and sync files.
+ */
+export function withMergedNotes(ws: PlannerWorkspace): PlannerWorkspace {
+  const today = todayISO();
+  let changed = false;
+  const binders: Binders = {};
+  for (const [id, b] of Object.entries(ws.binders)) {
+    const m = mergeOldNotes(b, today);
+    if (m !== b) changed = true;
+    binders[id] = m;
+  }
+  return changed ? { ...ws, binders } : ws;
 }
 
 /** Undo/redo bring lessons back, never an older theme: keep each timetable's current theme. */
@@ -294,9 +305,6 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     const ws = get().workspace;
     commit({ ...ws, uiPreferences: { ...ws.uiPreferences, ...patch } }, { history: false });
   };
-
-  const setNotes = (b: AcademicYearBinder, mondayIso: string, list: WeeklyNoteItem[]) =>
-    putBinder({ ...b, weeklyNotes: { ...b.weeklyNotes, [mondayIso]: list } });
 
   return {
     workspace: initialWorkspace,
@@ -581,33 +589,6 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       return result.movedCount;
     },
 
-    addWeeklyNote: (mondayIso, text, ink = 'pencil', sourceCellKey) => {
-      const binder = editable();
-      if (!binder || !text.trim()) return;
-      const item: WeeklyNoteItem = {
-        id: `wn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        text: text.trim(),
-        ink,
-        sourceCellKey,
-      };
-      setNotes(binder, mondayIso, [...(binder.weeklyNotes[mondayIso] ?? []), item]);
-    },
-
-    updateWeeklyNote: (mondayIso, noteId, text, ink) => {
-      const binder = editable();
-      if (!binder) return;
-      const list = (binder.weeklyNotes[mondayIso] ?? []).map((n) =>
-        n.id === noteId ? { ...n, text, ink: ink ?? n.ink } : n,
-      );
-      setNotes(binder, mondayIso, list);
-    },
-
-    deleteWeeklyNote: (mondayIso, noteId) => {
-      const binder = editable();
-      if (!binder) return;
-      setNotes(binder, mondayIso, (binder.weeklyNotes[mondayIso] ?? []).filter((n) => n.id !== noteId));
-    },
-
     pinCellToWeeklyNotes: (mondayIso, date, periodId, label) => {
       const binder = editable();
       if (!binder) return;
@@ -616,23 +597,15 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       if (!cell?.text.trim()) return;
       const pinned = !cell.pinNote;
       const cellPlans = { ...binder.cellPlans, [key]: { ...cell, pinNote: pinned, updatedAt: now() } };
-      const weeklyNotes = pinned
-        ? {
-            ...binder.weeklyNotes,
-            [mondayIso]: [
-              ...(binder.weeklyNotes[mondayIso] ?? []),
-              {
-                id: `wn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                text: `${label}: ${cell.text.split('\n')[0]}`,
-                ink: cell.ink,
-                sourceCellKey: key,
-              },
-            ],
-          }
-        : binder.weeklyNotes;
       // One undo step for the pin and its note
-      putBinder({ ...binder, cellPlans, weeklyNotes });
-      if (pinned) get().showToast('Pinned callout to right-page NOTES.');
+      const withNote = pinned
+        ? addTask(
+            { ...binder, cellPlans },
+            { text: `${label}: ${cell.text.split('\n')[0]}`, note: true, ink: cell.ink, sourceCellKey: key },
+          )
+        : { ...binder, cellPlans };
+      putBinder(withNote);
+      if (pinned) get().showToast('Added this callout to your Notes.');
     },
 
     switchBinder: (binderId) => {
@@ -682,8 +655,6 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       if (next !== binder) putBinder(next);
     },
 
-    setNotesTab: (tab) => setPrefs({ notesTab: tab }),
-
     toggleArchiveBinder: (binderId) => {
       const target = get().workspace.binders[binderId];
       if (!target) return;
@@ -731,9 +702,10 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         recurringRules: [],
         cellPlans: {},
         weeklyNotes: {},
-        // Last year's to-dos, pinned notes and dated events don't carry over; your task categories do.
+        // Last year's notes, to-dos and dated events don't carry over; your categories do.
         tasks: [],
         pinnedNotes: [],
+        notesMerged: true,
         events: [],
         createdAt: now(),
       };
@@ -769,7 +741,9 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       const sameBinder = !!active && active.id === state.workspace.activeBinderId;
       // Keeps the incoming updatedAt: it says how new this copy is (the sync file compares it).
       // Themes from a file are checked: colours and choices only, never anything else.
-      let checked = next.customThemes !== undefined ? { ...next, customThemes: sanitizeThemeList(next.customThemes) } : next;
+      let checked = withMergedNotes(
+        next.customThemes !== undefined ? { ...next, customThemes: sanitizeThemeList(next.customThemes) } : next,
+      );
       if (checked.timerPresets !== undefined) checked = { ...checked, timerPresets: sanitizeTimerPresets(checked.timerPresets) };
       set({
         workspace: checked,

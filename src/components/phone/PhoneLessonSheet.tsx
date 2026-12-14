@@ -231,7 +231,7 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
             {!binder.archived &&
               (newTask === null ? (
                 <button type="button" className="ph-link-btn" onClick={() => setNewTask('')}>
-                  ＋ Add a task due this lesson
+                  ＋ Add a to-do due this lesson
                 </button>
               ) : (
                 <form

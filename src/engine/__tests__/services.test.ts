@@ -67,7 +67,7 @@ describe('Demo Timetable', () => {
     expect(demo.demoWeek).toBe('2026-11-23');
     const dates = new Set(Object.keys(demo.cellPlans).map((k) => k.slice(0, 10)));
     expect([...dates].every((d) => d >= '2026-11-23' && d <= '2026-11-27')).toBe(true);
-    expect(Object.keys(demo.weeklyNotes)).toEqual(['2026-11-23']);
+    expect(demo.tasks?.some((t) => t.note)).toBe(true); // notes live in the single Notes list
     expect(Object.values(demo.courses).some((c) => c.code === 'Y10 PHY')).toBe(true);
   });
 

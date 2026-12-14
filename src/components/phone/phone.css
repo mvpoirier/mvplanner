@@ -358,11 +358,15 @@ html[data-th-dark="1"] .ph-wh.on { color: #0f172a !important; }
 .ph-panel .notes-panel-body { overflow: visible; padding: 4px 2px 12px; }
 .ph-panel .tasks-panel { height: auto; }
 .ph-panel .tasks-list { overflow: visible; max-height: none; }
+/* + Add, Board and Archive stay at the bottom of the screen while the list scrolls */
+.ph-panel .tasks-bottom { position: sticky; bottom: -16px; z-index: 3; background: var(--ph-page); padding: 6px 0 12px; margin-bottom: -16px; }
 /* Finger-sized buttons: about 36 px on screen once the panel's 1.3 zoom is counted */
 .ph-panel .note-pin, .ph-panel .note-trash,
 .ph-panel .task-trash { opacity: 0.75; padding: 8px; min-width: 28px; min-height: 28px; }
 .ph-panel .note-pin { top: 0; right: 0; }
 .ph-panel .note-trash { bottom: 0; right: 0; }
+.ph-panel .task-archive-btn { right: 30px; }
+.ph-panel .task-row.flat { padding-right: 62px; }
 .ph-panel .task-grip { display: none; }
 .ph-panel .task-check { width: 20px; height: 20px; margin: 4px; }
 .ph-panel .task-row { padding-top: 4px; padding-bottom: 4px; }
@@ -592,4 +596,4 @@ html[data-th-dark="1"] .rich-editor { background: color-mix(in srgb, var(--th-pa
 html[data-th-dark="1"] .rich-editor.ink-pencil { color: var(--th-ink); }
 html[data-th-dark="1"] .rich-editor span[style*="background-color"] { color: #111827; }
 /* The always-on pin and bin sit beside the words, not on top of them (v1.29.0) */
-.ph-panel .sticky-note, .ph-panel .note-list-item { padding-right: 32px; }
+.ph-panel .sticky-note, .ph-panel .note-list-item, .ph-panel .note-modern { padding-right: 32px; }

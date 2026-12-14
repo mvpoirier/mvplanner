@@ -1,4 +1,4 @@
-// Tasks → Board: the same tasks with more room, one column per class or category.
+// Board: your to-dos with more room, one column per class or category.
 // Drag cards to reorder them or move them to another column.
 
 import React, { useRef, useState } from 'react';
@@ -46,7 +46,7 @@ export const TasksBoard: React.FC<{ binder: AcademicYearBinder; onClose: () => v
       >
         <div className="flex flex-wrap items-center gap-2.5 px-5 py-3.5 border-b border-slate-200">
           <h2 id="tasks-board-title" className="text-base font-bold text-slate-900 mr-1">
-            Tasks board
+            Board
           </h2>
           <div className="flex rounded-full border border-slate-300 overflow-hidden" role="radiogroup" aria-label="Show">
             {[
@@ -72,7 +72,7 @@ export const TasksBoard: React.FC<{ binder: AcademicYearBinder; onClose: () => v
             </button>
           )}
           <button type="button" className="h-7 px-3 rounded-full border border-slate-300 font-semibold" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}>
-            Done archive
+            Archive
           </button>
           <button type="button" onClick={onClose} className="p-1 rounded hover:bg-slate-100" aria-label="Close">
             <X className="w-5 h-5" />
@@ -119,7 +119,7 @@ export const TasksBoard: React.FC<{ binder: AcademicYearBinder; onClose: () => v
               ))}
               {!readOnly &&
                 (addingIn === g.id ? (
-                  <AddTaskForm binder={binder} defaultCat={g.id} onDone={() => setAddingIn(null)} />
+                  <AddTaskForm binder={binder} defaultCat={g.id} todoOnly onDone={() => setAddingIn(null)} />
                 ) : (
                   <button type="button" className="tasks-board-add" onClick={() => setAddingIn(g.id)}>
                     + Add

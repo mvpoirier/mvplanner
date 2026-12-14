@@ -3,7 +3,7 @@
 // Supports double-click inline cell editing & double-click inline weekly note editing.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pin, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import {
   cellKey,
   type AcademicYearBinder,
@@ -22,10 +22,8 @@ import { dropLesson } from './LessonClipboard';
 import { isPrivate } from '../store/privacy';
 import { editActiveTextarea } from './FloatingEditBar';
 import { RichLine } from './RichText';
-import { NotesHeading } from './NotesHeading';
-import { TasksPanel, dueLabel } from './TasksPanel';
 import { useTouchEdit } from './phone/touchEdit';
-import { deletePinnedNote, isLate, lessonTaskKey, notesForWeek, tasksByLesson, pinNote, unpinNote, updatePinnedNote } from '../engine/tasks';
+import { isLate, lessonTaskKey, tasksByLesson } from '../engine/tasks';
 import { removeSequenceLine } from '../engine/unitsAndSequences';
 import { UnitTag } from './UnitTag';
 import { usePlannerStore, type SelectedCell } from '../store/usePlannerStore';
@@ -127,7 +125,6 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
 
   const today = todayISO();
   const lessonTasks = useMemo(() => tasksByLesson(binder), [binder]);
-  const setNotesTab = usePlannerStore((st) => st.setNotesTab);
   const lastPeriodId = binder.periods[binder.periods.length - 1]?.id;
   const reminderSkips = useReminderPrefs().skips;
   const showToast = usePlannerStore((st) => st.showToast);
@@ -654,16 +651,15 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                             <button
                               type="button"
                               className={`lesson-task-badge${late ? ' late' : ''}`}
-                              title={`Task${due.length > 1 ? 's' : ''} due: ${due.map((t) => t.text).join(' · ')} (click to see ${slot.course!.code} tasks)`}
+                              title={`Due: ${due.map((t) => t.text).join(' · ')} (click to see ${slot.course!.code} in Notes)`}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setNotesTab('tasks');
                                 const id = slot.course!.id;
                                 window.setTimeout(() => window.dispatchEvent(new CustomEvent('mvp-show-tasks', { detail: id })), 0);
                               }}
                               onDoubleClick={(e) => e.stopPropagation()}
                             >
-                              🔔 <span>{due.length > 1 ? `${due.length} tasks: ${due[0].text}` : due[0].text}{late ? ' · late' : ''}</span>
+                              🔔 <span>{due.length > 1 ? `${due.length} due: ${due[0].text}` : due[0].text}{late ? ' · late' : ''}</span>
                             </button>
                           );
                         })()}
@@ -709,220 +705,5 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
       </tbody>
     </table>
     </>
-  );
-};
-
-interface NotesPanelProps {
-  binder: AcademicYearBinder;
-  week: ResolvedWeek;
-  /** Phone view: always show this side (its own tab at the bottom) without the Notes | Tasks switch. */
-  forceTab?: 'notes' | 'tasks';
-}
-
-export const WeeklyNotesPanel: React.FC<NotesPanelProps> = ({ binder, week, forceTab }) => {
-  const addWeeklyNote = usePlannerStore((s) => s.addWeeklyNote);
-  const updateWeeklyNote = usePlannerStore((s) => s.updateWeeklyNote);
-  const deleteWeeklyNote = usePlannerStore((s) => s.deleteWeeklyNote);
-  const editNotesAndTasks = usePlannerStore((s) => s.editNotesAndTasks);
-  const savedTab = usePlannerStore((s) => s.workspace.uiPreferences.notesTab ?? 'notes');
-  const notesTab = forceTab ?? savedTab;
-  const touchEdit = useTouchEdit();
-  const notesDisplay = usePlannerStore((s) => s.workspace.uiPreferences.notesDisplay ?? DEFAULT_NOTES_DISPLAY);
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState('');
-  const [ink, setInk] = useState<InkTone>('blue');
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editDraft, setEditDraft] = useState('');
-
-  const notes = notesForWeek(binder, week.mondayIso);
-  const saveEdit = (id: string, isPinned: boolean, text: string) => {
-    if (!text.trim()) return;
-    if (isPinned) editNotesAndTasks((b) => updatePinnedNote(b, id, text.trim()));
-    else updateWeeklyNote(week.mondayIso, id, text.trim());
-  };
-
-  const handleSave = () => {
-    if (draft.trim()) {
-      addWeeklyNote(week.mondayIso, draft.trim(), ink);
-      setDraft('');
-      setAdding(false);
-    }
-  };
-
-  const TILT = ['-1.6deg', '1.2deg', '-0.8deg', '1.6deg'];
-  const isList = notesDisplay.mode === 'list';
-  const noteClass = isList ? 'note-list-item' : 'sticky-note';
-  const lookFor = (i: number): React.CSSProperties =>
-    isList
-      ? {}
-      : {
-          transform: notesDisplay.tilt === 'straight' ? 'none' : `rotate(${TILT[i % TILT.length]})`,
-          background:
-            notesDisplay.mode === 'palette'
-              ? notesDisplay.palette[i % notesDisplay.palette.length]
-              : notesDisplay.color,
-        };
-  const inkClass = (t: InkTone) => (t === 'red' ? 'ink-red' : t === 'blue' ? 'ink-blue' : 'ink-pencil');
-
-  const inkPicker = (value: InkTone, onChange: (t: InkTone) => void) => (
-    <div className="flex items-center gap-1">
-      {(['pencil', 'blue', 'red'] as InkTone[]).map((tone) => (
-        <button
-          key={tone}
-          type="button"
-          onClick={() => onChange(tone)}
-          className={`w-3.5 h-3.5 rounded-full border cursor-pointer ${
-            tone === 'pencil' ? 'bg-[#3a3f47]' : tone === 'blue' ? 'bg-[#1648a8]' : 'bg-[#c02323]'
-          } ${value === tone ? 'ring-2 ring-offset-1 ring-blue-500' : ''}`}
-          aria-label={`${tone} ink`}
-        />
-      ))}
-    </div>
-  );
-
-  return (
-    <div className={`notes-panel ${notesDisplay.tilt === 'straight' ? 'notes-straight' : ''}`}>
-      {!forceTab && <NotesHeading />}
-      {notesTab === 'tasks' ? (
-        <TasksPanel binder={binder} />
-      ) : (
-      <div className="notes-panel-body">
-        {notes.map(({ note: n, pinned }, i) => {
-          const look = lookFor(i);
-          if (editingId === n.id) {
-            return (
-              <div key={n.id} className={noteClass} style={look}>
-                <textarea
-                  rows={3}
-                  value={editDraft}
-                  onChange={(e) => setEditDraft(e.target.value)}
-                  className={`sticky-textarea ${inkClass(n.ink)}`}
-                  autoFocus
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') setEditingId(null);
-                    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                      saveEdit(n.id, !!pinned, editDraft);
-                      setEditingId(null);
-                    }
-                  }}
-                />
-                <div className="flex justify-end gap-1 mt-1">
-                  <button type="button" onClick={() => setEditingId(null)} className="sticky-btn">
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      saveEdit(n.id, !!pinned, editDraft);
-                      setEditingId(null);
-                    }}
-                    className="sticky-btn sticky-btn-primary"
-                  >
-                    Save
-                  </button>
-                </div>
-              </div>
-            );
-          }
-          return (
-            <div
-              key={n.id}
-              className={`${noteClass} group ${inkClass(n.ink)}${pinned ? ' note-pinned' : ''}`}
-              style={look}
-              onDoubleClick={() => {
-                if (binder.archived) return;
-                setEditingId(n.id);
-                setEditDraft(n.text);
-              }}
-              onClick={(e) => {
-                // Phones: one tap edits (not on the pin or delete buttons)
-                if (!touchEdit || binder.archived || (e.target as HTMLElement).closest('button')) return;
-                setEditingId(n.id);
-                setEditDraft(n.text);
-              }}
-              title={touchEdit ? undefined : 'Double-click to edit'}
-              tabIndex={binder.archived ? undefined : 0}
-              role={binder.archived ? undefined : 'button'}
-              aria-label={binder.archived ? undefined : `Note: ${n.text.slice(0, 120)}. Enter to edit.`}
-              onKeyDown={(e) => {
-                if (e.target !== e.currentTarget || binder.archived || e.key !== 'Enter') return;
-                e.preventDefault();
-                setEditingId(n.id);
-                setEditDraft(n.text);
-              }}
-            >
-              <span className="whitespace-pre-wrap break-words">{n.text}</span>
-              {pinned && <span className="note-pinned-since">Pinned since {dueLabel(pinned.since).slice(4)} · every week</span>}
-              {!binder.archived ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      editNotesAndTasks((b) =>
-                        pinned ? unpinNote(b, week.mondayIso, n.id) : pinNote(b, week.mondayIso, n.id),
-                      )
-                    }
-                    className={`note-pin${pinned ? ' on' : ''}`}
-                    title={pinned ? 'Unpin (keep it on this week only)' : 'Pin to every week'}
-                    aria-label={pinned ? 'Unpin note' : 'Pin note to every week'}
-                  >
-                    <Pin className="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      pinned
-                        ? editNotesAndTasks((b) => deletePinnedNote(b, n.id))
-                        : deleteWeeklyNote(week.mondayIso, n.id)
-                    }
-                    className="note-trash"
-                    title="Delete note"
-                    aria-label="Delete note"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                </>
-              ) : (
-                pinned && <Pin className="note-pin on w-3 h-3" aria-label="Pinned" />
-              )}
-            </div>
-          );
-        })}
-
-        {!binder.archived &&
-          (adding ? (
-            <div className={noteClass} style={lookFor(notes.length)}>
-              <textarea
-                rows={3}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="Reminder for this week…"
-                className={`sticky-textarea ${inkClass(ink)}`}
-                autoFocus
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleSave();
-                  if (e.key === 'Escape') setAdding(false);
-                }}
-              />
-              <div className="flex items-center justify-between gap-1 mt-1">
-                {inkPicker(ink, setInk)}
-                <div className="flex gap-1">
-                  <button type="button" onClick={() => setAdding(false)} className="sticky-btn">
-                    Cancel
-                  </button>
-                  <button type="button" onClick={handleSave} className="sticky-btn sticky-btn-primary">
-                    Stick
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setAdding(true)} className={isList ? 'note-list-add' : 'sticky-add'}>
-              {isList ? '+ add a note' : '+ stick a note'}
-            </button>
-          ))}
-      </div>
-      )}
-    </div>
   );
 };
