@@ -38,6 +38,9 @@ interface ExportStudioModalProps {
   onClose: () => void;
   binder: AcademicYearBinder;
   schedule: ResolvedSchedule;
+  /** Set to 'id-card' to open on the ID card (the toolbar's ID card button); bump `openKey` each time. */
+  startOn?: 'id-card' | null;
+  openKey?: number;
 }
 
 export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
@@ -45,6 +48,8 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
   onClose,
   binder,
   schedule,
+  startOn = null,
+  openKey = 0,
 }) => {
   const workspace = usePlannerStore((s) => s.workspace);
   const paperSize = usePlannerStore((s) => s.workspace.uiPreferences.paperSize);
@@ -54,7 +59,10 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
 
   const [fromIdx, setFromIdx] = useState(0);
   const [toIdx, setToIdx] = useState(Math.max(0, schedule.weeks.length - 1));
-  const [format, setFormat] = useState<ExportFormat>('binder-pdf');
+  const [format, setFormat] = useState<ExportFormat>(startOn ?? 'binder-pdf');
+  React.useEffect(() => {
+    if (open && startOn) setFormat(startOn);
+  }, [open, startOn, openKey]);
   const [pacingCourse, setPacingCourse] = useState(() => {
     const first = Object.values(binder.courses).find((c) => c.category === 'class');
     return first?.id ?? Object.keys(binder.courses)[0] ?? '';

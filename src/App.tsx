@@ -110,6 +110,7 @@ export default function App() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [exportStart, setExportStart] = useState<{ on: 'id-card' | null; n: number }>({ on: null, n: 0 });
   const [themesOpen, setThemesOpen] = useState(false);
   const [editTheme, setEditTheme] = useState<ThemeDef | null>(null);
   const [fileSyncOpen, setFileSyncOpen] = useState(false);
@@ -505,7 +506,7 @@ export default function App() {
 
   // The binder toolbar's buttons (the ones chosen in Customise toolbar)
   const toolbarAction = (id: Exclude<ToolbarId, 'privacy'>) => {
-    const openToolsOn = (tab: 'timer' | 'picker') => {
+    const openToolsOn = (tab: 'timer' | 'picker' | 'lists' | 'groups' | 'seating') => {
       try {
         const saved = JSON.parse(localStorage.getItem('mvplanner.toolsPrefs') ?? '{}') as Record<string, unknown>;
         localStorage.setItem('mvplanner.toolsPrefs', JSON.stringify({ ...saved, tab }));
@@ -515,7 +516,7 @@ export default function App() {
       setTool('tools');
     };
     // While plans are hidden, windows that show them stay shut (the same rule as the keys)
-    const showsPlans = id === 'class' || id === 'events' || id === 'reminders' || id === 'print' || id === 'schedule' || id === 'versions' || id === 'copyweek';
+    const showsPlans = id === 'seating' || id === 'groups' || id === 'classes' || id === 'idcard' || id === 'class' || id === 'events' || id === 'reminders' || id === 'print' || id === 'schedule' || id === 'versions' || id === 'copyweek';
     if (showsPlans && isPrivate()) return privateHint();
     switch (id) {
       case 'tools':
@@ -534,6 +535,21 @@ export default function App() {
         return setThemesOpen(true);
       case 'timer':
         return openToolsOn('timer');
+      case 'seating':
+        return openToolsOn('seating');
+      case 'groups':
+        return openToolsOn('groups');
+      case 'classes':
+        return openToolsOn('lists');
+      case 'today':
+        return goToToday();
+      case 'idcard':
+        setExportStart((x) => ({ on: 'id-card', n: x.n + 1 }));
+        return setExportOpen(true);
+      case 'undo':
+        return undo();
+      case 'redo':
+        return redo();
       case 'random':
         return openToolsOn('picker');
       case 'sync':
@@ -554,7 +570,7 @@ export default function App() {
     }
   };
 
-  // Privacy mode: hides plans, notes and events on screen (H, the eye button, or by itself)
+  // Privacy mode: hides plans, notes, tasks and events on screen (H, the eye button, or by itself)
   const privacyHidden = usePrivacyMode();
   // Opening Tools hides plans first, if that setting is on
   useLayoutEffect(() => {
@@ -974,6 +990,8 @@ export default function App() {
           <ExportStudioModal
             key={activeBinder.id}
             open={exportOpen}
+            startOn={exportStart.on}
+            openKey={exportStart.n}
             onClose={() => setExportOpen(false)}
             binder={activeBinder}
             schedule={schedule}

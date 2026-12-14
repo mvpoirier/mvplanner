@@ -16,6 +16,9 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 ### Changed
 - **Your old to-dos became notes** the first time a file opens (also from sync files, backups and Saved versions): same words and class; a due date is added to the words, for example *Mark tests (due Thu 17 Dec)*; ticked to-dos stay in the Archive. Notes keep their class colour, class filter, categories, ink, Archive and ↩ Put back. Nothing is deleted from your file.
 - **Move plan to next lesson**, bumps, schedule changes and drag-moving a lesson no longer carry to-dos along (there are none). The phone Notes tab no longer shows a to-do count.
+## [1.31.0] — 2026-12-14
+### Added
+- **Seven more toolbar buttons** to choose in Customise toolbar: **Seating plans**, **Groups** and **Class lists** (each opens Tools on that tab), **Go to today**, **ID cards** (opens Print / Export on the ID card), **Undo** and **Redo**. Your current toolbar is unchanged.
 
 ## [1.30.6] — 2026-12-14
 ### Fixed
