@@ -53,6 +53,8 @@ describe('Agenda, menu bar and reminders', () => {
     expect(dueReminders([p3], 740, { ...DEFAULT_REMINDER_PREFS, skips: ['k-p3'] }, new Set())).toEqual([]);
     expect(dueReminders([p3], 750, { ...DEFAULT_REMINDER_PREFS, leadMin: 0 }, new Set())).toEqual([p3]);
     expect(reminderText(p3, 740, true)).toBe('In 10 min · P3 9.7 SCI at 12:30 — Lab report');
+    // an event title that already ends with its time says the time once
+    expect(reminderText({ ...p3, title: '📅 Drill 12:30' }, 740, false)).toBe('In 10 min · P3 📅 Drill at 12:30');
   });
 
   it('gives a timed Replace event its reminder at its own time, not at the start of the row', () => {

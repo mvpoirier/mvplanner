@@ -10,6 +10,14 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.30.4] — 2026-12-14
+### Fixed
+- **Reminders:** the "Next reminder" line now counts events set to *Always remind me* and lessons with a to-do, like the real reminders do.
+- **Reminder text** no longer says a timed event's time twice ("Drill 10:40 at 10:40").
+- **Random range:** big numbers show with commas on the buttons and in the draw count.
+- **Coin flip:** muting during a flip now silences the result sound too. The Timer's *Test sound* still plays when muted (it is a volume check), and its tooltip says so.
+- **Setup wizard** starts at step 1 with a fresh timetable each time you open it again.
+
 ## [1.30.3] — 2026-12-14
 ### Fixed
 - **Board in dark themes (Chalkboard, Midnight…):** cards and fields on the Board are light with dark text again, so they can be read.

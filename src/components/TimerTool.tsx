@@ -306,7 +306,7 @@ export const TimerTab: React.FC = () => {
             <button type="button" className={`${primary} text-[14px] px-6 py-2`} onClick={() => { unlockAudio(); start(); }}>
               <Play className="w-4 h-4" /> Start · {formatClock(totalMs(cfg))}
             </button>
-            <button type="button" className={btn} onClick={() => { unlockAudio(); playChime(); }}>
+            <button type="button" className={btn} title="Plays the chime even when sound is muted, so you can check the volume" onClick={() => { unlockAudio(); playChime(); }}>
               Test sound
             </button>
           </div>
