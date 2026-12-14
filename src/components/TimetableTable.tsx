@@ -517,7 +517,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                         ev={slot.replacedBy}
                         code={slot.course?.code ?? null}
                         planLine={plainText(plan?.text ?? '').trim().split('\n')[0] ?? ''}
-                        canMove={!binder.archived && !!slot.course && !!(plan?.text.trim() || plan?.unit || (binder.tasks ?? []).some((t) => !t.doneAt && t.dueKey === `${day.iso}__${period.id}`))}
+                        canMove={!binder.archived && !!slot.course && !!(plan?.text.trim() || plan?.unit)}
                         onOpen={() => openEventEditor({ id: slot.replacedBy!.id, onDay: day.iso })}
                         onMove={() => moveReplaced(day.iso, period.id)}
                       />

@@ -120,10 +120,4 @@ describe('Divider rows (v1.30.6)', () => {
     expect(summarise(ws2).notes).toBe(before.notes + 1);
     expect(summarise(ws2).lessons).toBe(before.lessons);
   });
-  it('Saved versions does not count notes as tasks', () => {
-    const ws = createInitialWorkspace();
-    const b = ws.binders[ws.activeBinderId];
-    const ws2 = { ...ws, binders: { ...ws.binders, [b.id]: { ...b, tasks: [{ id: 'n1', cat: 'x', text: 'a note', note: true, createdAt: '2026-12-14T00:00:00Z', order: 1 } as never] } } };
-    expect(summarise(ws2).tasks).toBe(summarise({ ...ws, binders: { ...ws.binders, [b.id]: { ...b, tasks: [] } } }).tasks);
-  });
 });

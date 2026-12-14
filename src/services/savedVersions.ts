@@ -58,7 +58,7 @@ export function summarise(ws: PlannerWorkspace): VersionSummary {
       0,
     ),
     units: binders.reduce((n, b) => n + Object.keys(b.units ?? {}).length, 0),
-    tasks: binders.reduce((n, b) => n + (b.tasks ?? []).filter((t) => !t.note && !t.doneAt).length, 0),
+    tasks: binders.reduce((n, b) => n + (b.tasks ?? []).filter((t) => !t.doneAt).length, 0),
     events: binders.reduce((n, b) => n + allEvents(b).length, 0),
     timetables: binders.length,
   };

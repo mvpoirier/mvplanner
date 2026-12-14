@@ -343,8 +343,7 @@ export function moveReplacedLesson(
   let droppedPlan: CellPlan | undefined;
   let droppedKey: string | undefined;
   const there = plans[next.key];
-  // A task-only move just carries the to-do; it must not push the next lesson's plan anywhere.
-  if (hasPlan && there && (there.text.trim() || there.unit)) {
+  if (there && (there.text.trim() || there.unit)) {
     const bumped = smartBumpForward(binder, courseId, next.date, next.periodId, 'blank', schedule);
     plans = bumped.nextCellPlans;
     lessonMoves = bumped.lessonMoves ?? [];
