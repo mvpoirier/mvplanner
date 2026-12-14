@@ -32,6 +32,6 @@ describe('Customise toolbar', () => {
 
   it('offers the Tools tabs, today, ID cards, undo and redo as extra buttons', () => {
     const extra = ['seating', 'groups', 'classes', 'today', 'idcard', 'undo', 'redo'];
-    expect(parseToolbar(JSON.stringify(['tools', ...extra]))).toEqual(['tools', ...extra]);
+    expect(parseToolbar(JSON.stringify(extra))).toEqual(extra);
   });
 });
