@@ -229,3 +229,11 @@ html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [rol
 html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .border-\[\#1d3f7a\] { border-color: var(--th-btn); }
 html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-\[\#eef3fb\] { background-color: color-mix(in srgb, var(--th-btn) 14%, var(--th-paper)); }
 html[data-themed] .floating-toolbar { background: var(--th-paper); border-color: var(--th-surface-line); color: var(--th-text); }
+
+/* The Board's columns are always light (so they read on a projector): keep their cards and fields light
+   in dark themes too, instead of dark paper under dark text (v1.30.3). */
+html[data-themed] .tasks-board-col :is(.task-edit, .task-edit-row select, .task-edit-row input, .task-add-input, .task-add-date, .task-add-lbl select, .task-cat-name, .task-row.task-card) {
+  background: #fff;
+  color: #1e293b;
+  border-color: #e2e8f0;
+}

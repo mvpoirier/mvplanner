@@ -1813,3 +1813,8 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 :where(button, a, [tabindex], select, summary, [role="button"]):focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
 .tt-slot:focus-visible, .tt-divider-row td:focus-visible { outline: 3px solid #1d4ed8; outline-offset: -3px; }
 .sticky-note:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+
+/* Dark themes (v1.30.3): late dates and the week number stay readable on dark paper */
+html[data-th-dark="1"] .task-due.late:not(.tasks-board-col .task-due),
+html[data-th-dark="1"] .lesson-task-badge.late { color: var(--th-ink-red); }
+html[data-th-dark="1"] .tt-hdr-corner .wk-n { color: var(--th-text); }

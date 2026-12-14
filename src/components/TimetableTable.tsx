@@ -684,7 +684,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                         <Trash2 className="w-3 h-3" strokeWidth={2.2} />
                       </button>
                     )}
-                    {nowHere && day.iso === today && !slot.exceptionKind && (
+                    {nowHere && day.iso === today && (!slot.exceptionKind || !!slot.replacedBy) && (
                       <NowOverlay
                         look={look}
                         info={nowHere}

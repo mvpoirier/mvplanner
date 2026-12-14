@@ -405,4 +405,10 @@ table[data-pt="board"][data-pt-scr="dark"] .tt-divider-row td:first-child { back
 table[data-pt-col="slim"] .tt-divider-row > td:first-child { white-space: normal; line-height: 1.05; text-align: center; padding: 1px 2px !important; overflow: hidden; }
 table[data-pt-col="slim"] .tt-divider-row > td:first-child .pt-bname { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 table[data-pt-col="slim"] .tt-divider-row > td:first-child .pt-btimes { display: block; font-size: 7.5px; white-space: nowrap; }
+/* Wide column in a narrow window: stack break names and times the same way, so neither is cut */
+@media (max-width: 900px) {
+  table[data-pt-col="wide"] .tt-divider-row > td:first-child { white-space: normal; line-height: 1.05; padding: 1px 2px !important; overflow: hidden; }
+  table[data-pt-col="wide"] .tt-divider-row > td:first-child .pt-bname,
+  table[data-pt-col="wide"] .tt-divider-row > td:first-child .pt-btimes { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 `;

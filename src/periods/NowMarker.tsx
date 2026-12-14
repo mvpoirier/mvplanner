@@ -126,7 +126,7 @@ export const NOW_CSS = `
 .pt-now-line i { position: absolute; left: -1px; top: -4px; width: 10px; height: 10px; border-radius: 10px; background: var(--pt-now); }
 .pt-now-line span { position: absolute; right: 4px; top: 3px; font-size: 9.5px; font-weight: 800; }
 .pt-now-ring { position: absolute; right: 5px; bottom: 5px; width: 38px; height: 38px; }
-.pt-now-chip, .pt-next-chip { position: absolute; right: 4px; top: 3px; font-size: 9px; font-weight: 800; color: #fff; background: var(--pt-now); border-radius: 999px; padding: 1px 7px; white-space: nowrap; letter-spacing: 0.01em; }
+.pt-now-chip, .pt-next-chip { position: absolute; right: 4px; top: 3px; font-size: 9px; font-weight: 800; color: #fff; background: var(--pt-now); border-radius: 999px; padding: 1px 7px; white-space: nowrap; letter-spacing: 0.01em; max-width: calc(100% - 8px); overflow: hidden; text-overflow: ellipsis; }
 .pt-next-chip { background: color-mix(in srgb, var(--pt-now) 80%, #1e293b); opacity: 0.85; z-index: 3; pointer-events: none; }
 .pt-now-ribbon { position: absolute; right: -26px; top: 10px; transform: rotate(45deg); background: var(--pt-now); color: #fff; font-weight: 800; font-size: 9px; padding: 1px 28px; }
 .pt-now-under { position: absolute; right: 6px; bottom: 5px; font-size: 9.5px; font-weight: 800; }
@@ -136,6 +136,7 @@ export const NOW_CSS = `
 .pt-cell.pt-now-hl { box-shadow: inset 0 0 0 2.5px var(--pt-now) !important; }
 .pt-cell.pt-ink.pt-now-hl { box-shadow: none !important; background-image: linear-gradient(100deg, transparent 4%, rgba(253, 224, 71, 0.65) 6%, rgba(253, 224, 71, 0.8) 90%, transparent 94%) !important; }
 .pt-label-now { display: inline-block; margin-top: 3px; font-size: 8.5px; font-weight: 800; color: #fff; background: var(--pt-now); border-radius: 999px; padding: 0 6px; font-family: inherit; letter-spacing: 0; }
+@media print { .pt-now, .pt-now-line, .pt-now-ring, .pt-now-chip, .pt-next-chip, .pt-now-ribbon, .pt-now-under, .pt-now-digital, .pt-now-note, .pt-label-now, .pt-break-chip { display: none !important; } .pt-cell.pt-now-hl, .pt-cell.pt-ink.pt-now-hl { box-shadow: none !important; background-image: none !important; } }
 .pt-break-chip { display: inline-block; margin-left: 4px; font-size: 8.5px; font-weight: 800; color: #fff; background: var(--pt-now); border-radius: 999px; padding: 0 6px; vertical-align: 1px; }
 `;
 

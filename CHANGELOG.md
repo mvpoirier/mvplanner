@@ -10,6 +10,14 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.30.3] — 2026-12-14
+### Fixed
+- **Board in dark themes (Chalkboard, Midnight…):** cards and fields on the Board are light with dark text again, so they can be read.
+- **Retro Terminal:** the Today tab is readable.
+- **Dark themes:** late due dates and the week number in the corner are easier to read.
+- **Now marker:** a Replace event (like an assembly) that is happening now shows the Now marker, the chip no longer gets cut off in a narrow lesson column, and nothing of it shows in browser Print.
+- **Narrow windows with the Wide period column:** break names and times stack instead of being cut off.
+
 ## [1.30.2] — 2026-12-14
 ### Fixed
 - **Move plan to next lesson no longer loses the year's last lesson.** When the class has no later lesson free, that lesson goes to Class View under “Not placed”, and the toast says so. A replaced lesson that only has a to-do attached can now be moved too, and the to-do goes with it.

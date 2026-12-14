@@ -269,7 +269,8 @@ html[data-th-tabs="square"] .binder-tab { border-radius: 0; }
 html[data-th-tabs="slim"] .binder-tab { padding: 6px 3px 6px 6px; font-size: 9.5px; height: 44px; border-radius: 0 5px 5px 0; }
 html[data-th-tabs="slim"] .binder-tab.active { padding-left: 12px; }
 html[data-th-flair="pop"] .binder-tab { border: 2px solid #111; border-left: none; box-shadow: 2px 2px 0 #111; font-size: 9.5px; }
-html[data-th-flair="terminal"] .binder-tab { border: 1px solid #39ff14; border-left: none; color: #39ff14 !important; }
+html[data-th-flair="terminal"] .binder-tab { border: 1px solid #39ff14; border-left: none; }
+html[data-th-flair="terminal"] .binder-tab:not(.binder-tab-today) { color: #39ff14 !important; }
 html[data-th-flair="terminal"] .binder-tab.active { background: #143214 !important; }
 html[data-th-dark="1"] .binder-tab { box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.5); }
 
