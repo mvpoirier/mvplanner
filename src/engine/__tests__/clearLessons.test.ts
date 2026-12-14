@@ -22,12 +22,26 @@ describe('Clear lessons', () => {
     expect(plan.lessons).toBeGreaterThan(0);
     const after = applyClear(binder, plan, o);
     for (const k of Object.keys(after.cellPlans)) {
-      if (parseCellKey(k).date === first) expect(after.cellPlans[k].text).toBe('');
+      // break and lunch notes are not lessons, so they stay
+      const row = binder.periods.find((p) => p.id === parseCellKey(k).periodId);
+      if (parseCellKey(k).date === first && row?.acceptsCourses) expect(after.cellPlans[k].text).toBe('');
     }
     const others = keys.filter((k) => parseCellKey(k).date !== first);
     for (const k of others) expect(after.cellPlans[k].text).toBe(binder.cellPlans[k].text);
     // the timetable itself is untouched
     expect(after.cycleGrid).toEqual(binder.cycleGrid);
+  });
+
+  it('leaves break notes alone when clearing all classes', () => {
+    const { binder, schedule } = setup();
+    const brk = binder.periods.find((p) => !p.acceptsCourses)!;
+    const day = Object.values(schedule.daysByIso)[0];
+    const key = `${day.iso}__${brk.id}`;
+    const b = { ...binder, cellPlans: { ...binder.cellPlans, [key]: { text: 'Meet Sam', ink: 'pencil' as const } } };
+    const o = { from: binder.startDate, to: binder.endDate, units: false, notes: false };
+    const plan = planClear(b, schedule, o);
+    expect(plan.keys).not.toContain(key);
+    expect(applyClear(b, plan, o).cellPlans[key].text).toBe('Meet Sam');
   });
 
   it('can limit clearing to one class', () => {
@@ -86,5 +100,7 @@ describe('Saved versions', () => {
     expect(s.timetables).toBe(1);
     expect(formatSummary({ lessons: 1, notes: 1, units: 1, timetables: 2 })).toBe('2 timetables · 1 lesson planned · 1 note · 1 unit');
     expect(formatSummary({ lessons: 0, notes: 2, units: 0 })).toBe('0 lessons planned · 2 notes · 0 units');
+    expect(formatSummary({ lessons: 0, notes: 0, units: 0, tasks: 3, events: 1 })).toBe('0 lessons planned · 0 notes · 0 units · 3 tasks · 1 event');
+    expect(summarise(createInitialWorkspace()).tasks).toBeTypeOf('number');
   });
 });

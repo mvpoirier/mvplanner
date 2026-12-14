@@ -312,10 +312,15 @@ export function takeSavedBy(ws: PlannerWorkspace | null): {
   return { workspace: rest as PlannerWorkspace, savedBy: ok ? savedBy : null, linkedApps: links };
 }
 
+/** The Mac user name stays out of the sync file: /Users/<name>/... travels as ~/... (the cloud place still reads the same). */
+export function shortSyncPath(path: string): string {
+  return path.replace(/^\/Users\/[^/]+\//, '~/');
+}
+
 /** Adds (or refreshes) this app's signature. */
 export function signLinkedApps(prior: SyncLinkedApps, by: SyncSavedBy, path?: string): SyncLinkedApps {
   return by.app === 'mac'
-    ? { ...prior, mac: { at: by.at, ...(path ? { path } : {}) } }
+    ? { ...prior, mac: { at: by.at, ...(path ? { path: shortSyncPath(path) } : {}) } }
     : { ...prior, [by.app]: { at: by.at, ...(by.browser ? { browser: by.browser } : {}) } };
 }
 

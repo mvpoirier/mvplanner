@@ -3,7 +3,8 @@
 // app storage (IndexedDB). Encrypted with the passphrase when the local lock is on.
 
 import { get as idbGet, set as idbSet } from 'idb-keyval';
-import type { PlannerWorkspace } from '../types/planner';
+import { parseCellKey, type AcademicYearBinder, type PlannerWorkspace } from '../types/planner';
+import { allEvents } from '../engine/events';
 import { decryptJSON, encryptJSON, isEncryptedEnvelope, type EncryptedEnvelope } from '../store/cryptoLock';
 
 const KEY = 'mvplanner-saved-versions';
@@ -16,6 +17,9 @@ export interface VersionSummary {
   lessons: number;
   notes: number;
   units: number;
+  /** Tasks and events in the copy (missing in copies saved before v1.30.2). */
+  tasks?: number;
+  events?: number;
   /** Timetables in the copy (missing in copies saved before v1.11). */
   timetables?: number;
 }
@@ -33,11 +37,16 @@ export function localDay(d = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+const isLessonRow = (b: AcademicYearBinder, key: string) => {
+  const row = b.periods.find((p) => p.id === parseCellKey(key).periodId);
+  return !row || row.acceptsCourses;
+};
+
 /** Counts across every timetable, since restoring a version replaces them all. */
 export function summarise(ws: PlannerWorkspace): VersionSummary {
   const binders = Object.values(ws.binders ?? {});
   return {
-    lessons: binders.reduce((n, b) => n + Object.values(b.cellPlans).filter((p) => p.text.trim()).length, 0),
+    lessons: binders.reduce((n, b) => n + Object.entries(b.cellPlans).filter(([k, p]) => p.text.trim() && isLessonRow(b, k)).length, 0),
     notes: binders.reduce(
       (n, b) =>
         n +
@@ -47,6 +56,8 @@ export function summarise(ws: PlannerWorkspace): VersionSummary {
       0,
     ),
     units: binders.reduce((n, b) => n + Object.keys(b.units ?? {}).length, 0),
+    tasks: binders.reduce((n, b) => n + (b.tasks ?? []).filter((t) => !t.doneAt).length, 0),
+    events: binders.reduce((n, b) => n + allEvents(b).length, 0),
     timetables: binders.length,
   };
 }
@@ -60,6 +71,8 @@ export function formatSummary(s: VersionSummary): string {
     `${plural(s.lessons, 'lesson')} planned`,
     plural(s.notes, 'note'),
     plural(s.units, 'unit'),
+    ...(s.tasks !== undefined ? [plural(s.tasks, 'task')] : []),
+    ...(s.events !== undefined ? [plural(s.events, 'event')] : []),
   ]
     .filter(Boolean)
     .join(' · ');

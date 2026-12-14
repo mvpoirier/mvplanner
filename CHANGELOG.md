@@ -10,6 +10,18 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.30.2] — 2026-12-14
+### Fixed
+- **Move plan to next lesson no longer loses the year's last lesson.** When the class has no later lesson free, that lesson goes to Class View under “Not placed”, and the toast says so. A replaced lesson that only has a to-do attached can now be moved too, and the to-do goes with it.
+- **Sync conflict, “Keep this device's copy”:** the other copy is saved in Saved versions first, so neither choice can lose work.
+- **Privacy mode now hides hover tooltips** on timetable cells, which used to show break notes, events and lesson text.
+- **Absent names** are kept for one day only and are forgotten when their timetable is deleted. Picked names go with the timetable too.
+- **The sync file no longer carries your Mac user name** (`/Users/<name>/…` is saved as `~/…`).
+- **Clear lessons (All classes) leaves break and lunch notes alone.**
+- **Edit schedule warns** when events repeat on cycle days the new cycle does not have.
+- **Saved versions list** now counts to-dos and events, and counts break notes as notes, not lessons.
+- Privacy mode help says Printing, exports and Full backup are not affected.
+
 ## [1.30.1] — 2026-12-14
 ### Changed
 - **Modern notes are yellow by default** and you can pick the note colour (swatches or any colour) under ⌄ beside Notes → Modern. The class colour stays as the stripe down the side; to-dos keep their class colour.

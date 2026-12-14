@@ -735,6 +735,9 @@ export function useLocalFileSync(): FileSyncControls {
           patch({ status: 'idle', conflictFileWorkspace: null, error: null });
           await signIfNeeded();
         } else {
+          // The file's copy is about to be overwritten: keep it in Saved versions so neither choice loses work.
+          const theirs = state.conflictFileWorkspace;
+          if (theirs && !isUntouchedDemo(theirs)) await saveVersion(theirs, 'before-restore', passphrase());
           await writeNow(); // overwrite the file with this browser's copy
         }
       } catch (err) {

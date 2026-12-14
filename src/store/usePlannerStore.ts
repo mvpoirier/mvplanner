@@ -1,6 +1,7 @@
 // Zustand workspace store with IndexedDB persistence, Undo/Redo history,
 // optional AES-GCM local lock, and multi-year Binder Shelf actions.
 
+import { forgetTimetableNames } from '../services/deviceNames';
 import { create } from 'zustand';
 import { get as idbGet, set as idbSet } from 'idb-keyval';
 import {
@@ -546,10 +547,21 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         get().showToast('Nothing to move: no plan here, or no later lesson of this class.');
         return;
       }
-      putBinder(remapTaskLessons({ ...binder, cellPlans: res.cellPlans }, courseId!, res.lessonMoves));
+      // The last lesson of the year has nowhere to go: keep it in Class View's "Not placed" list.
+      const dropped =
+        res.droppedPlan && res.droppedKey
+          ? [{ id: `up-${Date.now()}-move`, courseId: courseId!, plan: res.droppedPlan, wasKey: res.droppedKey }]
+          : [];
+      putBinder(
+        remapTaskLessons(
+          { ...binder, cellPlans: res.cellPlans, ...(dropped.length ? { unplaced: [...(binder.unplaced ?? []), ...dropped] } : {}) },
+          courseId!,
+          res.lessonMoves,
+        ),
+      );
       const [d] = res.toKey.split('__');
       const code = binder.courses[courseId!]?.code ?? '';
-      get().showToast(`Moved the ${code} plan to its next lesson (${schedule.daysByIso[d]?.dow ?? ''} ${schedule.daysByIso[d]?.shortDate ?? d}). ${modKey()}Z to undo.`);
+      get().showToast(`Moved the ${code} plan to its next lesson (${schedule.daysByIso[d]?.dow ?? ''} ${schedule.daysByIso[d]?.shortDate ?? d}).${dropped.length ? ' The last lesson of the year had no room, so it is in Class View under “Not placed”.' : ''} ${modKey()}Z to undo.`);
     },
 
     bumpCourseForward: (courseId, date, periodId, scope) => {
@@ -674,6 +686,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       }
       const binders = { ...ws.binders };
       delete binders[binderId];
+      forgetTimetableNames([binderId]);
       const activeBinderId = ws.activeBinderId === binderId ? Object.keys(binders)[0] : ws.activeBinderId;
       commit({ ...ws, activeBinderId, binders }, { extra: { ...todayNav(binders[activeBinderId]), selectedCell: null } });
       get().showToast(`Deleted “${ws.binders[binderId].title}”. A copy is in Saved versions. ${modKey()}Z to undo.`);
@@ -717,6 +730,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     openFreshDemo: () => {
       const ws = get().workspace;
       const demo = createDemoBinder();
+      forgetTimetableNames(Object.keys(ws.binders).filter((id) => id !== DEMO_BINDER_ID));
       commit(
         { ...ws, activeBinderId: demo.id, binders: { ...ws.binders, [demo.id]: demo } },
         { extra: { ...todayNav(demo), selectedCell: null } },

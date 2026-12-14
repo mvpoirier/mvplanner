@@ -19,7 +19,7 @@ import { eventLabel } from '../engine/events';
 import { openEventEditor } from './EventEditor';
 import { BreakNoteInput, CellMenu, EventChip, ReplacedSlot, type CellMenuState } from './EventBits';
 import { dropLesson } from './LessonClipboard';
-import { isPrivate } from '../store/privacy';
+import { isPrivate, usePrivacy } from '../store/privacy';
 import { editActiveTextarea } from './FloatingEditBar';
 import { RichLine } from './RichText';
 import { useTouchEdit } from './phone/touchEdit';
@@ -129,6 +129,8 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   const reminderSkips = useReminderPrefs().skips;
   const showToast = usePlannerStore((st) => st.showToast);
   const moveReplaced = usePlannerStore((st) => st.moveReplacedLesson);
+  // Hover tooltips repeat plans, break notes and events, so they go while plans are hidden.
+  const privacyHidden = usePrivacy().hidden;
   /** Break note being typed (cell key). */
   const [breakEdit, setBreakEdit] = useState<string | null>(null);
   const [menu, setMenu] = useState<CellMenuState | null>(null);
@@ -283,7 +285,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                       data-cls={slot.course && themed && !band ? '' : undefined}
                       data-cell={key}
                       style={style}
-                      title={tip || undefined}
+                      title={privacyHidden ? undefined : tip || undefined}
                       tabIndex={canWrite && !editing ? 0 : undefined}
                       aria-label={canWrite ? cellLabel(d.dow, d.shortDate, period.label, undefined, plan?.text) : undefined}
                       onKeyDown={(e) => {

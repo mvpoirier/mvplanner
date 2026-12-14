@@ -2,6 +2,7 @@
 // Names are saved with the timetable (so they sync); absent ticks and who has been picked stay
 // on this device only and are keyed by date or class.
 
+import { pruneOldAbsent } from '../services/deviceNames';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { AcademicYearBinder } from '../types/planner';
@@ -121,6 +122,7 @@ export const ClassroomToolsModal: React.FC<{
 
   // Absent today (this device)
   const [absent, setAbsent] = useState<string[]>([]);
+  useEffect(() => pruneOldAbsent(todayISO()), [open]);
   useEffect(() => setAbsent(readJson<string[]>(absentKey(binder.id, courseId), [])), [binder.id, courseId, open]);
   const toggleAbsent = (name: string) => {
     const next = absent.includes(name) ? absent.filter((n) => n !== name) : [...absent, name];
