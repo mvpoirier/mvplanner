@@ -1746,54 +1746,6 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 .task-cat-swatches button { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.12); cursor: pointer; }
 .task-cat-swatches button.on { outline: 2px solid #2563eb; outline-offset: 1px; }
 
-/* Board */
-.tasks-board-cols { flex: 1; min-height: 0; overflow: auto; display: flex; gap: 10px; align-items: flex-start; padding: 14px 20px 20px; }
-.tasks-board-col {
-  flex: 1 0 190px;
-  max-width: 260px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 8px 8px 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  font: 500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
-  color: #1e293b;
-  --th-text: #1e293b;
-  --th-muted: #64748b;
-}
-.task-row.task-card { background: #fff; border: 1px solid #e2e8f0; padding: 5px 18px 5px 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
-/* Readable when the Board is shown to a class */
-.tasks-board-col { font-size: 14px; flex-basis: 220px; max-width: 300px; }
-.tasks-board-col .task-text { font-size: 14px; line-height: 1.3; }
-.tasks-board-col .task-due { font-size: 12px; }
-@media (pointer: coarse) { .tasks-board-hint { display: none; } } /* dragging needs a mouse */
-.tasks-board-add { align-self: flex-start; border: 0; background: none; color: #15803d; font-weight: 700; cursor: pointer; }
-
-/* Lesson badge: a task due in this lesson (TimetableTable.tsx) */
-.lesson-task-badge {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  width: 100%;
-  margin-top: auto;
-  padding: 1px 4px;
-  border: 0;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--th-paper, #fff) 55%, transparent);
-  color: var(--th-text, #334155);
-  font: 600 9.5px/12px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
-  text-align: left;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.lesson-task-badge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lesson-task-badge.late { color: #b91c1c; }
-.lesson-task-badge:hover { background: color-mix(in srgb, var(--th-paper, #fff) 85%, transparent); }
-@media print { .lesson-task-badge { display: none !important; } }
-/* Keep the hover trash can clear of a task badge */
-.tt-slot:has(.lesson-task-badge) .cell-trash { bottom: 20px; }
 
 /* Tools → Random: a coin spins on its edge, dice wobble while they tumble. */
 @keyframes random-coin-flip {
@@ -1816,6 +1768,4 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 .sticky-note:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
 
 /* Dark themes (v1.30.3): late dates and the week number stay readable on dark paper */
-html[data-th-dark="1"] .task-due.late:not(.tasks-board-col .task-due),
-html[data-th-dark="1"] .lesson-task-badge.late { color: var(--th-ink-red); }
 html[data-th-dark="1"] .tt-hdr-corner .wk-n { color: var(--th-text); }

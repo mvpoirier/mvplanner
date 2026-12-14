@@ -1,4 +1,4 @@
-// Privacy mode (v1.28.0): hides lesson plans, notes, tasks and events on screen, for example while
+// Privacy mode (v1.28.0): hides lesson plans, notes and events on screen, for example while
 // Tools are on the projector. Class names, colours and times stay. H or the eye button toggles it.
 // • usePrivacyMode: puts .privacy-on on <html> (privacy.css does the blur), runs the auto-hide
 //   timer, and stops double-click / right-click / Enter / taps from opening hidden content.
@@ -28,9 +28,9 @@ export function privateHint(): void {
 }
 
 // Places where a click, double-click, right-click or Enter would open or change hidden content.
-const GUARD_EDIT = '.tt-table, .notes-panel-body, .tasks-panel, .tasks-board-cols, .binder-search-results';
+const GUARD_EDIT = '.tt-table, .notes-panel-body, .tasks-panel, .binder-search-results';
 const GUARD_TAP =
-  '.notes-panel-body, .tasks-panel, .tasks-board-cols, .binder-search-results, .ph-card, .ph-free, .ph-divider, .ph-wc, .ph-summary, .ph-wnotes, .ph-panel, .cell-trash';
+  '.notes-panel-body, .tasks-panel, .binder-search-results, .ph-card, .ph-free, .ph-divider, .ph-wc, .ph-summary, .ph-wnotes, .ph-panel, .cell-trash';
 
 /** Toggle, auto-hide and guards. Call once, in App. */
 export function usePrivacyMode(): boolean {
@@ -58,7 +58,7 @@ export function usePrivacyMode(): boolean {
     };
   }, [hidden, autoMin]);
 
-  // While hidden: nothing inside the timetable, notes or tasks opens
+  // While hidden: nothing inside the timetable or notes opens
   useEffect(() => {
     if (!hidden) return;
     const inside = (e: Event, sel: string) => (e.target as Element | null)?.closest?.(sel);
@@ -156,7 +156,7 @@ export const PrivacySettings: React.FC = () => {
           </button>
         </div>
         <p className="privacy-sub">
-          Hides lesson plans, notes, tasks and events on screen. Class names, colours and times stay. Printing, exports and Full backup are not affected.
+          Hides lesson plans, notes and events on screen. Class names, colours and times stay. Printing, exports and Full backup are not affected.
         </p>
         <button type="button" className="privacy-main" onClick={() => setPrivate(!prefs.hidden)}>
           {prefs.hidden ? 'Show plans' : 'Hide plans now'} <kbd>H</kbd>

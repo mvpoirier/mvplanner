@@ -15,7 +15,6 @@ export const TOOLBAR_IDS = [
   'themes',
   'timer',
   'random',
-  'board',
   'sync',
   'holidays',
   'versions',

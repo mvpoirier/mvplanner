@@ -232,18 +232,11 @@ describe('Replaced lessons, break notes and reminders', () => {
     expect(res.droppedKey).toBe(last.key);
   });
 
-  it('Move plan works for a lesson that only has an open task', () => {
+  it('Move plan does nothing for a lesson with no plan', () => {
     const courseId = p3course();
     const slots = listValidCourseSlots(base, courseId!);
-    const b: AcademicYearBinder = {
-      ...base,
-      cellPlans: {},
-      tasks: [{ id: 't1', text: 'Mark labs', cat: courseId!, order: 0, createdAt: '2026-11-01T00:00:00Z', dueKey: slots[0].key }],
-    };
-    const res = moveReplacedLesson(b, courseId!, slots[0].date, slots[0].periodId);
-    expect(res?.toKey).toBe(slots[1].key);
-    expect(res?.lessonMoves[0]).toEqual([slots[0].key, slots[1].key]);
-    expect(moveReplacedLesson({ ...b, tasks: [] }, courseId!, slots[0].date, slots[0].periodId)).toBeNull();
+    const b: AcademicYearBinder = { ...base, cellPlans: {} };
+    expect(moveReplacedLesson(b, courseId!, slots[0].date, slots[0].periodId)).toBeNull();
   });
 
   it('a break note becomes a reminder item, forced when 🔔 is on', () => {

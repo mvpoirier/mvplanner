@@ -5,7 +5,6 @@ import React, { useMemo, useRef, useState } from 'react';
 import { cellKey, type AcademicYearBinder, type PeriodRow } from '../../types/planner';
 import { resolveSlot, type ResolvedDay, type ResolvedWeek } from '../../engine/cycleEngine';
 import { swipeDirection } from '../../engine/phoneDay';
-import { isLate, lessonTaskKey, tasksByLesson } from '../../engine/tasks';
 import { todayISO } from '../../engine/dateUtils';
 import { classVars, isPlainDefault } from '../../themes/engine';
 import { useActiveTheme } from '../../themes/useTheme';
@@ -29,7 +28,6 @@ interface PhoneDayViewProps {
   nowMin: number;
   selectedCell: SelectedCell | null;
   onOpenLesson: (date: string, periodId: string) => void;
-  onShowTasks: (courseId: string) => void;
   onSwipe: (dir: 'next' | 'prev') => void;
 }
 
@@ -48,12 +46,10 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
   nowMin,
   selectedCell,
   onOpenLesson,
-  onShowTasks,
   onSwipe,
 }) => {
   const theme = useActiveTheme(mondayIso);
   const themed = !isPlainDefault(theme);
-  const lessonTasks = useMemo(() => tasksByLesson(binder), [binder]);
   const today = todayISO();
   const isToday = day.iso === today;
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -241,8 +237,6 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                       : slot.course?.color ?? plainBg(p, slot.banners.length > 0, slot.exceptionKind),
                   color: slot.course?.textColor ?? undefined,
                 };
-          const due = slot.course ? lessonTasks.get(lessonTaskKey(key, slot.courseId!)) : undefined;
-          const late = !!due?.some((t) => isLate(t, today));
 
           return (
             <div key={p.id} className="ph-row">
@@ -296,19 +290,6 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                       ))}
                     </div>
                   )
-                )}
-                {due && due.length > 0 && (
-                  <button
-                    type="button"
-                    className={`ph-task-badge${late ? ' late' : ''}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onShowTasks(slot.courseId!);
-                    }}
-                    title={due.map((t) => t.text).join('\n')}
-                  >
-                    ☑ {due.length} task{due.length > 1 ? 's' : ''} due{late ? ' · late' : ''}
-                  </button>
                 )}
                 {!slot.exceptionKind && overlay(slot.course && themed ? undefined : slot.course?.color)}
               </div>

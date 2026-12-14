@@ -236,37 +236,16 @@ describe('v1.24.1 edit stamps and the untouched Demo (review 11)', () => {
 });
 
 describe('v1.24.2 tasks safety (review 14 and 12.6)', () => {
-  it('14.1: a bump in the store takes the task along, and Undo brings it back', () => {
-    const courseId = 'PHY10';
-    const slots = listValidCourseSlots(binder(), courseId);
-    const [a, b] = [slots[3], slots[4]];
-    store().updateActiveBinder((x) => ({
-      ...x,
-      cellPlans: { [a.key]: { text: 'Lab', ink: 'pencil' } },
-      tasks: [{ id: 't', text: 'Goggles', cat: courseId, order: 0, due: a.date, dueKey: a.key, createdAt: '2026-12-08T00:00:00Z' }],
-    }));
-    store().bumpCourseForward(courseId, a.date, a.periodId, 'blank');
-    expect(binder().tasks![0]).toMatchObject({ dueKey: b.key, due: b.date });
-    store().undo();
-    expect(binder().tasks![0].dueKey).toBe(a.key);
+  it('v1.31.0: an old file with to-dos comes in as plain notes (due date in the words), once', () => {
+    const old = structuredClone(store().workspace);
+    const id = old.activeBinderId;
+    old.binders[id].tasks = [
+      { id: 't', text: 'Goggles', cat: 'PHY10', order: 0, due: '2026-12-17', dueKey: '2026-12-17__P1', createdAt: '2026-12-08T00:00:00Z' },
+    ];
+    const nb = normaliseWorkspace(old)!.binders[id];
+    expect(nb.tasks![0]).toMatchObject({ note: true, text: 'Goggles (due Thu 17 Dec)', cat: 'PHY10' });
+    expect(nb.tasks![0].dueKey).toBeUndefined();
   });
-
-  it('14.2: cloning to a new year clears tasks, pinned notes and events but keeps categories', () => {
-    store().updateActiveBinder((x) => ({
-      ...x,
-      tasks: [{ id: 't', text: 'Old task', cat: 'other', order: 0, createdAt: '2026-12-08T00:00:00Z' }],
-      taskCategories: [{ id: 'c', name: 'Admin', color: '#e2e8f0' }],
-      pinnedNotes: [{ id: 'p', text: 'Old pin', ink: 'pencil', since: '2026-12-07' }],
-      events: [{ id: 'e', title: 'Trip', color: '#fde7b0', repeat: 'once', start: '2026-12-09', end: '2026-12-09', rows: [] } as never],
-    }));
-    const id = store().cloneBinderToNewYear(binder().id, 'Next year', '2027-08-20', '2028-06-20', '2027-08-20');
-    const c = store().workspace.binders[id];
-    expect(c.tasks).toEqual([]);
-    expect(c.pinnedNotes).toEqual([]);
-    expect(c.events).toEqual([]);
-    expect(c.taskCategories).toEqual([{ id: 'c', name: 'Admin', color: '#e2e8f0' }]);
-  });
-
   it('12.6: deleting a timetable says so, with an Undo', () => {
     const id = store().cloneBinderToNewYear(binder().id, 'Spare', '2027-08-20', '2028-06-20', '2027-08-20');
     store().deleteBinder(id);

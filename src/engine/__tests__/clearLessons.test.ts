@@ -100,8 +100,7 @@ describe('Saved versions', () => {
     expect(s.timetables).toBe(1);
     expect(formatSummary({ lessons: 1, notes: 1, units: 1, timetables: 2 })).toBe('2 timetables · 1 lesson planned · 1 note · 1 unit');
     expect(formatSummary({ lessons: 0, notes: 2, units: 0 })).toBe('0 lessons planned · 2 notes · 0 units');
-    expect(formatSummary({ lessons: 0, notes: 0, units: 0, tasks: 3, events: 1 })).toBe('0 lessons planned · 0 notes · 0 units · 3 tasks · 1 event');
-    expect(summarise(createInitialWorkspace()).tasks).toBeTypeOf('number');
+    expect(formatSummary({ lessons: 0, notes: 0, units: 0, events: 1 })).toBe('0 lessons planned · 0 notes · 0 units · 1 event');
   });
 });
 

@@ -1,5 +1,5 @@
 // The phone view (portrait on a phone): fills the whole screen like an app. A header with ☰,
-// sync and Today, then one of five tabs chosen at the bottom: Day, Week, Tasks, Notes and More.
+// sync and Today, then one of four tabs chosen at the bottom: Day, Week, Notes and More.
 // It uses the timetable's theme, the same as the binder.
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Menu } from 'lucide-react';
 import type { AcademicYearBinder } from '../../types/planner';
 import { formatWeekHeading, type ResolvedSchedule, type ResolvedWeek } from '../../engine/cycleEngine';
 import { dayNumber, minutesNow, phoneDayTitle, stepDay } from '../../engine/phoneDay';
-import { dueThisWeekCount, openNotes, openTaskCount } from '../../engine/tasks';
+import { openNotes } from '../../engine/tasks';
 import { todayISO } from '../../engine/dateUtils';
 import type { SearchHit } from '../../engine/search';
 import { usePlannerStore, type SelectedCell } from '../../store/usePlannerStore';
@@ -151,10 +151,7 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
   const canPrev = weekIndex > 0;
   const canNext = weekIndex < schedule.weeks.length - 1;
   const today = todayISO();
-  const taskCount = openTaskCount(binder);
   const notes = openNotes(binder);
-  // Same rule as the Notes "Due this week" filter (overdue and weekend tasks count)
-  const dueThisWeek = useMemo(() => dueThisWeekCount(binder, today), [binder, today]);
 
   const swipeDay = (dir: 'next' | 'prev') => {
     const step = stepDay(safeDay, dir, week.days.length, canPrev, canNext);
@@ -175,10 +172,6 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
     setSheet(null);
     p.onFinishEdit();
     p.onSelectCell(null);
-  };
-  const showTasks = (courseId: string) => {
-    setTab('notes');
-    window.setTimeout(() => window.dispatchEvent(new CustomEvent('mvp-show-tasks', { detail: courseId })), 60);
   };
 
   const weekArrows = (
@@ -238,7 +231,7 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
       case 'notes':
         return {
           title: 'Notes',
-          sub: `${notes.length} note${notes.length === 1 ? '' : 's'} · ${taskCount} to do${dueThisWeek ? ` · ${dueThisWeek} due` : ''}`,
+          sub: `${notes.length} note${notes.length === 1 ? '' : 's'}`,
         };
       default:
         return { title: 'More', sub: binder.schoolLabel };
@@ -296,18 +289,12 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
         <main className="ph-body">
           {tab === 'day' && (
             <>
-              {(notes.length > 0 || dueThisWeek > 0) && (
+              {notes.length > 0 && (
                 <div className="ph-summary">
                   {notes.length > 0 && (
                     <button type="button" className="truncate min-w-0 flex-1 text-left" onClick={() => setTab('notes')}>
                       🗒 {notes[0].text.split('\n')[0]}
                       {notes.length > 1 ? ` +${notes.length - 1}` : ''}
-                    </button>
-                  )}
-                  {dueThisWeek > 0 && (
-                    <button type="button" className="shrink-0 font-bold" onClick={() => setTab('notes')}>
-                      {notes.length > 0 ? ' · ' : ''}
-                      {dueThisWeek} due this week
                     </button>
                   )}
                 </div>
@@ -319,7 +306,6 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
                 nowMin={nowMin}
                 selectedCell={selectedCell}
                 onOpenLesson={openLesson}
-                onShowTasks={showTasks}
                 onSwipe={swipeDay}
               />
             </>
@@ -382,7 +368,6 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
             >
               <span className="ph-nav-icon" aria-hidden>
                 {t.icon}
-                {t.id === 'notes' && taskCount > 0 && <span className="ph-badge">{taskCount}</span>}
               </span>
               {t.label}
             </button>

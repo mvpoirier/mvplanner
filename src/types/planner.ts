@@ -218,13 +218,14 @@ export interface PinnedNote extends WeeklyNoteItem {
 }
 
 /**
- * One item in the Notes panel: a to-do (has a tick box) or a plain note (`note: true`). Not tied
- * to a week: it shows every week until it is archived (ticked off or 📥) or deleted.
+ * One note in the Notes panel. Not tied to a week: it shows every week until it is archived
+ * (`doneAt`) or deleted. Items made before v1.31.0 could be to-dos; they are turned into notes
+ * on load (see todosToNotes), so `due`, `dueKey` and `order` are only read for that.
  */
 export interface TaskItem {
   id: string;
   text: string;
-  /** A plain note: no tick box. */
+  /** Always true once loaded (older files may lack it: those were to-dos). */
   note?: boolean;
   /** Ink colour of a note. */
   ink?: InkTone;
@@ -232,13 +233,13 @@ export interface TaskItem {
   sourceCellKey?: string;
   /** A class (course id), one of your own categories (taskCategories id), or 'other'. */
   cat: string;
-  /** Order within its class or category (lower = higher up). */
+  /** @deprecated Only old to-dos used it. */
   order: number;
-  /** Optional due date (ISO). */
+  /** @deprecated Old to-do fields, moved into the text by todosToNotes. */
   due?: string;
-  /** The lesson it is due in (cell key): shows a badge there and adds it to that lesson's reminder. */
+  /** @deprecated */
   dueKey?: string;
-  /** Set when ticked off or archived: it is then in the Archive. */
+  /** Set when archived: the note is then in the Archive. */
   doneAt?: string;
   createdAt: string;
 }

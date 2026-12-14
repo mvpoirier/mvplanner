@@ -254,7 +254,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
     {
       id: 'json',
       title: 'Full backup',
-      desc: 'Everything in one file: all your timetables, notes and tasks. You can lock it with a passphrase',
+      desc: 'Everything in one file: all your timetables and notes. You can lock it with a passphrase',
     },
     {
       id: 'xlsx',

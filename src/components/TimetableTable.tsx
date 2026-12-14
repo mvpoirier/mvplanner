@@ -23,7 +23,6 @@ import { isPrivate, usePrivacy } from '../store/privacy';
 import { editActiveTextarea } from './FloatingEditBar';
 import { RichLine } from './RichText';
 import { useTouchEdit } from './phone/touchEdit';
-import { isLate, lessonTaskKey, tasksByLesson } from '../engine/tasks';
 import { removeSequenceLine } from '../engine/unitsAndSequences';
 import { UnitTag } from './UnitTag';
 import { usePlannerStore, type SelectedCell } from '../store/usePlannerStore';
@@ -124,7 +123,6 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   }, [editingCell?.date, editingCell?.periodId]);
 
   const today = todayISO();
-  const lessonTasks = useMemo(() => tasksByLesson(binder), [binder]);
   const lastPeriodId = binder.periods[binder.periods.length - 1]?.id;
   const reminderSkips = useReminderPrefs().skips;
   const showToast = usePlannerStore((st) => st.showToast);
@@ -645,26 +643,6 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                             })}
                           </div>
                         )}
-                        {slot.course && !isEditing && (() => {
-                          const due = lessonTasks.get(lessonTaskKey(cellKey(day.iso, period.id), slot.courseId!));
-                          if (!due?.length) return null;
-                          const late = due.some((t) => isLate(t, today));
-                          return (
-                            <button
-                              type="button"
-                              className={`lesson-task-badge${late ? ' late' : ''}`}
-                              title={`Due: ${due.map((t) => t.text).join(' · ')} (click to see ${slot.course!.code} in Notes)`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const id = slot.course!.id;
-                                window.setTimeout(() => window.dispatchEvent(new CustomEvent('mvp-show-tasks', { detail: id })), 0);
-                              }}
-                              onDoubleClick={(e) => e.stopPropagation()}
-                            >
-                              🔔 <span>{due.length > 1 ? `${due.length} due: ${due[0].text}` : due[0].text}{late ? ' · late' : ''}</span>
-                            </button>
-                          );
-                        })()}
                       </div>
                     )}
                     {canEdit && !isEditing && !!plan?.text.trim() && (

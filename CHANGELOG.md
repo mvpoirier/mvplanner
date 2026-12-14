@@ -10,6 +10,13 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.32.0] — 2026-12-14
+### Removed
+- **To-dos and the Board.** Everything in the Notes panel is now a plain note. There is no tick box, no *To do only* or *Due this week* filter, no drag-to-prioritise, no Board (also gone from the toolbar choices), no 🔔 badge on lessons and no to-do line in reminders. The lesson menu and the phone lesson sheet no longer offer *Add a to-do*.
+### Changed
+- **Your old to-dos became notes** the first time a file opens (also from sync files, backups and Saved versions): same words and class; a due date is added to the words, for example *Mark tests (due Thu 17 Dec)*; ticked to-dos stay in the Archive. Notes keep their class colour, class filter, categories, ink, Archive and ↩ Put back. Nothing is deleted from your file.
+- **Move plan to next lesson**, bumps, schedule changes and drag-moving a lesson no longer carry to-dos along (there are none). The phone Notes tab no longer shows a to-do count.
+
 ## [1.30.6] — 2026-12-14
 ### Fixed
 - **Paste day or week** no longer drops a written lesson when the day you paste onto has fewer lessons of that class: the lesson goes into the next free one.

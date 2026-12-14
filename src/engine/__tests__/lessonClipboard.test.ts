@@ -133,18 +133,13 @@ describe('Copy, paste and move lessons', () => {
     const sci = lessonsOf(b, week, 'SCI8')[0];
     expect(canMoveLesson(b, ref(a), ref(sci))).toBe(false); // another class
 
-    let withTask = addTask(b, { text: 'Bring kit', cat: 'PHY10', due: a.split('__')[0], dueKey: a });
-    const moved = moveLesson(withTask, 'PHY10', a, empty);
+    const moved = moveLesson(b, 'PHY10', a, empty);
     expect(moved.cellPlans[empty].text).toBe(b.cellPlans[a].text);
     expect(moved.cellPlans[a]).toBeUndefined();
-    expect(moved.tasks!.find((t) => t.text === 'Bring kit')).toMatchObject({ dueKey: empty, due: empty.split('__')[0] });
 
-    withTask = addTask(withTask, { text: 'Mark it', cat: 'PHY10', due: c.split('__')[0], dueKey: c });
-    const swapped = moveLesson(withTask, 'PHY10', a, c);
+    const swapped = moveLesson(b, 'PHY10', a, c);
     expect(swapped.cellPlans[c].text).toBe(b.cellPlans[a].text);
     expect(swapped.cellPlans[a].text).toBe(b.cellPlans[c].text);
-    expect(swapped.tasks!.find((t) => t.text === 'Bring kit')!.dueKey).toBe(c);
-    expect(swapped.tasks!.find((t) => t.text === 'Mark it')!.dueKey).toBe(a);
   });
 
   it('a day paste keeps a written lesson when the target day has fewer slots of that class (v1.30.6)', () => {

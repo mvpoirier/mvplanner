@@ -60,7 +60,7 @@ export const NotesHeading: React.FC = () => {
       </div>
       {open && (
         <div ref={menuRef} className="notes-display-menu" role="dialog" aria-label="How notes look">
-          {mode('modern', 'Modern', 'Flat cards, notes and to-dos alike (class colour down the side)')}
+          {mode('modern', 'Modern', 'Flat cards (class colour fills the card)')}
           {display.mode === 'modern' && <div className="pl-6 text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Note colour</div>}
           {display.mode === 'modern' && (
             <div className="flex items-center gap-1.5 pl-6">

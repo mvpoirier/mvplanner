@@ -1,4 +1,4 @@
-// The right-page panel: your notes and to-dos in one list (see TasksPanel.tsx).
+// The right-page panel: your notes in one list (see TasksPanel.tsx).
 
 import React from 'react';
 import type { AcademicYearBinder } from '../types/planner';

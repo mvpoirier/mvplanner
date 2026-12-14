@@ -192,7 +192,7 @@ html[data-themed] :is(.themes-sheet, .theme-editor, .theme-menu, .cell-menu, .bi
 html[data-themed] .cell-menu { box-shadow: 0 12px 34px rgb(0 0 0 / 0.4), 0 0 0 1px var(--th-surface-line); }
 html[data-themed] :is(.theme-card, .theme-act, .theme-btn, .th-name, .th-select, .th-opt, .pt-pick, .theme-new, .pt-sample, .th-seg button.on,
   .task-edit, .task-edit-row select, .task-edit-row input, .task-add-input, .task-add-date, .task-add-lbl select, .task-cat-name,
-  .demo-card-secondary, .task-row.task-card, .privacy-chips button, .theme-rename) {
+  .demo-card-secondary, .privacy-chips button, .theme-rename) {
   background: color-mix(in srgb, var(--th-text) 5%, var(--th-paper));
   color: var(--th-text);
   border-color: var(--th-surface-line);
@@ -230,10 +230,3 @@ html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [rol
 html[data-themed] :is([role="dialog"], [role="menu"], [role="alertdialog"], [role="listbox"], .th-win) .bg-\[\#eef3fb\] { background-color: color-mix(in srgb, var(--th-btn) 14%, var(--th-paper)); }
 html[data-themed] .floating-toolbar { background: var(--th-paper); border-color: var(--th-surface-line); color: var(--th-text); }
 
-/* The Board's columns are always light (so they read on a projector): keep their cards and fields light
-   in dark themes too, instead of dark paper under dark text (v1.30.3). */
-html[data-themed] .tasks-board-col :is(.task-edit, .task-edit-row select, .task-edit-row input, .task-add-input, .task-add-date, .task-add-lbl select, .task-cat-name, .task-row.task-card) {
-  background: #fff;
-  color: #1e293b;
-  border-color: #e2e8f0;
-}

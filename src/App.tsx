@@ -515,7 +515,7 @@ export default function App() {
       setTool('tools');
     };
     // While plans are hidden, windows that show them stay shut (the same rule as the keys)
-    const showsPlans = id === 'class' || id === 'events' || id === 'reminders' || id === 'print' || id === 'schedule' || id === 'versions' || id === 'board' || id === 'copyweek';
+    const showsPlans = id === 'class' || id === 'events' || id === 'reminders' || id === 'print' || id === 'schedule' || id === 'versions' || id === 'copyweek';
     if (showsPlans && isPrivate()) return privateHint();
     switch (id) {
       case 'tools':
@@ -536,8 +536,6 @@ export default function App() {
         return openToolsOn('timer');
       case 'random':
         return openToolsOn('picker');
-      case 'board':
-        return void setTimeout(() => window.dispatchEvent(new Event('mvp-board-open')), 60);
       case 'sync':
         return setFileSyncOpen(true);
       case 'holidays':
@@ -556,7 +554,7 @@ export default function App() {
     }
   };
 
-  // Privacy mode: hides plans, notes, tasks and events on screen (H, the eye button, or by itself)
+  // Privacy mode: hides plans, notes and events on screen (H, the eye button, or by itself)
   const privacyHidden = usePrivacyMode();
   // Opening Tools hides plans first, if that setting is on
   useLayoutEffect(() => {
