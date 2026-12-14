@@ -743,7 +743,8 @@ const NoteCard: React.FC<{
     (look as Record<string, string>)['--note-bg'] = display.color;
     if (target && target.kind !== 'other') (look as Record<string, string>)['--cls'] = target.color;
   }
-  const boxClass = isList ? 'note-list-item' : isModern ? 'note-modern' : 'sticky-note';
+  const hasCls = isModern && !!target && target.kind !== 'other';
+  const boxClass = isList ? 'note-list-item' : isModern ? `note-modern${hasCls ? ' has-cls' : ''}` : 'sticky-note';
   const late = isLate(task, todayISO());
   const period = task.dueKey ? binder.periods.find((p) => p.id === task.dueKey!.split('__')[1])?.label : undefined;
   const meta = [
