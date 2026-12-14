@@ -24,7 +24,7 @@ describe('Clear lessons', () => {
     for (const k of Object.keys(after.cellPlans)) {
       // break and lunch notes are not lessons, so they stay
       const row = binder.periods.find((p) => p.id === parseCellKey(k).periodId);
-      if (parseCellKey(k).date === first && row?.acceptsCourses) expect(after.cellPlans[k].text).toBe('');
+      if (parseCellKey(k).date === first && row?.acceptsCourses && row.kind !== 'divider') expect(after.cellPlans[k].text).toBe('');
     }
     const others = keys.filter((k) => parseCellKey(k).date !== first);
     for (const k of others) expect(after.cellPlans[k].text).toBe(binder.cellPlans[k].text);
@@ -102,5 +102,22 @@ describe('Saved versions', () => {
     expect(formatSummary({ lessons: 0, notes: 2, units: 0 })).toBe('0 lessons planned · 2 notes · 0 units');
     expect(formatSummary({ lessons: 0, notes: 0, units: 0, tasks: 3, events: 1 })).toBe('0 lessons planned · 0 notes · 0 units · 3 tasks · 1 event');
     expect(summarise(createInitialWorkspace()).tasks).toBeTypeOf('number');
+  });
+});
+
+describe('Divider rows (v1.30.6)', () => {
+  it('Clear lessons leaves a Lunch note alone and Saved versions counts it as a note', () => {
+    const { binder, schedule } = setup();
+    const lunch = binder.periods.find((p) => p.kind === 'divider' && p.acceptsCourses);
+    expect(lunch).toBeTruthy();
+    const key = `${schedule.weeks[0].days[0].iso}__${lunch!.id}`;
+    const b2 = { ...binder, cellPlans: { ...binder.cellPlans, [key]: { text: 'Duty: hall', ink: 'pencil' as const, updatedAt: '' } } };
+    const o = { from: schedule.weeks[0].days[0].iso, to: schedule.weeks[0].days[0].iso, units: false, notes: false };
+    expect(applyClear(b2, planClear(b2, schedule, o), o).cellPlans[key].text).toBe('Duty: hall');
+    const ws = createInitialWorkspace();
+    const before = summarise(ws);
+    const ws2 = { ...ws, binders: { ...ws.binders, [b2.id]: b2 } };
+    expect(summarise(ws2).notes).toBe(before.notes + 1);
+    expect(summarise(ws2).lessons).toBe(before.lessons);
   });
 });

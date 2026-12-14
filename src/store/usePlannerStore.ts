@@ -730,7 +730,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     openFreshDemo: () => {
       const ws = get().workspace;
       const demo = createDemoBinder();
-      forgetTimetableNames(Object.keys(ws.binders).filter((id) => id !== DEMO_BINDER_ID));
+      forgetTimetableNames([DEMO_BINDER_ID]);
       commit(
         { ...ws, activeBinderId: demo.id, binders: { ...ws.binders, [demo.id]: demo } },
         { extra: { ...todayNav(demo), selectedCell: null } },
@@ -739,7 +739,9 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
 
     deleteAllBinders: () => {
       const ws = get().workspace;
-      const removed = Object.keys(ws.binders).filter((id) => id !== DEMO_BINDER_ID).length;
+      const removedIds = Object.keys(ws.binders).filter((id) => id !== DEMO_BINDER_ID);
+      const removed = removedIds.length;
+      forgetTimetableNames(removedIds);
       const demo = createDemoBinder();
       commit(
         { ...ws, activeBinderId: demo.id, binders: { [demo.id]: demo } },

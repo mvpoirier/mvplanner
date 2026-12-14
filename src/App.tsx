@@ -3,6 +3,7 @@ import { Lock, Redo2, Undo2 } from 'lucide-react';
 import { usePlannerStore } from './store/usePlannerStore';
 import { locateToday, resolveSchedule, resolveSlot } from './engine/cycleEngine';
 import { todayISO } from './engine/dateUtils';
+import { pruneOldAbsent } from './services/deviceNames';
 import { SidePanel } from './components/SidePanel';
 import { BinderSpread } from './components/BinderSpread';
 import { FlatGridView } from './components/FlatGridView';
@@ -160,6 +161,8 @@ export default function App() {
       /* storage unavailable */
     }
   }, []);
+  // Absent names from earlier days are forgotten at start-up, not only when Tools opens
+  useEffect(() => pruneOldAbsent(todayISO()), []);
   useEffect(() => {
     const mq = window.matchMedia('(orientation: portrait)');
     const on = () => {

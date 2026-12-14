@@ -126,6 +126,7 @@ function planOnto(binder: AcademicYearBinder, items: ClipItem[], days: Array<{ d
   let skipped = 0;
   // Slots of each class on the target days, in order
   const free = new Map<string, string[]>();
+  const used = new Set<string>();
   for (const { day } of days) {
     for (const p of binder.periods) {
       const slot = writableSlot(binder, day, p.id);
@@ -136,8 +137,12 @@ function planOnto(binder: AcademicYearBinder, items: ClipItem[], days: Array<{ d
     if (item.courseId) {
       const slots = free.get(item.courseId);
       // Same position as when copied (empty lessons counted); older clips fall back to in order
-      const key = item.nth !== undefined ? slots?.[item.nth] : slots?.shift();
-      if (key) writes.push(write(binder, key, item));
+      // If the target has fewer slots than the copied class had, the lesson takes the first slot still unused
+      const key = item.nth !== undefined ? slots?.[item.nth] ?? slots?.find((k) => !used.has(k)) : slots?.shift();
+      if (key) {
+        used.add(key);
+        writes.push(write(binder, key, item));
+      }
       else skipped++;
       continue;
     }

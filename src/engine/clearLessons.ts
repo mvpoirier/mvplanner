@@ -30,7 +30,7 @@ export function planClear(binder: AcademicYearBinder, schedule: ResolvedSchedule
     if (date < o.from || date > o.to) continue;
     // Break and lunch notes live in the same list but are not lessons: Clear lessons leaves them alone.
     const row = binder.periods.find((p) => p.id === periodId);
-    if (row && !row.acceptsCourses) continue;
+    if (row && (!row.acceptsCourses || row.kind === 'divider')) continue;
     if (o.courseId) {
       const day = schedule.daysByIso[date];
       const period = binder.periods.find((p) => p.id === periodId);
