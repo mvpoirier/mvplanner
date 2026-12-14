@@ -26,3 +26,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-14 | Modern notes yellow with colour choice (v1.30.1) | Sonnet 5.5 | medium | not shown in session | not shown |
 | 2026-12-14 | Build group K data and privacy fixes (v1.30.2) | Sonnet 5.5 | medium | not shown in session | not shown |
 | 2026-12-14 | Build groups L and M review fixes (v1.30.3, v1.30.4) | Sonnet 5.5 | medium | not shown in session | not shown |
+| 2026-12-14 | Class notes take class colour in Modern look (v1.30.5) | Sonnet 5.5 | medium | not shown in session | not shown |

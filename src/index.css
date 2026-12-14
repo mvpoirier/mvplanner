@@ -1634,6 +1634,7 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
   cursor: default;
 }
+.note-modern.has-cls { background: color-mix(in srgb, var(--cls) 38%, var(--th-paper, #fff)); }
 .note-modern:hover { filter: brightness(0.97); }
 .note-modern:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
 .note-modern .note-pinned-since { display: block; opacity: 0.7; font-size: 10px; }

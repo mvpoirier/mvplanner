@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.30.5] — 2026-12-14
+### Changed
+- **Modern notes with a class take that class's colour** from the planner (the whole card, like a to-do). Notes with no class stay yellow, or the note colour you picked.
+
 ## [1.30.4] — 2026-12-14
 ### Fixed
 - **Reminders:** the "Next reminder" line now counts events set to *Always remind me* and lessons with a to-do, like the real reminders do.
