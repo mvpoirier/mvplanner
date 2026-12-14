@@ -1,14 +1,12 @@
-// The Notes panel: notes and to-dos in one list. Nothing is tied to a week: an item shows every
-// week until it is archived (a to-do by ticking it, a note with 📥) or deleted; the Archive keeps
-// them (↩ puts one back). To-dos are in the order of their class; drag ⋮⋮ to set the priority.
+// The Notes panel: your notes in one list. Nothing is tied to a week: a note shows every week
+// until it is archived (📥) or deleted; the Archive keeps them (↩ puts one back).
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Archive, ChevronDown, ChevronUp, GripVertical, Maximize2, Plus, Trash2, Undo2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Archive, ChevronDown, ChevronUp, Plus, Trash2, Undo2 } from 'lucide-react';
 import { DEFAULT_NOTES_DISPLAY, type AcademicYearBinder, type InkTone, type TaskItem } from '../types/planner';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { modKey } from '../platform/keys';
-import { addDays, dowLabel, mondayOf, parseISO, todayISO } from '../engine/dateUtils';
+import { dowLabel, parseISO, todayISO } from '../engine/dateUtils';
 import {
   CATEGORY_SWATCHES,
   OTHER_CAT,
@@ -21,25 +19,15 @@ import {
   doneTasks,
   filterCounts,
   groupIdFor,
-  isLate,
-  isTodo,
-  lessonFor,
-  moveTask,
   restoreTask,
-  retargetTask,
-  taskGroups,
   taskTargets,
-  upcomingLessons,
   updateCategory,
   visibleItems,
   updateTask,
-  type TaskGroup,
-  dueThisWeekEnd,
 } from '../engine/tasks';
-import { TasksBoard } from './TasksBoard';
 import { useTouchEdit } from './phone/touchEdit';
 
-/** 'all', 'notes', 'todo', 'week' (due this week) or a class / category id. */
+/** 'all' or a class / category id. */
 export type TaskFilter = string;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -48,9 +36,6 @@ export const dueLabel = (iso: string) => {
   const d = parseISO(iso);
   return `${dowLabel(iso)} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 };
-
-/** Ticked tasks stay greyed out in place this long (tick again to undo) before moving to Done. */
-const LINGER_MS = 4000;
 
 /** Darker text for a light class colour (group headers). */
 function inkFor(hex: string): string {
@@ -61,186 +46,20 @@ function inkFor(hex: string): string {
   return `rgb(${mix(n >> 16)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
 }
 
-export function useTaskActions() {
+export function useNoteActions() {
   const edit = usePlannerStore((s) => s.editNotesAndTasks);
   const showToast = usePlannerStore((s) => s.showToast);
-  const [lingering, setLingering] = useState<string[]>([]);
-  const timers = useRef(new Map<string, number>());
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
-
-  const tick = (t: TaskItem) => {
-    if (t.doneAt) {
-      // Ticked again while still greyed out: undo
-      edit((b) => restoreTask(b, t.id, true));
-      setLingering((l) => l.filter((x) => x !== t.id));
-      window.clearTimeout(timers.current.get(t.id));
-      return;
-    }
-    edit((b) => completeTask(b, t.id));
-    setLingering((l) => [...l, t.id]);
-    showToast(`“${t.text.slice(0, 40)}” done. Tick it again or ${modKey()}Z to undo; it’s in the Archive.`);
-    timers.current.set(
-      t.id,
-      window.setTimeout(() => setLingering((l) => l.filter((x) => x !== t.id)), LINGER_MS),
-    );
-  };
-  /** A note has no tick box: 📥 archives it (hidden, kept in the Archive). */
+  /** 📥 hides a note and keeps it in the Archive. */
   const archive = (t: TaskItem) => {
     edit((b) => completeTask(b, t.id));
     showToast(`“${t.text.slice(0, 40)}” archived. ${modKey()}Z undoes it; it’s in the Archive.`);
   };
-  return { edit, tick, archive, lingering };
+  return { edit, archive };
 }
-
-/** Groups to show, with tasks just ticked still in place (greyed) for a moment. */
-export function visibleGroups(
-  binder: AcademicYearBinder,
-  filter: TaskFilter,
-  lingering: string[],
-  today: string,
-): TaskGroup[] {
-  const weekEnd = dueThisWeekEnd(today);
-  const all = binder.tasks ?? [];
-  return taskGroups(binder)
-    .map((g) => {
-      const greyed = all.filter((t) => t.doneAt && isTodo(t) && lingering.includes(t.id) && groupIdFor(binder, t.cat) === g.id);
-      let tasks = [...g.tasks, ...greyed];
-      if (filter === 'week') tasks = tasks.filter((t) => t.due && t.due <= weekEnd);
-      return { ...g, tasks };
-    })
-    .filter((g) => (filter === 'all' || filter === 'week' ? g.tasks.length > 0 : g.id === filter));
-}
-
-// ---------- One task ----------
-
-export const TaskRow: React.FC<{
-  task: TaskItem;
-  binder: AcademicYearBinder;
-  readOnly: boolean;
-  onTick: (t: TaskItem) => void;
-  onDragStart: (id: string) => void;
-  onDropBefore: (id: string) => void;
-  card?: boolean;
-  /** In the Notes list (no group headings): show the class and tint the card with its colour. */
-  flat?: boolean;
-  /** Archives a note (📥). */
-  onArchive?: (t: TaskItem) => void;
-}> = ({ task, binder, readOnly, onTick, onDragStart, onDropBefore, card, flat, onArchive }) => {
-  const edit = usePlannerStore((s) => s.editNotesAndTasks);
-  const [editing, setEditing] = useState(false);
-  const [over, setOver] = useState(false);
-  const touchEdit = useTouchEdit();
-  const late = isLate(task, todayISO());
-  const period = task.dueKey ? binder.periods.find((p) => p.id === task.dueKey!.split('__')[1])?.label : undefined;
-  const target = flat ? taskTargets(binder).find((g) => g.id === groupIdFor(binder, task.cat)) : undefined;
-
-  return (
-    <div
-      className={`task-row${task.doneAt ? ' done' : ''}${over ? ' drop-over' : ''}${card ? ' task-card' : ''}${flat ? ' flat' : ''}`}
-      style={target ? ({ '--cls': target.color } as React.CSSProperties) : undefined}
-      draggable={!readOnly && !task.doneAt && !editing}
-      onDragStart={(e) => {
-        e.dataTransfer.setData('text/plain', task.id);
-        e.dataTransfer.effectAllowed = 'move';
-        onDragStart(task.id);
-      }}
-      onDragOver={(e) => {
-        if (readOnly) return;
-        e.preventDefault();
-        e.stopPropagation();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setOver(false);
-        onDropBefore(task.id);
-      }}
-    >
-      {!readOnly && !task.doneAt && isTodo(task) && (
-        <span className="task-grip" title="Drag to reorder or move to another class" aria-hidden>
-          <GripVertical className="w-3 h-3" />
-        </span>
-      )}
-      {isTodo(task) && (
-        <input
-          type="checkbox"
-          className="task-check"
-          checked={!!task.doneAt}
-          disabled={readOnly}
-          onChange={() => onTick(task)}
-          aria-label={task.doneAt ? `Undo: ${task.text}` : `Done: ${task.text}`}
-        />
-      )}
-      <span className="task-body">
-        {editing ? (
-          <TaskEditor task={task} binder={binder} onClose={() => setEditing(false)} />
-        ) : (
-          <span
-            className="task-text"
-            onDoubleClick={() => {
-              if (readOnly || task.doneAt) return;
-              setEditing(true);
-            }}
-            onClick={() => {
-              // Phones: one tap edits
-              if (!touchEdit || readOnly || task.doneAt) return;
-              setEditing(true);
-            }}
-            title={readOnly ? undefined : touchEdit ? 'Tap to edit' : 'Double-click to edit'}
-            tabIndex={readOnly || task.doneAt ? undefined : 0}
-            role={readOnly || task.doneAt ? undefined : 'button'}
-            aria-label={readOnly || task.doneAt ? undefined : `Edit: ${task.text}`}
-            onKeyDown={(e) => {
-              // Keyboard: Enter edits, like a double-click
-              if (e.key !== 'Enter' || readOnly || task.doneAt) return;
-              e.preventDefault();
-              setEditing(true);
-            }}
-          >
-            {task.text}
-          </span>
-        )}
-        {(target || task.due) && (
-          <span className={`task-due${late ? ' late' : ''}`}>
-            {target && target.kind !== 'other' ? target.name : ''}
-            {target && target.kind !== 'other' && task.due ? ' · ' : ''}
-            {task.due ? `Due ${dueLabel(task.due)}` : ''}
-            {task.due && period ? ` · ${period}` : ''}
-            {late ? ' · late' : ''}
-          </span>
-        )}
-      </span>
-      {!readOnly && !task.doneAt && !isTodo(task) && onArchive && (
-        <button
-          type="button"
-          className="task-trash task-archive-btn"
-          onClick={() => onArchive(task)}
-          title="Archive (hide it, keep it in the Archive)"
-          aria-label={`Archive: ${task.text}`}
-        >
-          <Archive className="w-3 h-3" />
-        </button>
-      )}
-      {!readOnly && !task.doneAt && (
-        <button
-          type="button"
-          className="task-trash"
-          onClick={() => edit((b) => deleteTask(b, task.id))}
-          title={isTodo(task) ? 'Delete to-do' : 'Delete note'}
-          aria-label={`Delete: ${task.text}`}
-        >
-          <Trash2 className="w-3 h-3" />
-        </button>
-      )}
-    </div>
-  );
-};
 
 /**
- * Editing one item: its words, tick box (a note becomes a to-do and back), ink (notes), class or
- * category, and due date. Enter (Ctrl/⌘+Enter in a note) or clicking away saves, Esc cancels.
+ * Editing one note: its words, ink and class or
+ * category. Enter (Ctrl/⌘+Enter in a note) or clicking away saves, Esc cancels.
  */
 const INKS: { tone: InkTone; hex: string }[] = [
   { tone: 'pencil', hex: '#3a3f47' },
@@ -266,10 +85,8 @@ const InkPicker: React.FC<{ value: InkTone; onChange: (t: InkTone) => void }> = 
 const TaskEditor: React.FC<{ task: TaskItem; binder: AcademicYearBinder; onClose: () => void }> = ({ task, binder, onClose }) => {
   const edit = usePlannerStore((s) => s.editNotesAndTasks);
   const [text, setText] = useState(task.text);
-  const [tick, setTick] = useState(isTodo(task));
   const [ink, setInk] = useState<InkTone>(task.ink ?? 'pencil');
   const [cat, setCat] = useState(groupIdFor(binder, task.cat));
-  const [due, setDue] = useState(task.due ?? '');
   const done = useRef(false);
   const targets = taskTargets(binder);
   const save = () => {
@@ -277,13 +94,8 @@ const TaskEditor: React.FC<{ task: TaskItem; binder: AcademicYearBinder; onClose
     done.current = true;
     edit((b) => {
       let next = text.trim() && text.trim() !== task.text ? updateTask(b, task.id, { text }) : b;
-      if (tick !== isTodo(task)) {
-        next = updateTask(next, task.id, { note: !tick });
-        // A note that becomes a to-do goes to the top of its class
-        if (tick) next = moveTask(next, task.id, cat, 0);
-      }
-      if (!tick && ink !== (task.ink ?? 'pencil')) next = updateTask(next, task.id, { ink });
-      if (cat !== groupIdFor(b, task.cat) || (due || undefined) !== task.due) next = retargetTask(next, task.id, { cat, due });
+      if (ink !== (task.ink ?? 'pencil')) next = updateTask(next, task.id, { ink });
+      if (cat !== groupIdFor(b, task.cat)) next = updateTask(next, task.id, { cat });
       return next;
     });
     onClose();
@@ -292,8 +104,6 @@ const TaskEditor: React.FC<{ task: TaskItem; binder: AcademicYearBinder; onClose
     done.current = true;
     onClose();
   };
-  const isClass = binder.courses[cat]?.category === 'class';
-  const noLesson = isClass && !!due && !lessonFor(binder, cat, due);
   return (
     <span
       className="task-editor"
@@ -306,29 +116,19 @@ const TaskEditor: React.FC<{ task: TaskItem; binder: AcademicYearBinder; onClose
           cancel();
         }
         const target = e.target as HTMLElement;
-        if (e.key === 'Enter' && target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'checkbox') save();
         if (e.key === 'Enter' && target.tagName === 'TEXTAREA' && (e.metaKey || e.ctrlKey)) save();
       }}
     >
-      {task.note ? (
-        <textarea
-          className={`task-edit sticky-textarea ${ink === 'red' ? 'ink-red' : ink === 'blue' ? 'ink-blue' : 'ink-pencil'}`}
-          rows={3}
-          value={text}
-          autoFocus
-          onChange={(e) => setText(e.target.value)}
-          aria-label="Note"
-        />
-      ) : (
-        <input className="task-edit" value={text} autoFocus onChange={(e) => setText(e.target.value)} aria-label="To-do" />
-      )}
+      <textarea
+        className={`task-edit sticky-textarea ${ink === 'red' ? 'ink-red' : ink === 'blue' ? 'ink-blue' : 'ink-pencil'}`}
+        rows={3}
+        value={text}
+        autoFocus
+        onChange={(e) => setText(e.target.value)}
+        aria-label="Note"
+      />
       <span className="task-edit-row">
-        <label className="task-tick-opt">
-          <input type="checkbox" checked={tick} onChange={(e) => setTick(e.target.checked)} /> Tick box
-        </label>
-        {!tick && <InkPicker value={ink} onChange={setInk} />}
-      </span>
-      <span className="task-edit-row">
+        <InkPicker value={ink} onChange={setInk} />
         <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Class or category">
           {targets.map((t) => (
             <option key={t.id} value={t.id}>
@@ -336,123 +136,48 @@ const TaskEditor: React.FC<{ task: TaskItem; binder: AcademicYearBinder; onClose
             </option>
           ))}
         </select>
-        <input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due date" />
-        {due && (
-          <button type="button" className="task-edit-clear" onClick={() => setDue('')} title="No due date" aria-label="Clear due date">
-            ×
-          </button>
-        )}
       </span>
-      {noLesson && <span className="task-add-hint">No {binder.courses[cat].code} lesson that day, so no 🔔 badge or reminder.</span>}
     </span>
   );
 };
 
-/** A class / category heading in its own colour. */
-export const GroupHeader: React.FC<{ group: TaskGroup; count: number }> = ({ group, count }) => (
-  <div
-    className="task-group-hdr"
-    style={{ background: group.color, color: inkFor(group.color), boxShadow: `inset 3px 0 0 ${inkFor(group.color)}` }}
-  >
-    <span className="truncate">{group.name}</span>
-    <span className="task-group-n">{count}</span>
-  </div>
-);
+// ---------- Add a note ----------
 
-// ---------- Add a task ----------
-
-type DueChoice = 'none' | 'next' | 'after' | 'today' | 'tomorrow' | 'date';
-
-/** A task asked for from a lesson's right-click menu: the class and the lesson's day. */
-let pendingAdd: { cat: string; date: string } | null = null;
-
-/** Opens the Notes panel's add form, ticked as a to-do, ready for that class and that lesson's day. */
-export function requestTaskAdd(cat: string, date: string): void {
-  pendingAdd = { cat, date };
-  window.dispatchEvent(new Event('mvp-task-add'));
-}
-
-export const AddTaskForm: React.FC<{
-  binder: AcademicYearBinder;
-  defaultCat: string;
-  onDone: () => void;
-  /** Start with this due date chosen (a to-do added from a lesson). */
-  dueDate?: string;
-  /** Start with the tick box on (a to-do) and, with `todoOnly`, don't offer a plain note. */
-  defaultTick?: boolean;
-  todoOnly?: boolean;
-}> = ({ binder, defaultCat, onDone, dueDate, defaultTick, todoOnly }) => {
+export const AddTaskForm: React.FC<{ binder: AcademicYearBinder; defaultCat: string; onDone: () => void }> = ({
+  binder,
+  defaultCat,
+  onDone,
+}) => {
   const edit = usePlannerStore((s) => s.editNotesAndTasks);
   const targets = taskTargets(binder);
   const [text, setText] = useState('');
-  const [tick, setTick] = useState(!!defaultTick || !!todoOnly);
   const [ink, setInk] = useState<InkTone>('pencil');
   const [cat, setCat] = useState(defaultCat);
-  const [dueChoice, setDueChoice] = useState<DueChoice>(dueDate ? 'date' : 'none');
-  const [date, setDate] = useState(dueDate ?? '');
-  const today = todayISO();
-  const isClass = !!binder.courses[cat] && binder.courses[cat].category === 'class';
-  const upcoming = useMemo(() => (isClass ? upcomingLessons(binder, cat, today, 2) : []), [binder, cat, isClass, today]);
-
-  const resolveDue = (): { due?: string; dueKey?: string } => {
-    if (dueChoice === 'next' && upcoming[0]) return { due: upcoming[0].date, dueKey: upcoming[0].key };
-    if (dueChoice === 'after' && upcoming[1]) return { due: upcoming[1].date, dueKey: upcoming[1].key };
-    if (dueChoice === 'today') return { due: today };
-    if (dueChoice === 'tomorrow') return { due: addDays(today, 1) };
-    if (dueChoice === 'date' && date) {
-      // Something due on a day that class meets is tied to that lesson (badge + reminder).
-      return { due: date, dueKey: isClass ? lessonFor(binder, cat, date) : undefined };
-    }
-    return {};
-  };
 
   const save = () => {
     if (!text.trim()) return;
-    edit((b) => addTask(b, { text, cat, ...resolveDue(), ...(tick ? {} : { note: true, ink }) }));
+    edit((b) => addTask(b, { text, cat, ink }));
     onDone();
   };
 
   return (
     <div className="task-add-card" onKeyDown={(e) => e.key === 'Escape' && onDone()}>
-      {tick ? (
-        <input
-          className="task-add-input"
-          value={text}
-          autoFocus
-          placeholder="What needs doing?"
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && save()}
-          aria-label="To-do"
-        />
-      ) : (
-        <textarea
-          className={`task-add-input sticky-textarea ${ink === 'red' ? 'ink-red' : ink === 'blue' ? 'ink-blue' : 'ink-pencil'}`}
-          rows={3}
-          value={text}
-          autoFocus
-          placeholder="Type a note…"
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && save()}
-          aria-label="Note"
-        />
-      )}
-      {!todoOnly && (
-        <span className="task-edit-row">
-          <label className="task-tick-opt">
-            <input type="checkbox" checked={tick} onChange={(e) => setTick(e.target.checked)} /> Tick box
-          </label>
-          {!tick && <InkPicker value={ink} onChange={setInk} />}
-        </span>
-      )}
+      <textarea
+        className={`task-add-input sticky-textarea ${ink === 'red' ? 'ink-red' : ink === 'blue' ? 'ink-blue' : 'ink-pencil'}`}
+        rows={3}
+        value={text}
+        autoFocus
+        placeholder="Type a note…"
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && save()}
+        aria-label="Note"
+      />
+      <span className="task-edit-row">
+        <InkPicker value={ink} onChange={setInk} />
+      </span>
       <label className="task-add-lbl">
         Class or category (optional)
-        <select
-          value={cat}
-          onChange={(e) => {
-            setCat(e.target.value);
-            setDueChoice('none');
-          }}
-        >
+        <select value={cat} onChange={(e) => setCat(e.target.value)}>
           {targets.map((t) => (
             <option key={t.id} value={t.id}>
               {t.kind === 'other' ? 'No class' : t.name}
@@ -460,31 +185,6 @@ export const AddTaskForm: React.FC<{
           ))}
         </select>
       </label>
-      <label className="task-add-lbl">
-        Due (optional)
-        <select value={dueChoice} onChange={(e) => setDueChoice(e.target.value as DueChoice)}>
-          <option value="none">No due date</option>
-          {isClass && upcoming[0] && (
-            <option value="next">Next lesson ({dueLabel(upcoming[0].date).replace(/ \w+$/, '')})</option>
-          )}
-          {isClass && upcoming[1] && (
-            <option value="after">Lesson after ({dueLabel(upcoming[1].date).replace(/ \w+$/, '')})</option>
-          )}
-          {!isClass && <option value="today">Today</option>}
-          {!isClass && <option value="tomorrow">Tomorrow</option>}
-          <option value="date">Pick a date…</option>
-        </select>
-      </label>
-      {dueChoice === 'date' && (
-        <input type="date" className="task-add-date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Due date" />
-      )}
-      {isClass && dueChoice !== 'none' && (dueChoice !== 'date' || date) && (
-        <span className="task-add-hint">
-          {resolveDue().dueKey
-            ? '🔔 Shows on that lesson and adds to its reminder.'
-            : `No ${binder.courses[cat].code} lesson that day, so no 🔔 badge or reminder.`}
-        </span>
-      )}
       <div className="task-add-btns">
         <button type="button" className="sticky-btn" onClick={onDone}>
           Cancel
@@ -543,12 +243,12 @@ export const CategoryEditor: React.FC<{ binder: AcademicYearBinder; onClose: () 
                 edit((b) => deleteCategory(b, c.id));
                 setConfirmDel(null);
               }}
-              title="Its tasks move to Other"
+              title="Its notes move to No class"
             >
               Delete?
             </button>
           ) : (
-            <button type="button" className="task-cat-del" onClick={() => setConfirmDel(c.id)} title="Delete category (its tasks move to Other)" aria-label={`Delete ${c.name}`}>
+            <button type="button" className="task-cat-del" onClick={() => setConfirmDel(c.id)} title="Delete category (its notes move to No class)" aria-label={`Delete ${c.name}`}>
               <Trash2 className="w-3 h-3" />
             </button>
           )}
@@ -591,7 +291,7 @@ export const TaskFilterMenu: React.FC<{
 }> = ({ binder, filter, onChange, onCategories }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const counts = filterCounts(binder, todayISO());
+  const counts = filterCounts(binder);
   const targets = taskTargets(binder);
   useEffect(() => {
     if (!open) return;
@@ -605,8 +305,7 @@ export const TaskFilterMenu: React.FC<{
     };
   }, [open]);
   const current = targets.find((g) => g.id === filter);
-  const names: Record<string, string> = { all: 'Everything', notes: 'Notes only', todo: 'To do only', week: 'Due this week' };
-  const label = names[filter] ?? (current ? (current.kind === 'other' ? 'No class' : current.name) : 'Everything');
+  const label = filter === 'all' ? 'Everything' : (current ? (current.kind === 'other' ? 'No class' : current.name) : 'Everything');
   const pick = (f: TaskFilter) => {
     onChange(f);
     setOpen(false);
@@ -627,9 +326,6 @@ export const TaskFilterMenu: React.FC<{
       {open && (
         <div className="task-menu" role="listbox">
           {row('all', 'Everything')}
-          {row('notes', 'Notes only')}
-          {row('todo', 'To do only')}
-          {row('week', 'Due this week')}
           <hr />
           {targets.map((g) => (
             <button key={g.id} type="button" className={filter === g.id ? 'on' : ''} onClick={() => pick(g.id)}>
@@ -661,7 +357,7 @@ export const TaskFilterMenu: React.FC<{
 
 // ---------- Archive ----------
 
-/** Ticked to-dos and archived notes, newest first, each with ↩ to put it back. */
+/** Archived notes, newest first, each with ↩ to put it back. */
 export const DoneArchive: React.FC<{ binder: AcademicYearBinder }> = ({ binder }) => {
   const edit = usePlannerStore((s) => s.editNotesAndTasks);
   const [sure, setSure] = useState(false);
@@ -677,7 +373,7 @@ export const DoneArchive: React.FC<{ binder: AcademicYearBinder }> = ({ binder }
             <span className="task-archive-text">
               {t.text}
               <span className="task-archive-when">
-                {t.note ? 'Note' : cls && cls.kind !== 'other' ? cls.name : 'To do'} · {t.note ? 'archived' : 'done'}{' '}
+                {cls && cls.kind !== 'other' ? `${cls.name} · ` : ''}archived{' '}
                 {dueLabel(t.doneAt!.slice(0, 10))}
               </span>
             </span>
@@ -745,14 +441,7 @@ const NoteCard: React.FC<{
   }
   const hasCls = isModern && !!target && target.kind !== 'other';
   const boxClass = isList ? 'note-list-item' : isModern ? `note-modern${hasCls ? ' has-cls' : ''}` : 'sticky-note';
-  const late = isLate(task, todayISO());
-  const period = task.dueKey ? binder.periods.find((p) => p.id === task.dueKey!.split('__')[1])?.label : undefined;
-  const meta = [
-    target && target.kind !== 'other' ? target.name : '',
-    task.due ? `Due ${dueLabel(task.due)}${period ? ` · ${period}` : ''}${late ? ' · late' : ''}` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const meta = target && target.kind !== 'other' ? target.name : '';
   const startEdit = () => !readOnly && setEditing(true);
   if (editing) {
     return (
@@ -782,7 +471,7 @@ const NoteCard: React.FC<{
       }}
     >
       <span className="whitespace-pre-wrap break-words">{task.text}</span>
-      {meta && <span className={`note-pinned-since${late ? ' late' : ''}`}>{meta}</span>}
+      {meta && <span className="note-pinned-since">{meta}</span>}
       {!readOnly && (
         <>
           <button
@@ -812,64 +501,15 @@ const NoteCard: React.FC<{
 // ---------- The panel ----------
 
 export const TasksPanel: React.FC<{ binder: AcademicYearBinder }> = ({ binder }) => {
-  const { edit, tick, archive, lingering } = useTaskActions();
+  const { archive } = useNoteActions();
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [adding, setAdding] = useState(false);
-  const [addPreset, setAddPreset] = useState<{ cat: string; date: string } | null>(null);
   const [showDone, setShowDone] = useState(false);
-  const [boardOpen, setBoardOpen] = useState(false);
   const [catsOpen, setCatsOpen] = useState(false);
-  const dragId = useRef<string | null>(null);
   const readOnly = binder.archived;
-  const today = todayISO();
-  const items = visibleItems(binder, filter, lingering, today);
+  const items = visibleItems(binder, filter);
   const doneCount = doneTasks(binder).length;
-
-  // A lesson badge was clicked: show that class
-  useEffect(() => {
-    const onShow = (e: Event) => {
-      const id = (e as CustomEvent<string>).detail;
-      if (id) setFilter(groupIdFor(binder, id));
-    };
-    window.addEventListener('mvp-show-tasks', onShow);
-    return () => window.removeEventListener('mvp-show-tasks', onShow);
-  }, [binder]);
-
-  // "Add a to-do due this lesson" from a lesson's menu: open the form for that class and day
-  useEffect(() => {
-    const take = () => {
-      if (!pendingAdd || binder.archived) return;
-      const p = pendingAdd;
-      pendingAdd = null;
-      setFilter('all');
-      setAddPreset(p);
-      setAdding(true);
-    };
-    take();
-    window.addEventListener('mvp-task-add', take);
-    return () => window.removeEventListener('mvp-task-add', take);
-  }, [binder.archived]);
-  // The toolbar's Board button
-  useEffect(() => {
-    const openBoard = () => setBoardOpen(true);
-    window.addEventListener('mvp-board-open', openBoard);
-    return () => window.removeEventListener('mvp-board-open', openBoard);
-  }, []);
-
-  /** Drop a dragged to-do just above another to-do (in that to-do's class). */
-  const dropBefore = (beforeId: string) => {
-    const id = dragId.current;
-    dragId.current = null;
-    const target = (binder.tasks ?? []).find((t) => t.id === beforeId);
-    if (!id || id === beforeId || !target || target.doneAt || !isTodo(target)) return;
-    const groupId = groupIdFor(binder, target.cat);
-    const list = (taskGroups(binder).find((x) => x.id === groupId)?.tasks ?? []).filter((t) => t.id !== id);
-    const index = list.findIndex((t) => t.id === beforeId);
-    edit((b) => moveTask(b, id, groupId, index < 0 ? list.length : index));
-  };
-
-  const defaultCat = !['all', 'notes', 'todo', 'week'].includes(filter) ? filter : OTHER_CAT;
-  const noteIndex = new Map(items.filter((t) => t.note).map((t, i) => [t.id, i]));
+  const defaultCat = filter !== 'all' ? filter : OTHER_CAT;
 
   return (
     <div className="tasks-panel">
@@ -878,44 +518,16 @@ export const TasksPanel: React.FC<{ binder: AcademicYearBinder }> = ({ binder })
       </div>
       {catsOpen && <CategoryEditor binder={binder} onClose={() => setCatsOpen(false)} startNew />}
       <div className="tasks-list">
-        {items.length === 0 && (
-          <div className="tasks-empty">
-            {filter === 'week' ? 'Nothing due this week.' : filter === 'all' ? 'Nothing here yet. Tap + Add below.' : 'Nothing here yet.'}
-          </div>
-        )}
-        {items.map((t) =>
-          t.note && !t.doneAt ? (
-            <NoteCard key={t.id} task={t} index={noteIndex.get(t.id) ?? 0} binder={binder} readOnly={readOnly} onArchive={archive} />
-          ) : (
-            <TaskRow
-              key={t.id}
-              flat
-              task={t}
-              binder={binder}
-              readOnly={readOnly}
-              onTick={tick}
-              onArchive={archive}
-              onDragStart={(id) => (dragId.current = id)}
-              onDropBefore={dropBefore}
-            />
-          ),
-        )}
+        {items.length === 0 && <div className="tasks-empty">{filter === 'all' ? 'Nothing here yet. Tap + Add below.' : 'Nothing here yet.'}</div>}
+        {items.map((t, i) => (
+          <NoteCard key={t.id} task={t} index={i} binder={binder} readOnly={readOnly} onArchive={archive} />
+        ))}
       </div>
       <div className="tasks-bottom">
         {showDone && <DoneArchive binder={binder} />}
         {!readOnly &&
           (adding ? (
-            <AddTaskForm
-              key={addPreset ? `${addPreset.cat}:${addPreset.date}` : 'plain'}
-              binder={binder}
-              defaultCat={addPreset?.cat ?? defaultCat}
-              dueDate={addPreset?.date}
-              defaultTick={!!addPreset || filter === 'todo'}
-              onDone={() => {
-                setAdding(false);
-                setAddPreset(null);
-              }}
-            />
+            <AddTaskForm binder={binder} defaultCat={defaultCat} onDone={() => setAdding(false)} />
           ) : (
             <button type="button" className="task-add-btn" onClick={() => setAdding(true)}>
               <span className="task-add-plus">
@@ -925,14 +537,11 @@ export const TasksPanel: React.FC<{ binder: AcademicYearBinder }> = ({ binder })
             </button>
           ))}
         <div className="tasks-bar">
-          <button type="button" onClick={() => setBoardOpen(true)} title="Open the full-screen Board of your to-dos">
-            <Maximize2 className="w-3 h-3" /> Board
-          </button>
           <button
             type="button"
             className={showDone ? 'on' : ''}
             onClick={() => setShowDone((v) => !v)}
-            title="Archive: ticked to-dos and archived notes, ready to put back"
+            title="Archive: archived notes, ready to put back"
             aria-expanded={showDone}
           >
             <Archive className="w-3 h-3" /> Archive {doneCount}
@@ -940,8 +549,6 @@ export const TasksPanel: React.FC<{ binder: AcademicYearBinder }> = ({ binder })
           </button>
         </div>
       </div>
-      {boardOpen &&
-        createPortal(<TasksBoard binder={binder} onClose={() => setBoardOpen(false)} />, document.body)}
     </div>
   );
 };

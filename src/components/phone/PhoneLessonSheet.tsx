@@ -1,5 +1,5 @@
 // Phone view: tapping a lesson slides this editor up from the bottom. The same tools as the
-// binder's lesson editor (style, lists, star, circle, ink, Bump, Unit, Clear) plus that lesson's tasks.
+// binder's lesson editor (style, lists, star, circle, ink, Bump, Unit, Clear) 
 
 import React, { useRef, useState } from 'react';
 import { Check, Redo2, Trash2, Undo2, X } from 'lucide-react';
@@ -9,11 +9,9 @@ import { timesFor } from '../../engine/todayAgenda';
 import { phoneDayTitle } from '../../engine/phoneDay';
 import { useClockFormat } from '../../periods/usePeriodLook';
 import { clockText } from '../../periods/format';
-import { addTask, lessonTaskKey, tasksByLesson } from '../../engine/tasks';
 import { usePlannerStore, type SelectedCell } from '../../store/usePlannerStore';
 import { RichEditor, type RichEditorHandle } from './RichEditor';
 import type { RunStyle } from '../../engine/richRuns';
-import { TaskRow, useTaskActions } from '../TasksPanel';
 import type { BumpScope } from '../../engine/smartBumpEngine';
 import { useModal } from '../../hooks/useModal';
 import { EventChip } from '../EventBits';
@@ -44,9 +42,7 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
   const canUndo = usePlannerStore((s) => s.past.length > 0);
   const canRedo = usePlannerStore((s) => s.future.length > 0);
   const showToast = usePlannerStore((s) => s.showToast);
-  const { edit, tick } = useTaskActions();
   const [menu, setMenu] = useState<'bump' | 'unit' | 'clear' | null>(null);
-  const [newTask, setNewTask] = useState<string | null>(null);
   const editorRef = useRef<RichEditorHandle>(null);
   const drag = useRef<number | null>(null);
   const sheetRef = useModal<HTMLDivElement>(true, onDone);
@@ -65,7 +61,6 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
   const hasText = !!plan?.text.trim();
   const ink = plan?.ink ?? 'pencil';
   const inkClass = ink === 'red' ? 'ink-red' : ink === 'blue' ? 'ink-blue' : 'ink-pencil';
-  const due = slot.course ? (tasksByLesson(binder).get(lessonTaskKey(key, slot.courseId!)) ?? []) : [];
   const evs = [...(slot.replacedBy ? [slot.replacedBy] : []), ...slot.events];
 
   const save = (text: string) => updateCellPlan(cell.date, cell.periodId, { text });
@@ -211,52 +206,6 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
                 />
               ))}
             </span>
-          </div>
-        )}
-
-        {slot.course && slot.course.category === 'class' && (
-          <div className="ph-sheet-tasks">
-            <div className="ph-section">TASKS FOR THIS LESSON</div>
-            {due.map((t) => (
-              <TaskRow
-                key={t.id}
-                task={t}
-                binder={binder}
-                readOnly={binder.archived}
-                onTick={tick}
-                onDragStart={() => undefined}
-                onDropBefore={() => undefined}
-              />
-            ))}
-            {!binder.archived &&
-              (newTask === null ? (
-                <button type="button" className="ph-link-btn" onClick={() => setNewTask('')}>
-                  ＋ Add a to-do due this lesson
-                </button>
-              ) : (
-                <form
-                  className="ph-sheet-newtask"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (newTask.trim()) {
-                      edit((b) => addTask(b, { text: newTask, cat: slot.courseId!, due: cell.date, dueKey: key }));
-                      showToast('Task added. It shows on this lesson and in Tasks.');
-                    }
-                    setNewTask(null);
-                  }}
-                >
-                  <input
-                    autoFocus
-                    value={newTask}
-                    onChange={(e) => setNewTask(e.target.value)}
-                    placeholder="What needs doing?"
-                    aria-label="New task"
-                  />
-                  <button type="submit" disabled={!newTask.trim()}>
-                    Add
-                  </button>
-                </form>
-              ))}
           </div>
         )}
 

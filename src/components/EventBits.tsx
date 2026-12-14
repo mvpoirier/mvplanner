@@ -10,7 +10,6 @@ import { plainText } from '../engine/richText';
 import { openEventEditor } from './EventEditor';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { copyCell, copyDayOf, copyWeekOf, pasteAt, useLessonClip } from './LessonClipboard';
-import { requestTaskAdd } from './TasksPanel';
 import { enterKey, modKey } from '../platform/keys';
 
 export interface CellMenuState {
@@ -147,7 +146,7 @@ export const BreakNoteInput: React.FC<{
 
 /**
  * Right-click (long-press on a phone) on a lesson or break. Since v1.29.0 a lesson's menu has
- * everything you can do with it: edit, copy and paste, bump, plan a unit, add a task or an event,
+ * everything you can do with it: edit, copy and paste, bump, plan a unit or add an event,
  * turn its reminder off and clear it.
  */
 export const CellMenu: React.FC<{
@@ -162,7 +161,7 @@ export const CellMenu: React.FC<{
   onBreakBell: (date: string, periodId: string, on: boolean) => void;
   /** Open the lesson for typing (the binder's inline editor, or the phone's lesson sheet). */
   onEdit?: (date: string, periodId: string) => void;
-  /** Phone: no keyboard hints, and adding a task stays in the lesson sheet. */
+  /** Phone: no keyboard hints. */
   compact?: boolean;
 }> = ({ menu, binder, week, reminderSkips, onClose, onWriteBreak, onToggleSkip, onMove, onBreakBell, onEdit, compact }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -221,7 +220,6 @@ export const CellMenu: React.FC<{
   const lesson = period.kind !== 'divider' && writable && !slot.exceptionKind;
   const hasWords = !!note;
   const course = lesson ? slot.course : null;
-  const isClass = !!course && course.category === 'class';
   const canBump = !!course && (hasWords || !!plan?.unit);
   const k = (keys: string) => <span className="k">{keys}</span>;
   const bump = (scope: 'next' | 'blank' | 'term') =>
@@ -286,11 +284,6 @@ export const CellMenu: React.FC<{
               onClick={act(() => window.dispatchEvent(new CustomEvent('mvp-plan-unit', { detail: { courseId: course.id, key } })))}
             >
               🏷 Plan a unit from here…
-            </button>
-          )}
-          {!compact && isClass && (
-            <button type="button" role="menuitem" onClick={act(() => requestTaskAdd(course!.id, day.iso))}>
-              ☑️ Add a to-do due this lesson
             </button>
           )}
         </>

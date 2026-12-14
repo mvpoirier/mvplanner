@@ -22,7 +22,6 @@ export const TOOLBAR_IDS = [
   'idcard',
   'undo',
   'redo',
-  'board',
   'sync',
   'holidays',
   'versions',

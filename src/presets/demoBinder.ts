@@ -2,7 +2,7 @@
 // only the week it opens on is filled in, with lesson notes that explain how MVPlanner works.
 // Every other week is blank on purpose, so nobody starts planning for real in the demo.
 
-import { cellKey, type AcademicYearBinder, type ClassSeating, type CourseDefinition, type PlannerEvent, type PlannerWorkspace, type SavedPlan } from '../types/planner';
+import { cellKey, type AcademicYearBinder, type ClassSeating, type CourseDefinition, type PlannerEvent, type PlannerWorkspace, type SavedPlan, type TaskItem } from '../types/planner';
 import { NIST_PERIODS } from './nist2026_2027';
 import { currentSchoolYearStart, defaultYearDates } from './schoolYears';
 import { locateToday, resolveSchedule } from '../engine/cycleEngine';
@@ -174,25 +174,23 @@ export function createDemoBinder(today: string = todayISO()): AcademicYearBinder
     ev(3, 'demo-ev-parents', { title: 'Parents’ meeting', icon: '👪', color: '#f59e0b', rows: ['BREAK1'], place: 'Library' }),
     ev(4, 'demo-ev-assembly', { title: 'Assembly', icon: '🎤', color: '#7c3aed', rows: ['P2'], mode: 'replace', place: 'Hall' }),
   ].filter((e): e is PlannerEvent => !!e);
-  // Notes panel: a few made-up notes and to-dos, two of them due in a lesson (badge + reminder)
-  const at = (dayIdx: number, periodId: string) => {
-    const day = week.days[dayIdx];
-    return day ? { due: day.iso, dueKey: cellKey(day.iso, periodId) } : {};
-  };
+  // Notes panel: a few made-up notes (some with a class, so they take its colour)
   const made = binder.createdAt ?? new Date().toISOString();
   binder.taskCategories = [{ id: 'demo-cat-admin', name: 'Admin', color: '#e2e8f0' }];
   const stamp = (i: number) => new Date(Date.parse(made) + i).toISOString();
+  const note = (id: string, text: string, cat: string, ink: 'pencil' | 'red' | 'blue', i: number): TaskItem => ({
+    id, text, note: true, ink, cat, order: 0, createdAt: stamp(i),
+  });
   binder.tasks = [
-    { id: 'demo-n0', text: 'Notes stay every week until you archive 📥 or delete 🗑 them.', note: true, ink: 'red', cat: 'other', order: 0, createdAt: stamp(0) },
-    { id: 'demo-n1', text: 'Welcome! This is a demo — only this week is filled in.', note: true, ink: 'pencil', cat: 'other', order: 0, createdAt: stamp(1) },
-    { id: 'demo-n2', text: 'Start your own: ⚙ Settings → Set up a new year', note: true, ink: 'blue', cat: 'other', order: 0, createdAt: stamp(2) },
-    { id: 'demo-n3', text: 'Click “Not synced” (top of the right page) to save to iCloud or OneDrive.', note: true, ink: 'pencil', cat: 'other', order: 0, createdAt: stamp(3) },
-    { id: 'demo-t1', text: 'Mark circuits test', cat: 'PHY10', order: 0, ...at(3, 'P1'), createdAt: made },
-    { id: 'demo-t2', text: 'Print worksheet 3.2', cat: 'PHY10', order: 1, createdAt: made },
-    { id: 'demo-t3', text: 'Order titration kit', cat: 'CHEM11', order: 0, ...at(1, 'P1'), createdAt: made },
-    { id: 'demo-t4', text: 'Report comments', cat: 'SCI8', order: 0, createdAt: made },
-    { id: 'demo-t5', text: 'Dept meeting agenda', cat: 'demo-cat-admin', order: 0, createdAt: made },
-    { id: 'demo-t6', text: 'Drag ⋮⋮ to reorder; tick to finish (it goes to the Archive)', cat: 'other', order: 0, createdAt: made },
+    note('demo-n0', 'Notes stay every week until you archive 📥 or delete 🗑 them.', 'other', 'red', 0),
+    note('demo-n1', 'Welcome! This is a demo — only this week is filled in.', 'other', 'pencil', 1),
+    note('demo-n2', 'Start your own: ⚙ Settings → Set up a new year', 'other', 'blue', 2),
+    note('demo-n3', 'Click “Not synced” (top of the right page) to save to iCloud or OneDrive.', 'other', 'pencil', 3),
+    note('demo-t1', 'Mark circuits test', 'PHY10', 'pencil', 4),
+    note('demo-t2', 'Print worksheet 3.2', 'PHY10', 'pencil', 5),
+    note('demo-t3', 'Order titration kit', 'CHEM11', 'pencil', 6),
+    note('demo-t4', 'Report comments', 'SCI8', 'pencil', 7),
+    note('demo-t5', 'Dept meeting agenda', 'demo-cat-admin', 'pencil', 8),
   ];
   binder.notesMerged = true;
   return binder;

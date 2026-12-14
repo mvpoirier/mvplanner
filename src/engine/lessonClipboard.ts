@@ -10,7 +10,6 @@ import { cellKey } from '../types/planner';
 import { resolveSlot, type ResolvedDay, type ResolvedWeek } from './cycleEngine';
 import { nextCellPlan } from './clearLessons';
 import { plainText } from './richText';
-import { remapTaskLessons } from './tasks';
 
 export interface ClipItem {
   text: string;
@@ -203,7 +202,7 @@ export function canMoveLesson(binder: AcademicYearBinder, from: { day: ResolvedD
 
 /**
  * Moves a lesson's whole plan (words, ink, unit tag) to another lesson of the same class. If that
- * lesson has a plan too, the two swap places. Tasks tied to either lesson follow.
+ * lesson has a plan too, the two swap places.
  */
 export function moveLesson(binder: AcademicYearBinder, courseId: string, fromKey: string, toKey: string, nowIso: string = new Date().toISOString()): AcademicYearBinder {
   const from = binder.cellPlans[fromKey];
@@ -214,8 +213,5 @@ export function moveLesson(binder: AcademicYearBinder, courseId: string, fromKey
   const back = to ? nextCellPlan({ ...to, updatedAt: nowIso }) : null;
   if (back) cellPlans[fromKey] = back;
   else delete cellPlans[fromKey];
-  return remapTaskLessons({ ...binder, cellPlans }, courseId, [
-    [fromKey, toKey],
-    [toKey, fromKey],
-  ]);
+  return { ...binder, cellPlans };
 }

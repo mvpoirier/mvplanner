@@ -4,7 +4,6 @@
 @media screen {
   html.privacy-on .tt-slot .slot-inner > .flex-1,
   html.privacy-on .tt-slot .course-tag > span + span,
-  html.privacy-on .lesson-task-badge,
   html.privacy-on .tt-break-note,
   html.privacy-on .tt-break-ev,
   html.privacy-on .ev-chip,
@@ -13,11 +12,9 @@
   html.privacy-on .notes-panel-body,
   /* the Tasks tab sits beside .notes-panel-body, not inside it (v1.29.0 fix) */
   html.privacy-on .tasks-panel:not(.ph-panel .tasks-panel),
-  html.privacy-on .tasks-board-cols,
   html.privacy-on .binder-search-results,
   /* phone */
   html.privacy-on .ph-card-note,
-  html.privacy-on .ph-task-badge,
   html.privacy-on .ph-card-events,
   html.privacy-on .ph-ev-replaced,
   html.privacy-on .ph-break-what,
@@ -34,7 +31,6 @@
   html.privacy-on .ev-chip,
   html.privacy-on .tt-break-note,
   html.privacy-on .tt-break-ev,
-  html.privacy-on .ph-task-badge { filter: blur(5px); }
   html.privacy-on .cell-trash,
   html.privacy-on .seq-remove { display: none !important; }
   /* the phone panel and summary are blurred but their tab still needs to scroll; taps are blocked in JS */

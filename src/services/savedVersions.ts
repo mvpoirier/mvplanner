@@ -17,7 +17,7 @@ export interface VersionSummary {
   lessons: number;
   notes: number;
   units: number;
-  /** Tasks and events in the copy (missing in copies saved before v1.30.2). */
+  /** Old copies counted open to-dos here (to-dos were removed in v1.31.0); events in the copy (missing before v1.30.2). */
   tasks?: number;
   events?: number;
   /** Timetables in the copy (missing in copies saved before v1.11). */
@@ -53,12 +53,11 @@ export function summarise(ws: PlannerWorkspace): VersionSummary {
         // Break and lunch notes live with the plans but are notes, not lessons
         Object.entries(b.cellPlans).filter(([k, p]) => p.text.trim() && !isLessonRow(b, k)).length +
         (b.notesMerged
-          ? (b.tasks ?? []).filter((t) => t.note).length
+          ? (b.tasks ?? []).length
           : Object.values(b.weeklyNotes ?? {}).reduce((m, list) => m + list.length, 0) + (b.pinnedNotes ?? []).length),
       0,
     ),
     units: binders.reduce((n, b) => n + Object.keys(b.units ?? {}).length, 0),
-    tasks: binders.reduce((n, b) => n + (b.tasks ?? []).filter((t) => !t.doneAt).length, 0),
     events: binders.reduce((n, b) => n + allEvents(b).length, 0),
     timetables: binders.length,
   };
@@ -73,7 +72,6 @@ export function formatSummary(s: VersionSummary): string {
     `${plural(s.lessons, 'lesson')} planned`,
     plural(s.notes, 'note'),
     plural(s.units, 'unit'),
-    ...(s.tasks !== undefined ? [plural(s.tasks, 'task')] : []),
     ...(s.events !== undefined ? [plural(s.events, 'event')] : []),
   ]
     .filter(Boolean)

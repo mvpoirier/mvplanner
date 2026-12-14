@@ -330,9 +330,7 @@ export function moveReplacedLesson(
   const key = `${date}__${periodId}`;
   const plan = binder.cellPlans[key];
   const hasPlan = Boolean(plan && (plan.text.trim() || plan.unit));
-  // A lesson with only a task attached (no plan yet) can still move, so the task follows the class.
-  const hasTask = (binder.tasks ?? []).some((t) => !t.doneAt && t.dueKey === key);
-  if (!hasPlan && !hasTask) return null;
+  if (!hasPlan) return null;
   const order = binder.periods.map((p) => p.id);
   const pi = order.indexOf(periodId);
   const slots = listValidCourseSlots(binder, courseId, schedule);

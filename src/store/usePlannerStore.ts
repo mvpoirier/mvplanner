@@ -28,7 +28,7 @@ import { locateToday, resolveSchedule, resolveSlot } from '../engine/cycleEngine
 import { moveReplacedLesson, withEventDaySkipped, withEventSaved, withoutEvent } from '../engine/events';
 import { scheduleOn } from '../engine/scheduleChanges';
 import { todayISO } from '../engine/dateUtils';
-import { addTask, mergeOldNotes, remapTaskLessons } from '../engine/tasks';
+import { addTask, mergeOldNotes, todosToNotes } from '../engine/tasks';
 import { modKey } from '../platform/keys';
 import { nextCellPlan } from '../engine/clearLessons';
 import { sanitizeThemeList, MAX_CUSTOM_THEMES } from '../themes/engine';
@@ -187,7 +187,7 @@ export function withMergedNotes(ws: PlannerWorkspace): PlannerWorkspace {
   let changed = false;
   const binders: Binders = {};
   for (const [id, b] of Object.entries(ws.binders)) {
-    const m = mergeOldNotes(b, today);
+    const m = todosToNotes(mergeOldNotes(b, today));
     if (m !== b) changed = true;
     binders[id] = m;
   }
@@ -552,13 +552,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         res.droppedPlan && res.droppedKey
           ? [{ id: `up-${Date.now()}-move`, courseId: courseId!, plan: res.droppedPlan, wasKey: res.droppedKey }]
           : [];
-      putBinder(
-        remapTaskLessons(
-          { ...binder, cellPlans: res.cellPlans, ...(dropped.length ? { unplaced: [...(binder.unplaced ?? []), ...dropped] } : {}) },
-          courseId!,
-          res.lessonMoves,
-        ),
-      );
+      putBinder({ ...binder, cellPlans: res.cellPlans, ...(dropped.length ? { unplaced: [...(binder.unplaced ?? []), ...dropped] } : {}) });
       const [d] = res.toKey.split('__');
       const code = binder.courses[courseId!]?.code ?? '';
       get().showToast(`Moved the ${code} plan to its next lesson (${schedule.daysByIso[d]?.dow ?? ''} ${schedule.daysByIso[d]?.shortDate ?? d}).${dropped.length ? ' The last lesson of the year had no room, so it is in Class View under “Not placed”.' : ''} ${modKey()}Z to undo.`);
@@ -577,17 +571,11 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         result.droppedPlan && result.droppedKey
           ? [{ id: `up-${Date.now()}-bump`, courseId, plan: result.droppedPlan, wasKey: result.droppedKey }]
           : [];
-      putBinder(
-        remapTaskLessons(
-          {
-            ...binder,
-            cellPlans: result.nextCellPlans,
-            ...(dropped.length ? { unplaced: [...(binder.unplaced ?? []), ...dropped] } : {}),
-          },
-          courseId,
-          result.lessonMoves ?? [],
-        ),
-      );
+      putBinder({
+        ...binder,
+        cellPlans: result.nextCellPlans,
+        ...(dropped.length ? { unplaced: [...(binder.unplaced ?? []), ...dropped] } : {}),
+      });
       const code = binder.courses[courseId]?.code ?? courseId;
       const moved =
         scope === 'next'
@@ -613,7 +601,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       const withNote = pinned
         ? addTask(
             { ...binder, cellPlans },
-            { text: `${label}: ${cell.text.split('\n')[0]}`, note: true, ink: cell.ink, sourceCellKey: key },
+            { text: `${label}: ${cell.text.split('\n')[0]}`, ink: cell.ink, sourceCellKey: key },
           )
         : { ...binder, cellPlans };
       putBinder(withNote);
@@ -715,7 +703,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         recurringRules: [],
         cellPlans: {},
         weeklyNotes: {},
-        // Last year's notes, to-dos and dated events don't carry over; your categories do.
+        // Last year's notes and dated events don't carry over; your categories do.
         tasks: [],
         pinnedNotes: [],
         notesMerged: true,

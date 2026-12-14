@@ -29,3 +29,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-14 | Class notes take class colour in Modern look (v1.30.5) | Sonnet 5.5 | medium | not shown in session | not shown |
 | 2026-12-14 | Build group N data and privacy fixes (v1.30.6) | Sonnet 5.5 | medium | not shown in session | not shown |
 | 2026-12-14 | Add more toolbar button options (v1.31.0) | Sonnet 5.5 | medium | not shown in session | not shown |
+| 2026-12-14 | Remove to-dos and the Board, everything is notes (v1.32.0) | Sonnet 5.5 | medium | not shown in session | not shown |

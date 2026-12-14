@@ -42,7 +42,7 @@ export const RemindersDrawer: React.FC<Props> = ({ open, onClose, binder, schedu
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const pausedToday = prefs.pausedOn === today;
   const next = agendaFor(binder, schedule, today).find(
-    (i) => (i.tasks?.length || i.force || prefs.kinds[i.kind]) && !prefs.skips.includes(i.cellKey) && i.startMin - prefs.leadMin > nowMin,
+    (i) => (i.force || prefs.kinds[i.kind]) && !prefs.skips.includes(i.cellKey) && i.startMin - prefs.leadMin > nowMin,
   );
   const fmtMin = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
   const { notifyAccess } = desktopApp;

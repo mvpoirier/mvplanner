@@ -11,7 +11,7 @@ import { classVars, isPlainDefault } from '../../themes/engine';
 import { useActiveTheme } from '../../themes/useTheme';
 import { usePeriodLook } from '../../periods/usePeriodLook';
 import { periodName } from '../../periods/format';
-import { lessonTaskKey, openNotes, tasksByLesson } from '../../engine/tasks';
+import { openNotes } from '../../engine/tasks';
 
 interface PhoneWeekViewProps {
   binder: AcademicYearBinder;
@@ -37,7 +37,6 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
   const theme = useActiveTheme(week.mondayIso);
   const { look } = usePeriodLook(week.mondayIso);
   const themed = !isPlainDefault(theme);
-  const lessonTasks = useMemo(() => tasksByLesson(binder), [binder]);
   const today = todayISO();
   const touch = useRef<{ x: number; y: number } | null>(null);
   const notes = openNotes(binder);
@@ -96,7 +95,6 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
                 const plan = binder.cellPlans[key];
                 const label = slot.course?.code ?? (slot.banners[0] || (slot.exceptionLabel ?? ''));
                 const now = look.now.on && d.iso === today ? nowInfo(start, end, nowMin) : null;
-                const hasTask = !!slot.course && !!lessonTasks.get(lessonTaskKey(key, slot.courseId!))?.length;
                 const clsCell = themed && slot.course && !slot.exceptionKind;
                 const style: React.CSSProperties = clsCell
                   ? (classVars(slot.course!.color, theme) as React.CSSProperties)
@@ -115,7 +113,6 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
                   >
                     <span className="course-tag">{label}</span>
                     {plan?.text.trim() && <i className="ph-wdot" title="Has a note" />}
-                    {hasTask && <i className="ph-wtask" title="Task due" />}
                     {(slot.replacedBy ?? slot.events[0]) && (
                       <i className="ph-wev" style={{ background: (slot.replacedBy ?? slot.events[0]).color }} title={slot.banners.join(' · ')} />
                     )}

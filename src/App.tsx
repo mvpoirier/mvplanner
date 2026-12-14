@@ -516,7 +516,7 @@ export default function App() {
       setTool('tools');
     };
     // While plans are hidden, windows that show them stay shut (the same rule as the keys)
-    const showsPlans = id === 'seating' || id === 'groups' || id === 'classes' || id === 'idcard' || id === 'class' || id === 'events' || id === 'reminders' || id === 'print' || id === 'schedule' || id === 'versions' || id === 'board' || id === 'copyweek';
+    const showsPlans = id === 'seating' || id === 'groups' || id === 'classes' || id === 'idcard' || id === 'class' || id === 'events' || id === 'reminders' || id === 'print' || id === 'schedule' || id === 'versions' || id === 'copyweek';
     if (showsPlans && isPrivate()) return privateHint();
     switch (id) {
       case 'tools':
@@ -552,8 +552,6 @@ export default function App() {
         return redo();
       case 'random':
         return openToolsOn('picker');
-      case 'board':
-        return void setTimeout(() => window.dispatchEvent(new Event('mvp-board-open')), 60);
       case 'sync':
         return setFileSyncOpen(true);
       case 'holidays':
