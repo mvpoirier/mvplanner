@@ -1629,12 +1629,12 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
   line-height: 1.3;
   border-left: 4px solid var(--cls, #cbd5e1);
   border-radius: 4px 7px 7px 4px;
-  background: color-mix(in srgb, var(--cls, #e2e8f0) 32%, var(--th-paper, #fff));
-  color: var(--th-text, #1e293b);
+  background: var(--note-bg, #fff59d);
+  color: #1e293b;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
   cursor: default;
 }
-.note-modern:hover { background: color-mix(in srgb, var(--cls, #e2e8f0) 40%, var(--th-paper, #fff)); }
+.note-modern:hover { filter: brightness(0.97); }
 .note-modern:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
 .note-modern .note-pinned-since { display: block; opacity: 0.7; font-size: 10px; }
 .note-modern .note-pin { top: 4px; }

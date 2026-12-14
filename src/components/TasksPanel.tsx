@@ -739,7 +739,10 @@ const NoteCard: React.FC<{
         background: display.mode === 'palette' ? display.palette[index % display.palette.length] : display.color,
       };
   const target = taskTargets(binder).find((g) => g.id === groupIdFor(binder, task.cat));
-  if (isModern && target && target.kind !== 'other') (look as Record<string, string>)['--cls'] = target.color;
+  if (isModern) {
+    (look as Record<string, string>)['--note-bg'] = display.color;
+    if (target && target.kind !== 'other') (look as Record<string, string>)['--cls'] = target.color;
+  }
   const boxClass = isList ? 'note-list-item' : isModern ? 'note-modern' : 'sticky-note';
   const late = isLate(task, todayISO());
   const period = task.dueKey ? binder.periods.find((p) => p.id === task.dueKey!.split('__')[1])?.label : undefined;

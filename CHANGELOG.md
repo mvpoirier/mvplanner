@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.30.1] — 2026-12-14
+### Changed
+- **Modern notes are yellow by default** and you can pick the note colour (swatches or any colour) under ⌄ beside Notes → Modern. The class colour stays as the stripe down the side; to-dos keep their class colour.
+
 ## [1.30.0] — 2026-12-14
 ### Changed
 - **Notes and Tasks are one feature, called Notes.** The Notes | Tasks switch is gone: one list shows your notes first and your to-dos below, both in the same flat **Modern** look (class colour down the side; sticky notes, tilted or straight, and a list are still choices under the ⌄ beside Notes), with an **Everything** dropdown (Notes only, To do only, Due this week, each class or category with its count). **+ Add**, **Board** and **Archive** are always at the bottom of the panel, on the desktop and on the phone.

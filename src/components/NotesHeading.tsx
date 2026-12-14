@@ -61,6 +61,28 @@ export const NotesHeading: React.FC = () => {
       {open && (
         <div ref={menuRef} className="notes-display-menu" role="dialog" aria-label="How notes look">
           {mode('modern', 'Modern', 'Flat cards, notes and to-dos alike (class colour down the side)')}
+          {display.mode === 'modern' && <div className="pl-6 text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Note colour</div>}
+          {display.mode === 'modern' && (
+            <div className="flex items-center gap-1.5 pl-6">
+              {SWATCHES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={`Colour ${c}`}
+                  onClick={() => setNotesDisplay({ color: c })}
+                  className={`w-5 h-5 rounded border cursor-pointer ${display.color === c ? 'ring-2 ring-offset-1 ring-blue-600 border-transparent' : 'border-slate-300'}`}
+                  style={{ background: c }}
+                />
+              ))}
+              <input
+                type="color"
+                value={display.color}
+                onChange={(e) => setNotesDisplay({ color: e.target.value })}
+                aria-label="Any colour"
+                className="w-6 h-6 p-0 border-0 bg-transparent cursor-pointer"
+              />
+            </div>
+          )}
           {mode('single', 'Sticky notes, one colour', 'Every note the same colour')}
           {display.mode === 'single' && (
             <div className="flex items-center gap-1.5 pl-6">
