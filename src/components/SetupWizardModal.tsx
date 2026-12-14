@@ -6,7 +6,7 @@
 // Step 5: Holidays (.ics / CSV / quick-add), Disruptions & Recurring Rules
 // + Live Calendar Verification Bar (Teaching Weeks · Instructional Days · Last Day Letter)
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -117,6 +117,16 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
     }
     return counts;
   }, [draft.cycleLetters, draft.cycleGrid]);
+
+  // The wizard stays mounted after its first use: every new opening starts again at step 1 with a fresh draft.
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (open && !wasOpen.current) {
+      setStep(1);
+      setDraft(createNist2026Binder({ id: `binder-${Date.now()}`, title: 'NIST 2026–2027', schoolLabel: 'NIST 26/27' }));
+    }
+    wasOpen.current = open;
+  }, [open]);
 
   const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;

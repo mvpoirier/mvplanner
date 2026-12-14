@@ -161,7 +161,9 @@ export function dueReminders(
 export function reminderText(i: AgendaItem, nowMin: number, includeNote: boolean): string {
   const mins = i.startMin - nowMin;
   const when = mins <= 0 ? 'Now' : `In ${mins} min`;
-  const what = i.kind === 'free' ? `${i.periodLabel} free period` : `${i.periodLabel} ${i.title}`;
+  // An event title can already end with its own time ("Drill 10:40"): say the time once.
+  const title = i.title.endsWith(` ${i.start}`) ? i.title.slice(0, -(i.start.length + 1)) : i.title;
+  const what = i.kind === 'free' ? `${i.periodLabel} free period` : `${i.periodLabel} ${title}`;
   const note = includeNote && i.note ? ` — ${i.note}` : '';
   const tasks = i.tasks?.length ? ` · Task${i.tasks.length > 1 ? 's' : ''}: ${i.tasks.join('; ')}` : '';
   const events = i.events?.length ? ` · ${i.events.join('; ')}` : '';

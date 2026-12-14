@@ -427,10 +427,10 @@ const RangeMode: React.FC<{
             </label>
             <div className={segWrap} role="radiogroup" aria-label="Ends">
               <button type="button" role="radio" aria-checked={s.rangeInclude} disabled={busy} onClick={() => onSettings({ rangeInclude: true })} className={seg(s.rangeInclude)} title={`${lo} and ${hi} can come up`}>
-                Include {lo} and {hi}
+                Include {lo.toLocaleString()} and {hi.toLocaleString()}
               </button>
               <button type="button" role="radio" aria-checked={!s.rangeInclude} disabled={busy} onClick={() => onSettings({ rangeInclude: false })} className={seg(!s.rangeInclude)} title={`Only the numbers between ${lo} and ${hi}`}>
-                Leave {lo} and {hi} out
+                Leave {lo.toLocaleString()} and {hi.toLocaleString()} out
               </button>
             </div>
             {classSize > 0 && (
@@ -483,8 +483,8 @@ const RangeMode: React.FC<{
             </button>
             <div className="text-[12px] text-slate-500 text-center">
               {s.rangeRemove
-                ? `${numbers.length} picked · ${left} left${numbers.length && !full ? ` · order: ${order}` : ''}`
-                : `${rangeSize(bounds)} numbers in the draw (${bounds.lo} to ${bounds.hi})`}
+                ? `${numbers.length} picked · ${left.toLocaleString()} left${numbers.length && !full ? ` · order: ${order}` : ''}`
+                : `${rangeSize(bounds).toLocaleString()} numbers in the draw (${bounds.lo.toLocaleString()} to ${bounds.hi.toLocaleString()})`}
             </div>
             {s.rangeRemove && left === 0 && <div className="text-[12px] text-slate-500">Every number has been picked. Press Reset to start again.</div>}
           </div>
@@ -544,6 +544,8 @@ const CoinMode: React.FC<{
   const [tally, setTally] = useState<{ heads: number; tails: number }>(() => readJson(COIN_KEY, { heads: 0, tails: 0 }));
   const [spin, setSpin] = useState(0);
   const t = useRef<number | undefined>(undefined);
+  const soundRef = useRef(sound);
+  soundRef.current = sound;
   useEffect(() => () => window.clearTimeout(t.current), []);
 
   const flip = useCallback(() => {
@@ -557,7 +559,7 @@ const CoinMode: React.FC<{
     t.current = window.setTimeout(() => {
       setSide(result);
       setBusy(false);
-      if (sound) playTada();
+      if (soundRef.current) playTada();
       setTally((prev) => {
         const next = { ...prev, [result]: prev[result] + 1 };
         writeJson(COIN_KEY, next);
