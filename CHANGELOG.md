@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.31.0] — 2026-12-14
+### Added
+- **Seven more toolbar buttons** to choose in Customise toolbar: **Seating plans**, **Groups** and **Class lists** (each opens Tools on that tab), **Go to today**, **ID cards** (opens Print / Export on the ID card), **Undo** and **Redo**. Your current toolbar is unchanged.
+
 ## [1.30.6] — 2026-12-14
 ### Fixed
 - **Paste day or week** no longer drops a written lesson when the day you paste onto has fewer lessons of that class: the lesson goes into the next free one.

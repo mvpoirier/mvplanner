@@ -29,4 +29,9 @@ describe('Customise toolbar', () => {
     expect(moveToolbarButton(['privacy', 'tools', 'class'], 'privacy', 9)).toEqual(['tools', 'class', 'privacy']);
     expect(moveToolbarButton(['privacy', 'tools'], 'timer', 0)).toEqual(['privacy', 'tools']);
   });
+
+  it('offers the Tools tabs, today, ID cards, undo and redo as extra buttons', () => {
+    const extra = ['seating', 'groups', 'classes', 'today', 'idcard', 'undo', 'redo'];
+    expect(parseToolbar(JSON.stringify(extra))).toEqual(extra);
+  });
 });
