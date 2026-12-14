@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Menu } from 'lucide-react';
 import type { AcademicYearBinder } from '../../types/planner';
 import { formatWeekHeading, type ResolvedSchedule, type ResolvedWeek } from '../../engine/cycleEngine';
 import { dayNumber, minutesNow, phoneDayTitle, stepDay } from '../../engine/phoneDay';
-import { dueThisWeekCount, notesForWeek, openTaskCount } from '../../engine/tasks';
+import { dueThisWeekCount, openNotes, openTaskCount } from '../../engine/tasks';
 import { todayISO } from '../../engine/dateUtils';
 import type { SearchHit } from '../../engine/search';
 import { usePlannerStore, type SelectedCell } from '../../store/usePlannerStore';
@@ -15,7 +15,7 @@ import type { FileSyncStatus } from '../../hooks/useLocalFileSync';
 import { coverOf, isPlainDefault } from '../../themes/engine';
 import { readableOn } from '../../themes/colour';
 import { useActiveTheme, useChosenCoverHex } from '../../themes/useTheme';
-import { WeeklyNotesPanel } from '../TimetableTable';
+import { NotesPanel } from '../NotesPanel';
 import type { PhoneLayout } from '../SidePanel';
 import { PhoneDayView } from './PhoneDayView';
 import { PhoneWeekView } from './PhoneWeekView';
@@ -25,11 +25,10 @@ import { TouchEditContext } from './touchEdit';
 import { PrivacyIcon } from '../PrivacyMode';
 import { setPrivate, usePrivacy } from '../../store/privacy';
 
-export type PhoneTab = 'day' | 'week' | 'tasks' | 'notes' | 'more';
+export type PhoneTab = 'day' | 'week' | 'notes' | 'more';
 const TABS: { id: PhoneTab; label: string; icon: string }[] = [
   { id: 'day', label: 'Day', icon: '☀' },
   { id: 'week', label: 'Week', icon: '▦' },
-  { id: 'tasks', label: 'Tasks', icon: '☑' },
   { id: 'notes', label: 'Notes', icon: '✎' },
   { id: 'more', label: 'More', icon: '⋯' },
 ];
@@ -37,7 +36,9 @@ const TAB_KEY = 'mvplanner-phone-tab';
 
 function readTab(): PhoneTab {
   try {
-    const t = localStorage.getItem(TAB_KEY) as PhoneTab | null;
+    const saved = localStorage.getItem(TAB_KEY);
+    // The old Tasks tab is part of Notes now
+    const t = (saved === 'tasks' ? 'notes' : saved) as PhoneTab | null;
     return t && TABS.some((x) => x.id === t) ? t : 'day';
   } catch {
     return 'day';
@@ -151,8 +152,8 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
   const canNext = weekIndex < schedule.weeks.length - 1;
   const today = todayISO();
   const taskCount = openTaskCount(binder);
-  const notes = notesForWeek(binder, week.mondayIso);
-  // Same rule as the Tasks "Due this week" filter (overdue and weekend tasks count)
+  const notes = openNotes(binder);
+  // Same rule as the Notes "Due this week" filter (overdue and weekend tasks count)
   const dueThisWeek = useMemo(() => dueThisWeekCount(binder, today), [binder, today]);
 
   const swipeDay = (dir: 'next' | 'prev') => {
@@ -176,7 +177,7 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
     p.onSelectCell(null);
   };
   const showTasks = (courseId: string) => {
-    setTab('tasks');
+    setTab('notes');
     window.setTimeout(() => window.dispatchEvent(new CustomEvent('mvp-show-tasks', { detail: courseId })), 60);
   };
 
@@ -234,10 +235,11 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
         };
       case 'week':
         return { title: formatWeekHeading(week), sub: week.dateRange, extra: weekArrows };
-      case 'tasks':
-        return { title: 'Tasks', sub: `${taskCount} open${dueThisWeek ? ` · ${dueThisWeek} due this week` : ''}` };
       case 'notes':
-        return { title: 'Notes', sub: formatWeekHeading(week), extra: weekArrows };
+        return {
+          title: 'Notes',
+          sub: `${notes.length} note${notes.length === 1 ? '' : 's'} · ${taskCount} to do${dueThisWeek ? ` · ${dueThisWeek} due` : ''}`,
+        };
       default:
         return { title: 'More', sub: binder.schoolLabel };
     }
@@ -298,15 +300,14 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
                 <div className="ph-summary">
                   {notes.length > 0 && (
                     <button type="button" className="truncate min-w-0 flex-1 text-left" onClick={() => setTab('notes')}>
-                      {notes[0].pinned ? '📌 ' : '🗒 '}
-                      {notes[0].note.text.split('\n')[0]}
+                      🗒 {notes[0].text.split('\n')[0]}
                       {notes.length > 1 ? ` +${notes.length - 1}` : ''}
                     </button>
                   )}
                   {dueThisWeek > 0 && (
-                    <button type="button" className="shrink-0 font-bold" onClick={() => setTab('tasks')}>
+                    <button type="button" className="shrink-0 font-bold" onClick={() => setTab('notes')}>
                       {notes.length > 0 ? ' · ' : ''}
-                      {dueThisWeek} task{dueThisWeek > 1 ? 's' : ''} due this week
+                      {dueThisWeek} due this week
                     </button>
                   )}
                 </div>
@@ -341,9 +342,9 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
               onOpenNotes={() => setTab('notes')}
             />
           )}
-          {(tab === 'tasks' || tab === 'notes') && (
+          {tab === 'notes' && (
             <div className="ph-panel">
-              <WeeklyNotesPanel binder={binder} week={week} forceTab={tab} />
+              <NotesPanel binder={binder} showHeading={false} />
             </div>
           )}
           {tab === 'more' && (
@@ -381,7 +382,7 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
             >
               <span className="ph-nav-icon" aria-hidden>
                 {t.icon}
-                {t.id === 'tasks' && taskCount > 0 && <span className="ph-badge">{taskCount}</span>}
+                {t.id === 'notes' && taskCount > 0 && <span className="ph-badge">{taskCount}</span>}
               </span>
               {t.label}
             </button>

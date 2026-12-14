@@ -215,10 +215,19 @@ export interface PinnedNote extends WeeklyNoteItem {
   since: string;
 }
 
-/** Notes panel → Tasks: one to-do. Not tied to a week; stays until ticked off. */
+/**
+ * One item in the Notes panel: a to-do (has a tick box) or a plain note (`note: true`). Not tied
+ * to a week: it shows every week until it is archived (ticked off or 📥) or deleted.
+ */
 export interface TaskItem {
   id: string;
   text: string;
+  /** A plain note: no tick box. */
+  note?: boolean;
+  /** Ink colour of a note. */
+  ink?: InkTone;
+  /** A note made from a lesson's callout (see CellPlan.pinNote). */
+  sourceCellKey?: string;
   /** A class (course id), one of your own categories (taskCategories id), or 'other'. */
   cat: string;
   /** Order within its class or category (lower = higher up). */
@@ -227,7 +236,7 @@ export interface TaskItem {
   due?: string;
   /** The lesson it is due in (cell key): shows a badge there and adds it to that lesson's reminder. */
   dueKey?: string;
-  /** Set when ticked off: it is then in the Done archive. */
+  /** Set when ticked off or archived: it is then in the Archive. */
   doneAt?: string;
   createdAt: string;
 }
@@ -328,6 +337,8 @@ export interface AcademicYearBinder {
   weeklyNotes: Record<string, WeeklyNoteItem[]>; // `${mondayIsoDate}` -> notes
   /** Notes pinned to every week from their `since` Monday on. */
   pinnedNotes?: PinnedNote[];
+  /** Set once the old weekly and pinned notes were moved into `tasks` (the single Notes list). */
+  notesMerged?: boolean;
   /** Notes panel → Tasks. */
   tasks?: TaskItem[];
   /** Your own task categories, in order. */

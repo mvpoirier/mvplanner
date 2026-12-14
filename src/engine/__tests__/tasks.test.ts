@@ -18,20 +18,23 @@ import {
   lessonFor,
   lessonTaskKey,
   moveTask,
-  notesForWeek,
+  filterCounts,
+  isTodo,
+  mergeOldNotes,
+  notesInWeek,
+  openNotes,
   openTaskCount,
-  pinNote,
   remapTaskLessons,
   restoreTask,
   retargetTask,
   taskGroups,
   tasksByLesson,
-  unpinNote,
+  visibleItems,
   upcomingLessons,
   updateTask,
 } from '../tasks';
 
-const fresh = (): AcademicYearBinder => ({ ...createDemoBinder('2026-12-08'), tasks: [], taskCategories: [], pinnedNotes: [] });
+const fresh = (): AcademicYearBinder => ({ ...createDemoBinder('2026-12-08'), tasks: [], taskCategories: [], pinnedNotes: [], weeklyNotes: {} });
 const names = (b: AcademicYearBinder, cat: string) => taskGroups(b).find((g) => g.id === cat)!.tasks.map((t) => t.text);
 
 describe('Tasks', () => {
@@ -202,23 +205,93 @@ describe('v1.24.2 tasks follow their lesson (review 14)', () => {
   });
 });
 
-describe('Pinned notes', () => {
-  it('shows a pinned note on its week and every later week, until unpinned', () => {
-    let b = fresh();
-    b = { ...b, weeklyNotes: { '2026-12-07': [{ id: 'n1', text: 'Trip forms', ink: 'pencil' }] } };
-    b = pinNote(b, '2026-12-07', 'n1');
-    expect(notesForWeek(b, '2026-11-30').map((x) => x.note.id)).toEqual([]);
-    expect(notesForWeek(b, '2026-12-07').map((x) => x.note.text)).toEqual(['Trip forms']);
-    expect(notesForWeek(b, '2027-01-11')[0].pinned?.since).toBe('2026-12-07');
-    b = unpinNote(b, '2026-12-14', 'n1');
-    expect(notesForWeek(b, '2026-12-14').map((x) => [x.note.text, !!x.pinned])).toEqual([['Trip forms', false]]);
-    expect(notesForWeek(b, '2026-12-21')).toEqual([]);
+describe('Notes and to-dos in one list', () => {
+  const note = (b: AcademicYearBinder, text: string, at = '2026-12-14T08:00:00.000Z', extra = {}) =>
+    addTask(b, { text, note: true, ...extra }, at);
+
+  it('a note has no tick box, stays out of the class groups and the to-do count', () => {
+    let b = note(fresh(), 'Trip forms');
+    b = addTask(b, { text: 'Mark tests', cat: 'PHY10' });
+    expect(openTaskCount(b)).toBe(1);
+    expect(openNotes(b).map((n) => n.text)).toEqual(['Trip forms']);
+    expect(isTodo(openNotes(b)[0])).toBe(false);
+    expect(taskGroups(b).flatMap((g) => g.tasks).map((t) => t.text)).toEqual(['Mark tests']);
   });
 
-  it('the demo binder has tasks, an Admin category and a pinned note', () => {
+  it('the list shows notes first (oldest to newest), then to-dos in class order; the dropdown filters it', () => {
+    let b = note(fresh(), 'Second note', '2026-12-14T09:00:00.000Z');
+    b = note(b, 'First note', '2026-12-14T08:00:00.000Z');
+    b = addTask(b, { text: 'Chem job', cat: 'CHEM11' });
+    b = addTask(b, { text: 'Phy job', cat: 'PHY10' });
+    const text = (f: string) => visibleItems(b, f, [], '2026-12-14').map((t) => t.text);
+    expect(text('all')).toEqual(['First note', 'Second note', 'Phy job', 'Chem job']);
+    expect(text('notes')).toEqual(['First note', 'Second note']);
+    expect(text('todo')).toEqual(['Phy job', 'Chem job']);
+    expect(text('PHY10')).toEqual(['Phy job']);
+    expect(filterCounts(b, '2026-12-14')).toMatchObject({ all: 4, notes: 2, todo: 2, PHY10: 1, CHEM11: 1 });
+  });
+
+  it('archiving a note hides it, the Archive keeps it, and ↩ puts it back', () => {
+    let b = note(fresh(), 'Hide me');
+    const id = b.tasks![0].id;
+    b = completeTask(b, id);
+    expect(openNotes(b)).toEqual([]);
+    expect(doneTasks(b).map((t) => t.text)).toEqual(['Hide me']);
+    b = restoreTask(b, id);
+    expect(openNotes(b).map((t) => t.text)).toEqual(['Hide me']);
+    expect(deleteTaskCount(b)).toBe(1);
+  });
+
+  it('a note can become a to-do (and back), and can carry a class and a due date', () => {
+    let b = note(fresh(), 'Think about it', undefined, { cat: 'PHY10', due: '2026-12-17' });
+    const id = b.tasks![0].id;
+    expect(b.tasks![0].cat).toBe('PHY10');
+    expect(b.tasks![0].due).toBe('2026-12-17');
+    b = updateTask(b, id, { note: false });
+    expect(isTodo(b.tasks![0])).toBe(true);
+    expect(openTaskCount(b)).toBe(1);
+    b = updateTask(b, id, { note: true });
+    expect(openTaskCount(b)).toBe(0);
+  });
+
+  it('moves old weekly and pinned notes in once: this week and pinned stay shown, older weeks are archived', () => {
+    let b = fresh();
+    b = {
+      ...b,
+      weeklyNotes: {
+        '2026-11-30': [{ id: 'old', text: 'Last week', ink: 'blue' }],
+        '2026-12-14': [{ id: 'now', text: 'This week', ink: 'pencil' }],
+        '2026-12-21': [{ id: 'later', text: 'Next week', ink: 'red' }],
+      },
+      pinnedNotes: [{ id: 'pin', text: 'Always', ink: 'red', since: '2026-10-05' }],
+    };
+    b = { ...b, notesMerged: undefined };
+    const m = mergeOldNotes(b, '2026-12-16');
+    expect(m.notesMerged).toBe(true);
+    expect(openNotes(m).map((n) => n.text)).toEqual(['Always', 'This week', 'Next week']);
+    expect(doneTasks(m).map((n) => n.text)).toEqual(['Last week']);
+    expect(openNotes(m)[0].ink).toBe('red');
+    // The old data is left untouched, and doing it twice never makes copies
+    expect(m.weeklyNotes).toEqual(b.weeklyNotes);
+    expect(mergeOldNotes(m, '2026-12-16')).toBe(m);
+    expect(mergeOldNotes({ ...m, notesMerged: undefined }, '2026-12-16').tasks).toHaveLength(m.tasks!.length);
+  });
+
+  it('keeps each note on the week it was written, for print and export', () => {
+    let b = note(fresh(), 'A', '2026-12-14T08:00:00.000Z');
+    b = note(b, 'B', '2026-12-21T08:00:00.000Z');
+    b = completeTask(b, b.tasks![1].id);
+    expect(notesInWeek(b, '2026-12-14').map((n) => n.text)).toEqual(['A']);
+    expect(notesInWeek(b, '2026-12-21').map((n) => n.text)).toEqual(['B']);
+  });
+
+  it('the demo binder has notes, to-dos and an Admin category, and is already converted', () => {
     const demo = createDemoBinder('2026-12-08');
     expect(openTaskCount(demo)).toBeGreaterThan(0);
+    expect(openNotes(demo).length).toBeGreaterThan(0);
     expect(demo.taskCategories?.[0].name).toBe('Admin');
-    expect(notesForWeek(demo, demo.demoWeek!)[0].pinned).toBeTruthy();
+    expect(demo.notesMerged).toBe(true);
   });
 });
+
+const deleteTaskCount = (b: AcademicYearBinder) => (b.tasks ?? []).length;

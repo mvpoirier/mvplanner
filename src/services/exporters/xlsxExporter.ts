@@ -4,6 +4,7 @@ import { cellKey, type AcademicYearBinder } from '../../types/planner';
 import { resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
 import { exportText } from '../../engine/richText';
 import { CSV_BOM } from './pacingSheet';
+import { notesInWeek } from '../../engine/tasks';
 
 export function buildGridSheetRows(binder: AcademicYearBinder): string[][] {
   const rows: string[][] = [[binder.schoolLabel, '', ...binder.cycleLetters]];
@@ -74,7 +75,7 @@ export function buildFinalSheetRows(
     dowRow.push('NOTES');
     dateRow.push(week.teachingWeekNumber ? `Wk ${week.teachingWeekNumber}` : 'Break');
     dayRow.push('');
-    const weekNotes = (binder.weeklyNotes[week.mondayIso] ?? []).map((n) => `• ${n.text}`).join('\n');
+    const weekNotes = notesInWeek(binder, week.mondayIso).map((n) => `• ${n.text}`).join('\n');
     binder.periods.forEach((_, pIdx) => {
       periodRows[pIdx].push(pIdx === 0 ? weekNotes : '');
     });

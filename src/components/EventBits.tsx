@@ -290,7 +290,7 @@ export const CellMenu: React.FC<{
           )}
           {!compact && isClass && (
             <button type="button" role="menuitem" onClick={act(() => requestTaskAdd(course!.id, day.iso))}>
-              ☑️ Add a task due this lesson
+              ☑️ Add a to-do due this lesson
             </button>
           )}
         </>

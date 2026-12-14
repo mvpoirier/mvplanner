@@ -11,7 +11,7 @@ import { classVars, isPlainDefault } from '../../themes/engine';
 import { useActiveTheme } from '../../themes/useTheme';
 import { usePeriodLook } from '../../periods/usePeriodLook';
 import { periodName } from '../../periods/format';
-import { lessonTaskKey, notesForWeek, tasksByLesson } from '../../engine/tasks';
+import { lessonTaskKey, openNotes, tasksByLesson } from '../../engine/tasks';
 
 interface PhoneWeekViewProps {
   binder: AcademicYearBinder;
@@ -40,7 +40,7 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
   const lessonTasks = useMemo(() => tasksByLesson(binder), [binder]);
   const today = todayISO();
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const notes = notesForWeek(binder, week.mondayIso);
+  const notes = openNotes(binder);
   const rows = binder.periods;
 
   return (
@@ -130,10 +130,9 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
       <div className="ph-hint">Tap a lesson to open it · swipe for another week · dot = has a note</div>
       {notes.length > 0 && (
         <button type="button" className="ph-wnotes" onClick={onOpenNotes}>
-          <div className="ph-section">NOTES THIS WEEK</div>
-          {notes.slice(0, 4).map(({ note, pinned }) => (
+          <div className="ph-section">NOTES</div>
+          {notes.slice(0, 4).map((note) => (
             <div key={note.id} className="ph-wnote">
-              {pinned ? '📌 ' : ''}
               {note.text}
             </div>
           ))}
