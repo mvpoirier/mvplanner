@@ -1475,6 +1475,8 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 .note-pin { top: 3px; }
 .note-trash { bottom: 3px; }
 .sticky-note:hover .note-pin, .sticky-note:hover .note-trash,
+.note-modern:hover .note-pin, .note-modern:hover .note-trash,
+.note-modern:focus-within .note-pin, .note-modern:focus-within .note-trash,
 .note-list-item:hover .note-pin, .note-list-item:hover .note-trash,
 .sticky-note:focus-within .note-pin, .sticky-note:focus-within .note-trash,
 .note-list-item:focus-within .note-pin, .note-list-item:focus-within .note-trash { opacity: 1; }
@@ -1618,6 +1620,25 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 .task-trash:hover { color: #b91c1c; }
 .task-archive-btn { right: 17px; }
 .task-archive-btn:hover { color: #1d3f7a; }
+/* Modern look: a note is the same flat card as a to-do */
+.note-modern {
+  position: relative;
+  padding: 6px 34px 6px 8px;
+  min-height: 30px;
+  font-size: 12px;
+  line-height: 1.3;
+  border-left: 4px solid var(--cls, #cbd5e1);
+  border-radius: 4px 7px 7px 4px;
+  background: color-mix(in srgb, var(--cls, #e2e8f0) 32%, var(--th-paper, #fff));
+  color: var(--th-text, #1e293b);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  cursor: default;
+}
+.note-modern:hover { background: color-mix(in srgb, var(--cls, #e2e8f0) 40%, var(--th-paper, #fff)); }
+.note-modern:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.note-modern .note-pinned-since { display: block; opacity: 0.7; font-size: 10px; }
+.note-modern .note-pin { top: 4px; }
+.note-modern .note-trash { bottom: 4px; }
 /* The Notes list has no class headings: a to-do is a card with its class colour down the side */
 .task-row.flat {
   padding: 5px 34px 5px 6px;

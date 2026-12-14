@@ -164,7 +164,8 @@ export interface UnplacedLesson {
   wasKey: string;
 }
 
-export type NotesDisplayMode = 'single' | 'palette' | 'list';
+/** modern = flat cards like the to-dos (default); single/palette = sticky notes; list = bullets. */
+export type NotesDisplayMode = 'modern' | 'single' | 'palette' | 'list';
 export interface NotesDisplay {
   mode: NotesDisplayMode;
   color: string; // single colour
@@ -173,7 +174,8 @@ export interface NotesDisplay {
   tilt?: 'tilted' | 'straight';
 }
 export const DEFAULT_NOTES_DISPLAY: NotesDisplay = {
-  mode: 'single',
+  mode: 'modern',
+  tilt: 'straight',
   color: '#fff59d',
   palette: ['#fff59d', '#f8c9dc', '#cdeccd', '#d3e5fb'],
 };

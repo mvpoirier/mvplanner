@@ -60,7 +60,8 @@ export const NotesHeading: React.FC = () => {
       </div>
       {open && (
         <div ref={menuRef} className="notes-display-menu" role="dialog" aria-label="How notes look">
-          {mode('single', 'All one colour', 'Every note the same colour')}
+          {mode('modern', 'Modern', 'Flat cards, notes and to-dos alike (class colour down the side)')}
+          {mode('single', 'Sticky notes, one colour', 'Every note the same colour')}
           {display.mode === 'single' && (
             <div className="flex items-center gap-1.5 pl-6">
               {SWATCHES.map((c) => (
@@ -82,7 +83,7 @@ export const NotesHeading: React.FC = () => {
               />
             </div>
           )}
-          {mode('palette', 'My palette', 'Notes cycle through your colours')}
+          {mode('palette', 'Sticky notes, my palette', 'Notes cycle through your colours')}
           {display.mode === 'palette' && (
             <div className="flex items-center gap-1.5 pl-6">
               {display.palette.map((c, i) => (
@@ -105,19 +106,19 @@ export const NotesHeading: React.FC = () => {
           <div className="border-t border-slate-200 pt-2 mt-1">
             <div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Tilt</div>
             <div
-              className={`flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 ${display.mode === 'list' ? 'opacity-50' : ''}`}
+              className={`flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 ${(display.mode === 'list' || display.mode === 'modern') ? 'opacity-50' : ''}`}
               role="radiogroup"
               aria-label="Note tilt"
             >
               {(['tilted', 'straight'] as const).map((t) => {
-                const on = (display.tilt ?? 'tilted') === t;
+                const on = (display.tilt ?? 'straight') === t;
                 return (
                   <button
                     key={t}
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    disabled={display.mode === 'list'}
+                    disabled={display.mode === 'list' || display.mode === 'modern'}
                     onClick={() => setNotesDisplay({ tilt: t })}
                     className={`flex-1 rounded-md px-2 py-1 text-[11.5px] font-semibold cursor-pointer disabled:cursor-default ${on ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
                   >

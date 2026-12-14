@@ -596,4 +596,4 @@ html[data-th-dark="1"] .rich-editor { background: color-mix(in srgb, var(--th-pa
 html[data-th-dark="1"] .rich-editor.ink-pencil { color: var(--th-ink); }
 html[data-th-dark="1"] .rich-editor span[style*="background-color"] { color: #111827; }
 /* The always-on pin and bin sit beside the words, not on top of them (v1.29.0) */
-.ph-panel .sticky-note, .ph-panel .note-list-item { padding-right: 32px; }
+.ph-panel .sticky-note, .ph-panel .note-list-item, .ph-panel .note-modern { padding-right: 32px; }

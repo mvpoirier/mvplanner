@@ -731,13 +731,16 @@ const NoteCard: React.FC<{
   const touchEdit = useTouchEdit();
   const [editing, setEditing] = useState(false);
   const isList = display.mode === 'list';
-  const look: React.CSSProperties = isList
+  const isModern = display.mode === 'modern';
+  const look: React.CSSProperties = isList || isModern
     ? {}
     : {
-        transform: display.tilt === 'straight' ? 'none' : `rotate(${TILT[index % TILT.length]})`,
+        transform: (display.tilt ?? 'straight') === 'straight' ? 'none' : `rotate(${TILT[index % TILT.length]})`,
         background: display.mode === 'palette' ? display.palette[index % display.palette.length] : display.color,
       };
   const target = taskTargets(binder).find((g) => g.id === groupIdFor(binder, task.cat));
+  if (isModern && target && target.kind !== 'other') (look as Record<string, string>)['--cls'] = target.color;
+  const boxClass = isList ? 'note-list-item' : isModern ? 'note-modern' : 'sticky-note';
   const late = isLate(task, todayISO());
   const period = task.dueKey ? binder.periods.find((p) => p.id === task.dueKey!.split('__')[1])?.label : undefined;
   const meta = [
@@ -749,14 +752,14 @@ const NoteCard: React.FC<{
   const startEdit = () => !readOnly && setEditing(true);
   if (editing) {
     return (
-      <div className={isList ? 'note-list-item' : 'sticky-note'} style={look}>
+      <div className={boxClass} style={look}>
         <TaskEditor task={task} binder={binder} onClose={() => setEditing(false)} />
       </div>
     );
   }
   return (
     <div
-      className={`${isList ? 'note-list-item' : 'sticky-note'} group ${inkClass(task.ink)}`}
+      className={`${boxClass} group ${inkClass(task.ink)}`}
       style={look}
       onDoubleClick={startEdit}
       onClick={(e) => {
