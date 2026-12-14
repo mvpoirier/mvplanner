@@ -22,3 +22,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-10 | Suggest new reviewer briefs (25 to 27) | Sonnet 5.5 | medium | not shown in session | not shown |
 | 2026-12-11 | Start binder print on Thursday–Friday (blank front, taller rows) | Sonnet 5.5 | medium | not shown in session | not shown |
 | 2026-12-14 | Merge Notes and Tasks into Notes (v1.30.0) | Sonnet 5.5 | medium | not shown in session | not shown |
+| 2026-12-14 | Process the reviewer queue (check-21-25, PRs #103 #106 #108 #109) | Sonnet 5.5 | medium | not shown in session | not shown |
