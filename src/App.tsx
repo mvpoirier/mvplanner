@@ -52,7 +52,7 @@ import { downloadBackup, downloadRecoveredData } from './services/backup';
 import { useApplyTheme } from './themes/useTheme';
 import type { ThemeDef } from './themes/types';
 import { PrivacyPill, PrivacySettings, privateHint, usePrivacyMode } from './components/PrivacyMode';
-import { getPrivacy, isPrivate, setPrivate } from './store/privacy';
+import { isPrivate, setMenuOpen, togglePrivate, usePrivacy } from './store/privacy';
 
 // Big windows load the first time they open, so the planner itself starts faster.
 const ExportStudioModal = lazy(() => import('./components/ExportStudioModal').then((m) => ({ default: m.ExportStudioModal })));
@@ -422,7 +422,7 @@ export default function App() {
       if (k === 'h' && !inField && !mod && !e.altKey && !e.repeat) {
         e.preventDefault();
         if (activeEdit) finishEditingCell();
-        setPrivate(!isPrivate());
+        togglePrivate();
         return;
       }
       // Everything below belongs to the page, so it pauses while a window, drawer or the menu is open.
@@ -571,14 +571,15 @@ export default function App() {
   };
 
   // Privacy mode: hides plans, notes, tasks and events on screen (H, the eye button, or by itself)
-  const privacyHidden = usePrivacyMode();
-  // Opening Tools hides plans first, if that setting is on
+  usePrivacyMode();
+  // Tools or the App menu hides plans while open (if that setting is on), then they come back
+  const privacyForced = usePrivacy().forced;
   useLayoutEffect(() => {
-    if (tool === 'tools' && getPrivacy().onTools) setPrivate(true);
-  }, [tool]);
+    setMenuOpen(tool === 'tools' || panelOpen);
+  }, [tool, panelOpen]);
   // While hidden, windows that show plans close (or don't open) and the lesson being typed is saved
   useLayoutEffect(() => {
-    if (!privacyHidden) return;
+    if (!privacyForced) return;
     let blocked = false;
     if (tool === 'class' || tool === 'schedule' || tool === 'versions' || tool === 'clear') {
       setTool(null);
@@ -595,7 +596,7 @@ export default function App() {
     if (confirmClear) setConfirmClear(null);
     if (activeEdit) finishEditingCell();
     if (blocked) privateHint();
-  }, [privacyHidden, tool, exportOpen, remindersOpen, eventsOpen, eventEdit, unitPlanner, confirmClear, activeEdit, finishEditingCell]);
+  }, [privacyForced, tool, exportOpen, remindersOpen, eventsOpen, eventEdit, unitPlanner, confirmClear, activeEdit, finishEditingCell]);
 
   // Clear prompt: Tab stays inside, Esc cancels, focus goes back to the lesson
   const clearRef = useModal(!!confirmClear, () => setConfirmClear(null));

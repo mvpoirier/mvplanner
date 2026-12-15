@@ -87,7 +87,7 @@ export const BinderToolbar: React.FC<{
   onSettings: () => void;
   onCustomize: () => void;
 }> = ({ onAction, onSettings, onCustomize }) => {
-  const { hidden } = usePrivacy();
+  const { forced: hidden } = usePrivacy();
   const shown = useToolbar();
   return (
     <nav

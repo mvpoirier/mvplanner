@@ -779,7 +779,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                 Privacy mode
               </span>
               <span className="text-[10px] text-slate-500">
-                {privacy.hidden ? 'Hidden' : 'Shown'} · H{privacy.autoMin ? ` · auto ${privacy.autoMin} min` : ''}
+                {privacy.forced ? 'Hidden' : 'Shown'} · H{privacy.autoMin ? ` · auto ${privacy.autoMin} min` : ''}
               </span>
             </button>
 
