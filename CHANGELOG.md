@@ -10,6 +10,13 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.32.1] — 2026-12-15
+### Fixed
+- **Undo and Redo keys** no longer undo your last edit behind an open window (paste prompt, Class view and so on).
+- **Phone and tablet:** copy and paste messages say "hold" instead of "right-click", and no longer mention ⌘Z or Ctrl+Z.
+- **Paste shortcut** still pastes your copied lesson when the browser refused to put it on the system clipboard.
+- **Phone Day view** shows the Now marker on a lesson replaced by an event, like the desktop.
+
 ## [1.32.0] — 2026-12-14
 ### Removed
 - **To-dos and the Board.** Everything in the Notes panel is now a plain note. There is no tick box, no *To do only* or *Due this week* filter, no drag-to-prioritise, no Board (also gone from the toolbar choices), no 🔔 badge on lessons and no to-do line in reminders. The lesson menu and the phone lesson sheet no longer offer *Add a to-do*.

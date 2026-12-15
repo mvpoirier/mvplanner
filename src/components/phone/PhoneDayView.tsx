@@ -291,7 +291,7 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                     </div>
                   )
                 )}
-                {!slot.exceptionKind && overlay(slot.course && themed ? undefined : slot.course?.color)}
+                {(!slot.exceptionKind || !!slot.replacedBy) && overlay(slot.course && themed ? undefined : slot.course?.color)}
               </div>
             </div>
           );
