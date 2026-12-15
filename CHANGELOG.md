@@ -9,6 +9,8 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 - **Google Drive sync** (optional) using the narrow `drive.file` / `drive.appdata` scopes, alongside the sync file.
 
 ## [Unreleased]
+
+## [1.33.0] — 2026-12-15
 ### Changed
 - **Privacy mode is off by default and hides by itself while menus are open.** Plans blur while Tools or the ☰ App menu is open and come back when it closes. **H** or the eye button still forces privacy on until you turn it off (pressing H while a menu has hidden plans keeps them hidden after it closes). The "no use" timer now defaults to Off, and plans are no longer left hidden after Tools closes. Settings: "Hide while Tools or the App menu is open". Earlier saved privacy choices reset to these defaults.
 
