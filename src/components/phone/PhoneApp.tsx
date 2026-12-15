@@ -269,10 +269,10 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
             </button>
             <button
               type="button"
-              className={`ph-hbtn${privacy.hidden ? ' privacy-btn-on' : ''}`}
-              onClick={() => setPrivate(!privacy.hidden)}
-              aria-label={privacy.hidden ? 'Show plans' : 'Hide plans (privacy mode)'}
-              aria-pressed={privacy.hidden}
+              className={`ph-hbtn${privacy.forced ? ' privacy-btn-on' : ''}`}
+              onClick={() => setPrivate(!privacy.forced)}
+              aria-label={privacy.forced ? 'Show plans' : 'Hide plans (privacy mode)'}
+              aria-pressed={privacy.forced}
             >
               <PrivacyIcon className="w-5 h-5" />
             </button>

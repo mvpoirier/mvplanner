@@ -8,7 +8,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, Settings2, X } from 'lucide-react';
-import { AUTO_HIDE_CHOICES, PRIVATE_HINT, isPrivate, setPrivate, updatePrivacy, usePrivacy } from '../store/privacy';
+import { AUTO_HIDE_CHOICES, PRIVATE_HINT, setPrivate, togglePrivate, updatePrivacy, usePrivacy } from '../store/privacy';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { useModal } from '../hooks/useModal';
 
@@ -96,8 +96,17 @@ export function usePrivacyMode(): boolean {
 
 /** The pill at the bottom while plans are hidden. */
 export const PrivacyPill: React.FC<{ phone?: boolean }> = ({ phone }) => {
-  const { hidden } = usePrivacy();
+  const { hidden, forced } = usePrivacy();
   if (!hidden) return null;
+  if (!forced) {
+    // A menu is open: plans return by themselves when it closes
+    return (
+      <div className={`privacy-pill${phone ? ' phone' : ''}`} role="status">
+        <EyeOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>Private · hidden while the menu is open</span>
+      </div>
+    );
+  }
   return (
     <div className={`privacy-pill${phone ? ' phone' : ''}`} role="status">
       <EyeOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -158,8 +167,8 @@ export const PrivacySettings: React.FC = () => {
         <p className="privacy-sub">
           Hides lesson plans, notes and events on screen. Class names, colours and times stay. Printing, exports and Full backup are not affected.
         </p>
-        <button type="button" className="privacy-main" onClick={() => setPrivate(!prefs.hidden)}>
-          {prefs.hidden ? 'Show plans' : 'Hide plans now'} <kbd>H</kbd>
+        <button type="button" className="privacy-main" onClick={() => setPrivate(!prefs.forced)}>
+          {prefs.forced ? 'Show plans' : 'Hide plans now'} <kbd>H</kbd>
         </button>
         <div className="privacy-lab" id="privacy-auto">HIDE BY ITSELF AFTER NO USE</div>
         <div className="privacy-chips" role="radiogroup" aria-labelledby="privacy-auto">
@@ -176,7 +185,7 @@ export const PrivacySettings: React.FC = () => {
             </button>
           ))}
         </div>
-        {toggle('Hide when Tools opens', prefs.onTools, (v) => updatePrivacy({ onTools: v }))}
+        {toggle('Hide while Tools or the App menu is open', prefs.onTools, (v) => updatePrivacy({ onTools: v }))}
         {toggle('Start hidden when MVPlanner opens', prefs.startHidden, (v) => updatePrivacy({ startHidden: v }))}
         <div className="privacy-foot">Kept on this device only. Reminder pop-ups leave out your lesson notes while plans are hidden.</div>
       </div>
@@ -186,6 +195,6 @@ export const PrivacySettings: React.FC = () => {
 
 /** For the H shortcut and the eye button. */
 export function togglePrivacy(): void {
-  setPrivate(!isPrivate());
+  togglePrivate();
 }
 

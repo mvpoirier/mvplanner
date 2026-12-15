@@ -8,19 +8,20 @@ export const AUTO_HIDE_CHOICES = [0, 1, 2, 5, 10] as const; // minutes, 0 = off
 export type AutoHideMin = (typeof AUTO_HIDE_CHOICES)[number];
 
 export interface PrivacyPrefs {
-  /** Plans are hidden right now. */
+  /** Plans are hidden right now (forced on by H or the eye button; the view below also counts menus). */
   hidden: boolean;
   /** Hide by itself after this many minutes with no mouse, keyboard or touch use (0 = off). */
   autoMin: AutoHideMin;
-  /** Hide as soon as Tools opens. */
+  /** Hide by itself while Tools or the App menu is open, and show again when it closes. */
   onTools: boolean;
   /** Start hidden every time MVPlanner opens. */
   startHidden: boolean;
 }
 
-export const DEFAULT_PRIVACY_PREFS: PrivacyPrefs = { hidden: false, autoMin: 2, onTools: true, startHidden: false };
+export const DEFAULT_PRIVACY_PREFS: PrivacyPrefs = { hidden: false, autoMin: 0, onTools: true, startHidden: false };
 
-const KEY = 'mvplanner-privacy';
+// New key in v1.33.0: earlier saved choices (a 2 minute timer, plans left hidden by Tools) are not carried over.
+const KEY = 'mvplanner-privacy-v2';
 const listeners = new Set<() => void>();
 
 /** Reads saved settings, keeping only known values. */
@@ -45,12 +46,37 @@ export function parsePrivacyPrefs(raw: string | null): PrivacyPrefs {
 
 let current: PrivacyPrefs = typeof localStorage === 'undefined' ? DEFAULT_PRIVACY_PREFS : parsePrivacyPrefs(localStorage.getItem(KEY));
 
-export function getPrivacy(): PrivacyPrefs {
-  return current;
+/** What the screen uses: `hidden` is true when forced or when a menu is open; `forced` is the manual switch. */
+export interface PrivacyView extends PrivacyPrefs {
+  forced: boolean;
 }
 
+let menuOpen = false; // not saved: Tools or the App menu is open right now
+let view: PrivacyView = makeView();
+
+function makeView(): PrivacyView {
+  return { ...current, forced: current.hidden, hidden: current.hidden || (menuOpen && current.onTools) };
+}
+
+function publish(): void {
+  view = makeView();
+  listeners.forEach((l) => l());
+}
+
+export function getPrivacy(): PrivacyView {
+  return view;
+}
+
+/** True while plans are hidden, by hand or because a menu is open. */
 export function isPrivate(): boolean {
-  return current.hidden;
+  return view.hidden;
+}
+
+/** Called by the app when Tools or the App menu opens or closes. */
+export function setMenuOpen(open: boolean): void {
+  if (menuOpen === open) return;
+  menuOpen = open;
+  publish();
 }
 
 export function updatePrivacy(patch: Partial<PrivacyPrefs>): void {
@@ -60,16 +86,19 @@ export function updatePrivacy(patch: Partial<PrivacyPrefs>): void {
   } catch {
     /* storage unavailable: keep in memory */
   }
-  listeners.forEach((l) => l());
+  publish();
 }
 
+/** Forces privacy on or off by hand (H, the eye button). Menus never change this. */
 export function setPrivate(hidden: boolean): void {
   if (current.hidden !== hidden) updatePrivacy({ hidden });
 }
 
+/** H / eye button. While a menu is hiding plans by itself, it pins privacy on; otherwise it flips it. */
 export function togglePrivate(): boolean {
-  setPrivate(!current.hidden);
-  return current.hidden;
+  if (view.hidden && !current.hidden) setPrivate(true);
+  else setPrivate(!current.hidden);
+  return view.hidden;
 }
 
 const subscribe = (l: () => void) => {
@@ -77,7 +106,7 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
-export function usePrivacy(): PrivacyPrefs {
+export function usePrivacy(): PrivacyView {
   return useSyncExternalStore(subscribe, getPrivacy, getPrivacy);
 }
 
