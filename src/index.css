@@ -1495,6 +1495,29 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 .note-list-item .note-pinned-since { display: inline; margin-left: 4px; }
 @media print { .note-pin, .note-trash { display: none !important; } }
 
+/* ---- Note card: class pill + X (Archive / Delete) top right, ⠿ grip to drag ---- */
+.note-card { position: relative; min-height: 54px; }
+.note-card .note-tr { float: right; display: flex; align-items: center; gap: 3px; margin: -2px -26px 2px 6px; position: relative; }
+.note-modern.note-card, .note-list-item.note-card { padding-left: 18px; }
+.sticky-note.note-card { padding-left: 18px; }
+.note-class-pill { font: 600 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; border-radius: 99px; padding: 1px 7px; background: rgba(255, 255, 255, 0.65); border: 1px solid rgba(0, 0, 0, 0.08); color: #475569; white-space: nowrap; }
+.note-x { padding: 2px; border: 0; background: none; border-radius: 99px; color: rgba(15, 23, 42, 0.5); cursor: pointer; line-height: 0; opacity: 0; }
+.note-card:hover .note-x, .note-card:focus-within .note-x, .note-x[aria-expanded="true"] { opacity: 1; }
+.note-x:hover, .note-x[aria-expanded="true"] { background: rgba(15, 23, 42, 0.12); color: #111827; }
+.note-x-menu { position: absolute; top: 20px; right: 0; z-index: 30; display: flex; flex-direction: column; min-width: 86px; padding: 3px; background: #fff; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 9px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28); font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+.note-x-menu button { text-align: left; padding: 5px 8px; border: 0; background: none; border-radius: 6px; cursor: pointer; color: inherit; }
+.note-x-menu button:hover { background: #f1f5f9; }
+.note-x-menu .del { color: #b91c1c; }
+.note-grip { position: absolute; left: 3px; top: 50%; transform: translateY(-50%); line-height: 0; color: rgba(15, 23, 42, 0.4); cursor: grab; opacity: 0; touch-action: none; padding: 4px 0; }
+.note-card:hover .note-grip, .note-card:focus-within .note-grip { opacity: 1; }
+.note-dragging { opacity: 0.45; box-shadow: 0 8px 18px rgba(15, 23, 42, 0.3); }
+.note-drop-line { height: 4px; margin: -2px 0 4px; border-radius: 4px; background: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); }
+.ph-panel .note-x, .ph-panel .note-grip { opacity: 1; }
+.ph-panel .note-x { padding: 5px; }
+.ph-panel .note-card { padding-right: 10px; }
+@media (hover: none) { .note-x, .note-grip { opacity: 1; } }
+@media print { .note-tr .note-x, .note-grip, .note-x-menu { display: none !important; } }
+
 /* ---- Tasks panel (TasksPanel.tsx) ---- */
 .tasks-panel {
   flex: 1;
@@ -1769,3 +1792,4 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 
 /* Dark themes (v1.30.3): late dates and the week number stay readable on dark paper */
 html[data-th-dark="1"] .tt-hdr-corner .wk-n { color: var(--th-text); }
+.note-card:has(.note-x-menu) { z-index: 20; }

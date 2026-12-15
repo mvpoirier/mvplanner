@@ -9,6 +9,7 @@ import {
   completeTask,
   deleteCategory,
   deleteTask,
+  moveTask,
   doneTasks,
   filterCounts,
   mergeOldNotes,
@@ -63,6 +64,17 @@ describe('Notes (one list, no to-dos)', () => {
     b = clearDone(completeTask(b, id));
     expect(b.tasks).toHaveLength(0);
     expect(deleteTask(note(fresh(), 'x'), 'nope').tasks).toHaveLength(1);
+  });
+
+  it('moves a note before another and keeps the order; new notes go to the bottom', () => {
+    let b = note(note(note(fresh(), 'A', '2026-12-14T08:00:00.000Z'), 'B', '2026-12-14T09:00:00.000Z'), 'C', '2026-12-14T10:00:00.000Z');
+    const [a, , c] = openNotes(b).map((t) => t.id);
+    b = moveTask(b, c, a);
+    expect(openNotes(b).map((t) => t.text)).toEqual(['C', 'A', 'B']);
+    b = moveTask(b, c, null);
+    expect(openNotes(b).map((t) => t.text)).toEqual(['A', 'B', 'C']);
+    b = note(b, 'D', '2026-12-14T07:00:00.000Z');
+    expect(openNotes(b).map((t) => t.text)).toEqual(['A', 'B', 'C', 'D']);
   });
 
   it('deleting a category keeps its notes (they move to No class)', () => {

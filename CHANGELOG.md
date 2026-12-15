@@ -10,6 +10,11 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.34.0] — 2026-12-15
+### Changed
+- **Notes can be rearranged.** Drag a note by the ⠿ grip on its left (mouse or touch); a blue line shows where it will land. Your order is kept, and new notes still go to the bottom.
+- **Tidier note cards.** Each note is at least two lines tall so the icons never overlap. The class (e.g. "13 PHY") is now a small pill in the top right corner, and the archive and delete icons are replaced by one ✕ that asks **Archive** or **Delete**.
+
 ## [1.33.0] — 2026-12-15
 ### Changed
 - **Privacy mode is off by default and hides by itself while menus are open.** Plans blur while Tools or the ☰ App menu is open and come back when it closes. **H** or the eye button still forces privacy on until you turn it off (pressing H while a menu has hidden plans keeps them hidden after it closes). The "no use" timer now defaults to Off, and plans are no longer left hidden after Tools closes. Settings: "Hide while Tools or the App menu is open". Earlier saved privacy choices reset to these defaults.

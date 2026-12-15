@@ -35,11 +35,24 @@ export function groupIdFor(binder: AcademicYearBinder, cat: string): string {
   return taskTargets(binder).some((t) => t.id === cat) ? cat : OTHER_CAT;
 }
 
-/** Open notes, oldest first, so a new note lands at the bottom. */
+/** Open notes in your own order (drag to rearrange); notes never moved keep oldest first, so a new note lands at the bottom. */
 export function openNotes(binder: AcademicYearBinder): TaskItem[] {
   return tasksOf(binder)
     .filter((t) => !t.doneAt)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+    .sort((a, b) => (a.order || 0) - (b.order || 0) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+}
+
+/** Moves a note to just before another (or to the end when beforeId is null) and saves the new order. */
+export function moveTask(binder: AcademicYearBinder, id: string, beforeId: string | null): AcademicYearBinder {
+  if (id === beforeId) return binder;
+  const list = openNotes(binder);
+  const moving = list.find((t) => t.id === id);
+  if (!moving) return binder;
+  const rest = list.filter((t) => t.id !== id);
+  const at = beforeId ? rest.findIndex((t) => t.id === beforeId) : -1;
+  rest.splice(at < 0 ? rest.length : at, 0, moving);
+  const pos = new Map(rest.map((t, i) => [t.id, i + 1]));
+  return { ...binder, tasks: tasksOf(binder).map((t) => (pos.has(t.id) ? { ...t, order: pos.get(t.id)! } : t)) };
 }
 
 /** The panel's dropdown: everything, or one class/category. */
@@ -74,7 +87,10 @@ export function addTask(
   const text = input.text.trim();
   if (!text) return binder;
   const cat = input.cat ? groupIdFor(binder, input.cat) : OTHER_CAT;
-  const task: TaskItem = { id: newId('note'), text, note: true, ink: input.ink ?? 'pencil', cat, order: 0, createdAt: nowIso };
+  // Until you drag a note, order stays 0 and oldest-first applies; after that, a new note goes to the bottom.
+  const top = Math.max(0, ...tasksOf(binder).map((t) => t.order || 0));
+  const order = top > 0 ? top + 1 : 0;
+  const task: TaskItem = { id: newId('note'), text, note: true, ink: input.ink ?? 'pencil', cat, order, createdAt: nowIso };
   if (input.sourceCellKey) task.sourceCellKey = input.sourceCellKey;
   return { ...binder, tasks: [...tasksOf(binder), task] };
 }

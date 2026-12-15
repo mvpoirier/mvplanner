@@ -2,7 +2,7 @@
 // until it is archived (📥) or deleted; the Archive keeps them (↩ puts one back).
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Archive, ChevronDown, ChevronUp, Plus, Trash2, Undo2 } from 'lucide-react';
+import { Archive, ChevronDown, ChevronUp, GripVertical, Plus, Trash2, Undo2, X } from 'lucide-react';
 import { DEFAULT_NOTES_DISPLAY, type AcademicYearBinder, type InkTone, type TaskItem } from '../types/planner';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { modKey } from '../platform/keys';
@@ -22,6 +22,7 @@ import {
   restoreTask,
   taskTargets,
   updateCategory,
+  moveTask,
   visibleItems,
   updateTask,
 } from '../engine/tasks';
@@ -421,11 +422,28 @@ const NoteCard: React.FC<{
   binder: AcademicYearBinder;
   readOnly: boolean;
   onArchive: (t: TaskItem) => void;
-}> = ({ task, index, binder, readOnly, onArchive }) => {
+  /** Starts a drag from the ⠿ grip (see TasksPanel). */
+  onGripDown?: (e: React.PointerEvent, id: string) => void;
+  dragging?: boolean;
+}> = ({ task, index, binder, readOnly, onArchive, onGripDown, dragging }) => {
   const edit = usePlannerStore((s) => s.editNotesAndTasks);
   const display = usePlannerStore((s) => s.workspace.uiPreferences.notesDisplay ?? DEFAULT_NOTES_DISPLAY);
   const touchEdit = useTouchEdit();
   const [editing, setEditing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [menuOpen]);
   const isList = display.mode === 'list';
   const isModern = display.mode === 'modern';
   const look: React.CSSProperties = isList || isModern
@@ -452,7 +470,8 @@ const NoteCard: React.FC<{
   }
   return (
     <div
-      className={`${boxClass} group ${inkClass(task.ink)}`}
+      className={`${boxClass} note-card group ${inkClass(task.ink)}${dragging ? ' note-dragging' : ''}`}
+      data-note-id={task.id}
       style={look}
       onDoubleClick={startEdit}
       onClick={(e) => {
@@ -470,30 +489,60 @@ const NoteCard: React.FC<{
         setEditing(true);
       }}
     >
-      <span className="whitespace-pre-wrap break-words">{task.text}</span>
-      {meta && <span className="note-pinned-since">{meta}</span>}
-      {!readOnly && (
-        <>
-          <button
-            type="button"
-            onClick={() => onArchive(task)}
-            className="note-pin"
-            title="Archive (hide it, keep it in the Archive)"
-            aria-label="Archive note"
-          >
-            <Archive className="w-3 h-3" />
-          </button>
-          <button
-            type="button"
-            onClick={() => edit((b) => deleteTask(b, task.id))}
-            className="note-trash"
-            title="Delete note"
-            aria-label="Delete note"
-          >
-            <Trash2 className="w-3 h-3" />
-          </button>
-        </>
+      {!readOnly && onGripDown && (
+        <span
+          className="note-grip"
+          title="Drag to move"
+          aria-hidden="true"
+          onPointerDown={(e) => onGripDown(e, task.id)}
+        >
+          <GripVertical className="w-3 h-3" />
+        </span>
       )}
+      <span className="note-tr" ref={menuRef}>
+        {meta && <span className="note-class-pill">{meta}</span>}
+        {!readOnly && (
+          <>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              className="note-x"
+              title="Remove…"
+              aria-label="Remove note"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+            >
+              <X className="w-3 h-3" />
+            </button>
+            {menuOpen && (
+              <span className="note-x-menu" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onArchive(task);
+                  }}
+                >
+                  Archive
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="del"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    edit((b) => deleteTask(b, task.id));
+                  }}
+                >
+                  Delete
+                </button>
+              </span>
+            )}
+          </>
+        )}
+      </span>
+      <span className="whitespace-pre-wrap break-words">{task.text}</span>
     </div>
   );
 };
@@ -508,6 +557,36 @@ export const TasksPanel: React.FC<{ binder: AcademicYearBinder }> = ({ binder })
   const [catsOpen, setCatsOpen] = useState(false);
   const readOnly = binder.archived;
   const items = visibleItems(binder, filter);
+  const edit = usePlannerStore((st) => st.editNotesAndTasks);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ id: string; before: string | null } | null>(null);
+  const dragRef = useRef(drag);
+  dragRef.current = drag;
+  /** Pointer-based drag (works with a mouse and with touch). */
+  const startDrag = (e: React.PointerEvent, id: string) => {
+    e.preventDefault();
+    const where = (y: number): string | null => {
+      const cards = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-note-id]') ?? []).filter((c) => c.dataset.noteId !== id);
+      for (const c of cards) {
+        const r = c.getBoundingClientRect();
+        if (y < r.top + r.height / 2) return c.dataset.noteId ?? null;
+      }
+      return null;
+    };
+    setDrag({ id, before: where(e.clientY) });
+    const move = (ev: PointerEvent) => setDrag({ id, before: where(ev.clientY) });
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      const d = dragRef.current;
+      setDrag(null);
+      if (d) edit((b) => moveTask(b, d.id, d.before));
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
   const doneCount = doneTasks(binder).length;
   const defaultCat = filter !== 'all' ? filter : OTHER_CAT;
 
@@ -517,11 +596,23 @@ export const TasksPanel: React.FC<{ binder: AcademicYearBinder }> = ({ binder })
         <TaskFilterMenu binder={binder} filter={filter} onChange={setFilter} onCategories={() => setCatsOpen(true)} />
       </div>
       {catsOpen && <CategoryEditor binder={binder} onClose={() => setCatsOpen(false)} startNew />}
-      <div className="tasks-list">
+      <div className="tasks-list" ref={listRef}>
         {items.length === 0 && <div className="tasks-empty">{filter === 'all' ? 'Nothing here yet. Tap + Add below.' : 'Nothing here yet.'}</div>}
         {items.map((t, i) => (
-          <NoteCard key={t.id} task={t} index={i} binder={binder} readOnly={readOnly} onArchive={archive} />
+          <React.Fragment key={t.id}>
+            {drag && drag.before === t.id && drag.id !== t.id && <div className="note-drop-line" />}
+            <NoteCard
+              task={t}
+              index={i}
+              binder={binder}
+              readOnly={readOnly}
+              onArchive={archive}
+              onGripDown={startDrag}
+              dragging={drag?.id === t.id}
+            />
+          </React.Fragment>
         ))}
+        {drag && drag.before === null && <div className="note-drop-line" />}
       </div>
       <div className="tasks-bottom">
         {showDone && <DoneArchive binder={binder} />}
