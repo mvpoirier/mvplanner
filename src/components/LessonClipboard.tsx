@@ -37,10 +37,12 @@ interface ClipState {
   clip: LessonClip | null;
   /** What we put on the system clipboard for it; a different text there means a newer copy elsewhere. */
   plain: string;
+  /** False when the system clipboard refused our copy, so whatever is there is not a newer copy. */
+  synced: boolean;
   pending: PendingPaste | null;
 }
 
-export const useLessonClip = create<ClipState>(() => ({ clip: null, plain: '', pending: null }));
+export const useLessonClip = create<ClipState>(() => ({ clip: null, plain: '', synced: true, pending: null }));
 
 interface Ctx {
   binder: AcademicYearBinder;
@@ -61,7 +63,9 @@ function ctxFor(date?: string): Ctx | null {
   return { binder, week, day: date ? week.days.find((d) => d.iso === date) ?? null : null };
 }
 
-const toast = (msg: string) => usePlannerStore.getState().showToast(touch() ? msg.replace(/Right-click/g, 'Hold') : msg);
+const toast = (msg: string) => usePlannerStore.getState().showToast(touch() ? msg.replace(/right-click/gi, (m) => (m[0] === 'R' ? 'Hold' : 'hold')) : msg);
+/** The undo key hint, only where there is a keyboard. */
+const undoHint = (): string => (touch() ? '' : ` ${modKey()}Z to undo.`);
 /** A phone or tablet: there is no right-click, you hold a lesson instead. */
 const touch = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -69,9 +73,10 @@ const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 function remember(clip: LessonClip | null, emptyMsg: string, doneMsg: (c: LessonClip) => string): void {
   if (!clip) return toast(emptyMsg);
   const plain = clipPlainText(clip);
-  useLessonClip.setState({ clip, plain });
-  // Also on the system clipboard, so it pastes into an email or a document. Fine if that is refused.
-  void navigator.clipboard?.writeText(plain).catch(() => {});
+  useLessonClip.setState({ clip, plain, synced: true });
+  // Also on the system clipboard, so it pastes into an email or a document. If that is refused, our own copy still wins on paste.
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(plain).catch(() => useLessonClip.setState({ synced: false }));
+  else useLessonClip.setState({ synced: false });
   toast(doneMsg(clip));
 }
 
@@ -96,7 +101,7 @@ export function copyWeekOf(date?: string): void {
 function finish(writes: PasteWrite[], skipped: number, mode: PasteMode): void {
   usePlannerStore.getState().updateActiveBinder((b) => applyPaste(b, writes, mode));
   const left = skipped ? ` ${count(skipped, 'lesson')} had no matching class there.` : '';
-  toast(`${writes.length === 1 ? 'Lesson pasted.' : `${writes.length} lessons pasted.`}${left} ${modKey()}Z to undo.`);
+  toast(`${writes.length === 1 ? 'Lesson pasted.' : `${writes.length} lessons pasted.`}${left}${undoHint()}`);
 }
 
 /**
@@ -107,10 +112,10 @@ export function pasteAt(date: string, periodId: string, outside?: string): void 
   const c = ctxFor(date);
   if (!c?.day) return;
   if (c.binder.archived) return toast('This timetable is archived, so it can’t be changed.');
-  const { clip: own, plain } = useLessonClip.getState();
+  const { clip: own, plain, synced } = useLessonClip.getState();
   const text = outside?.replace(/\r\n?/g, '\n').trim();
   const clip: LessonClip | null =
-    text && text !== plain.trim()
+    text && text !== plain.trim() && (synced || !own)
       ? { kind: 'lesson', label: 'the clipboard', items: [{ text, ink: 'pencil', courseId: null, periodId, dayIndex: 0 }] }
       : own;
   if (!clip) return toast(touch() ? 'Nothing to paste yet. Hold a lesson and choose Copy.' : `Nothing to paste yet. Right-click a lesson and choose Copy, or press ${modKey()}C.`);
@@ -150,7 +155,7 @@ export function dropLesson(from: { date: string; periodId: string }, to: { date:
   usePlannerStore.getState().updateActiveBinder((b) => moveLesson(b, slot.courseId!, fromKey, toKey));
   usePlannerStore.getState().setSelectedCell({ date: to.date, periodId: to.periodId });
   const code = slot.course?.code ?? 'Lesson';
-  toast(`${swapped ? `The two ${code} lessons swapped places.` : `${code} lesson moved to ${c.day!.dow} ${c.day!.shortDate}.`} ${modKey()}Z to undo.`);
+  toast(`${swapped ? `The two ${code} lessons swapped places.` : `${code} lesson moved to ${c.day!.dow} ${c.day!.shortDate}.`}${undoHint()}`);
 }
 
 /** "This lesson already has a plan": Add below, Replace or Cancel. Render once, in App. */
