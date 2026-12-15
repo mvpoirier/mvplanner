@@ -182,7 +182,7 @@ export function createDemoBinder(today: string = todayISO()): AcademicYearBinder
     id, text, note: true, ink, cat, order: 0, createdAt: stamp(i),
   });
   binder.tasks = [
-    note('demo-n0', 'Notes stay every week until you archive 📥 or delete 🗑 them.', 'other', 'red', 0),
+    note('demo-n0', 'Notes stay every week until you remove them with the ✕ (Archive or Delete). Drag ⠿ to rearrange.', 'other', 'red', 0),
     note('demo-n1', 'Welcome! This is a demo — only this week is filled in.', 'other', 'pencil', 1),
     note('demo-n2', 'Start your own: ⚙ Settings → Set up a new year', 'other', 'blue', 2),
     note('demo-n3', 'Click “Not synced” (top of the right page) to save to iCloud or OneDrive.', 'other', 'pencil', 3),
