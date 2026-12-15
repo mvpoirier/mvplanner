@@ -413,6 +413,8 @@ export default function App() {
       const mod = e.metaKey || e.ctrlKey;
       const k = e.key.toLowerCase();
       if (mod && !inField && (k === 'z' || (k === 'y' && e.ctrlKey && !e.metaKey))) {
+        // Undo belongs to the page: a dialog that is open keeps the key to itself
+        if (isModalOpen()) return;
         e.preventDefault();
         if (k === 'y' || e.shiftKey) redo();
         else undo();
