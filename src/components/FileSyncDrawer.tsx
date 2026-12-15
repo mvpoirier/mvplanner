@@ -562,7 +562,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
               )}
               {view.missing.includes('phone') && !phone && (
                 <p className="text-slate-500">
-                  To use it on your phone: open MVPlanner in Chrome on the phone, tap the cloud at the top (or More → Sync) → “Open existing sync file” and pick this file from Google Drive (or OneDrive or Dropbox).
+                  To use it on your phone: open MVPlanner in Chrome on the phone, tap the cloud at the top (or More → Sync file) → “Open existing sync file” and pick this file from Google Drive (or OneDrive or Dropbox).
                 </p>
               )}
               <div className="flex gap-2">

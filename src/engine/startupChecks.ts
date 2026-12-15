@@ -222,7 +222,7 @@ export function buildStartupChecks(i: StartupInputs): StartupCheck[] {
       id: 'storage',
       title: 'Saved on this Mac',
       state: 'bad',
-      detail: st.error ?? 'Changes can’t be saved on this Mac. Back up now from ☰ → Sync & backup.',
+      detail: st.error ?? 'Changes can’t be saved on this Mac. Back up now from ⚙ Settings → Sync & backup.',
     });
   } else {
     rows.push({

@@ -3,7 +3,7 @@
 
 import { parseCellKey, type AcademicYearBinder, type CellPlan } from '../types/planner';
 import { resolveSlot, type ResolvedSchedule } from './cycleEngine';
-import { mondayOf } from './dateUtils';
+import { localDayOf, mondayOf } from './dateUtils';
 
 export interface ClearOptions {
   from: string; // ISO date, inclusive
@@ -46,7 +46,7 @@ export function planClear(binder: AcademicYearBinder, schedule: ResolvedSchedule
   const noteIds: string[] = [];
   if (o.notes && !o.courseId) {
     for (const t of binder.tasks ?? []) {
-      const day = t.createdAt.slice(0, 10);
+      const day = localDayOf(t.createdAt);
       if (t.note && day >= o.from && day <= o.to) noteIds.push(t.id);
     }
   }

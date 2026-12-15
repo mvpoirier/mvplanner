@@ -132,7 +132,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                 Binder shelf and passphrase lock
               </h2>
               <p className="text-xs text-slate-500">
-                Switch school years, archive past binders, clone settings forward, or lock local storage
+                Switch school years, archive past binders, clone settings forward, or lock your timetables in this browser
               </p>
             </div>
           </div>
@@ -214,7 +214,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                         type="button"
                         onClick={() => handleQuickClone(b.id, b.title)}
                         className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 font-medium cursor-pointer"
-                        title="Clone courses, colors & bell rows into next academic year (clears lesson notes)"
+                        title="Clone courses, colours & bell rows into next academic year (clears lesson notes)"
                       >
                         <Copy className="w-3 h-3" /> Clone
                       </button>
