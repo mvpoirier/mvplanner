@@ -110,7 +110,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ binder, schedule, onPick, 
           <div className="text-[10px] font-bold tracking-wider text-slate-500 px-2 pt-1 pb-1.5">
             {hits.length === 0
               ? `NO RESULTS FOR “${debounced.toUpperCase()}”`
-              : `${hits.length}${hits.length === 30 ? '+' : ''} RESULTS`}
+              : `${hits.length}${hits.length === 30 ? '+' : ''} ${hits.length === 1 ? 'RESULT' : 'RESULTS'}`}
           </div>
           <div className="max-h-[320px] overflow-y-auto">
             {hits.map((h, i) => (

@@ -30,7 +30,7 @@ export const ClearLessonsModal: React.FC<{
   const showToast = usePlannerStore((s) => s.showToast);
   const [preset, setPreset] = useState<Preset>('week');
   const [from, setFrom] = useState(viewMonday);
-  const [to, setTo] = useState(addDays(viewMonday, 4));
+  const [to, setTo] = useState(addDays(viewMonday, 6));
   const [courseId, setCourseId] = useState('');
   const [units, setUnits] = useState(false);
   const [notes, setNotes] = useState(false);
@@ -42,7 +42,7 @@ export const ClearLessonsModal: React.FC<{
   }, [binder.terms, viewMonday]);
 
   const range = useMemo((): [string, string] => {
-    if (preset === 'week') return [viewMonday, addDays(viewMonday, 4)];
+    if (preset === 'week') return [viewMonday, addDays(viewMonday, 6)];
     if (preset === 'month') {
       const d = parseISO(viewMonday);
       const y = d.getUTCFullYear();
@@ -153,7 +153,7 @@ export const ClearLessonsModal: React.FC<{
           <label className="flex items-center gap-2"><input type="checkbox" checked={units} onChange={(e) => setUnits(e.target.checked)} />Unit and sequence tags (U2 L3, 1/3)</label>
           <label className={`flex items-center gap-2 ${courseId ? 'opacity-50' : ''}`}>
             <input type="checkbox" checked={notes && !courseId} disabled={!!courseId} onChange={(e) => setNotes(e.target.checked)} />
-            Weekly notes{courseId ? ' (not when one class is chosen)' : ''}
+            Notes written in these dates{courseId ? ' (not when one class is chosen)' : ''}
           </label>
           <label className="flex items-center gap-2 mt-1">
             Only for

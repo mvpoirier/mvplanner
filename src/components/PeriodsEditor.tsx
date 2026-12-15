@@ -135,7 +135,7 @@ export const PeriodsEditor: React.FC<{
         <Check checked={look.leadingZero} onChange={(leadingZero) => set({ leadingZero })}>Leading zero (08:50)</Check>
         <Check checked={look.rowHeights === 'length'} onChange={(v) => set({ rowHeights: v ? 'length' : 'fixed' })}>Rows by lesson length</Check>
       </div>
-      <div className="th-note">13:45 or 1:45 pm is set per timetable in ☰ → Edit schedule.</div>
+      <div className="th-note">13:45 or 1:45 pm is set per timetable in ⚙ Settings → Timetable → Edit schedule.</div>
       <Row label="Period colours">
         <Select<PeriodColours>
           label="Period colours"

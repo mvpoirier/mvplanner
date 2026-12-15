@@ -710,7 +710,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-slate-600" />
-              Back up (.json)
+              Full backup (.json)
             </button>
             <button
               type="button"

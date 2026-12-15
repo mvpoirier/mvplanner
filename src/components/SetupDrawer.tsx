@@ -103,7 +103,7 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
         <div className="p-4 overflow-y-auto flex-1 text-xs space-y-4">
           {binder.archived && (
             <div className="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-amber-900">
-              This binder is archived (read-only). Unarchive it from the Binder Shelf to edit.
+              This binder is archived (read-only). Unarchive it from your timetables list to edit.
             </div>
           )}
 

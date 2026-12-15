@@ -10,6 +10,13 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.34.1] — 2026-12-15
+### Fixed
+- **Search** now finds notes written before the first week or after the last week of the school year.
+- **Notes and weeks:** a note is placed in the week of the day you wrote it on your own clock (early Monday no longer lands in the week before in time zones ahead of UTC). Clear lessons' *This week* now covers Saturday and Sunday notes too.
+### Changed
+- **Plainer wording:** download messages (Excel workbook, spreadsheet, calendar file, offline copy), *Full backup (.json)*, *From week / To week / Paper size*, "1 RESULT", "lock your timetables in this browser", UK spellings, and old menu names (☰, Weekly notes, Binder Shelf, More → Sync) updated to the current ones. The README now matches (E shortcut, Sync & backup, Notes).
+
 ## [1.34.0] — 2026-12-15
 ### Changed
 - **Notes can be rearranged.** Drag a note by the ⠿ grip on its left (mouse or touch); a blue line shows where it will land. Your order is kept, and new notes still go to the bottom.

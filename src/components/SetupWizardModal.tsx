@@ -435,7 +435,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                     </span>
                   </div>
                   <p className="text-slate-600">
-                    Build any rotating or fixed timetable from scratch — customize cycle length, period rows,
+                    Build any rotating or fixed timetable from scratch — customise cycle length, period rows,
                     courses, and holidays.
                   </p>
                   <label className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>

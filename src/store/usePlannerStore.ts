@@ -256,7 +256,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       console.error('Failed to persist workspace to IndexedDB:', err);
       const first = get().saveError === null;
       set({ localSaveStatus: 'idle', saveError: describeStorageError(err) });
-      if (first) get().showToast(`Not saved: ${describeStorageError(err)} Download a backup from ☰ → Sync & backup.`);
+      if (first) get().showToast(`Not saved: ${describeStorageError(err)} Download a backup from ⚙ Settings → Sync & backup.`);
     }
   };
 

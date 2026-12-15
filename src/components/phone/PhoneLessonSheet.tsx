@@ -254,7 +254,7 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
                     `${day.dow} ${period.label} ${slot.course?.code ?? ''}`.trim(),
                   )
                 }
-                title="Copy to this week's Notes"
+                title="Copy to Notes"
               >
                 → Notes
               </button>

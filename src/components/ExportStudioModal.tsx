@@ -200,14 +200,14 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
     if (format === 'xlsx') {
       if (xlsxSubFmt === 'xlsx') {
         await downloadXlsxWorkbook(binder, safeFrom, safeTo);
-        showToast('Downloaded Grid + FINAL Excel (.xlsx) workbook.');
+        showToast('Downloaded Excel workbook (.xlsx).');
       } else {
         triggerFileDownload(
           generateFinalCsv(binder, safeFrom, safeTo),
           `${safeName}-FINAL.csv`,
           'text/csv;charset=utf-8',
         );
-        showToast('Downloaded FINAL CSV.');
+        showToast('Downloaded spreadsheet (.csv).');
       }
       return;
     }
@@ -219,14 +219,14 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
           `${safeName}.ics`,
           'text/calendar;charset=utf-8',
         );
-        showToast('Downloaded RFC 5545 .ics calendar feed.');
+        showToast('Downloaded calendar file (.ics).');
       } else if (archiveSubFmt === 'html') {
         triggerFileDownload(
           generateOfflineHtmlArchive(binder, safeFrom, safeTo),
           `${safeName}-archive.html`,
           'text/html;charset=utf-8',
         );
-        showToast('Downloaded standalone offline HTML archive.');
+        showToast('Downloaded offline HTML copy.');
       } else {
         triggerFileDownload(
           generateMarkdownArchive(binder, safeFrom, safeTo),
@@ -302,7 +302,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
           {/* Range & Paper Size */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="font-semibold text-slate-600">From Week</span>
+              <span className="font-semibold text-slate-600">From week</span>
               <select
                 value={fromSel}
                 onChange={(e) => setFromIdx(Number(e.target.value))}
@@ -317,7 +317,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="font-semibold text-slate-600">To Week</span>
+              <span className="font-semibold text-slate-600">To week</span>
               <select
                 value={toSel}
                 onChange={(e) => setToIdx(Number(e.target.value))}
@@ -332,7 +332,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
             </label>
 
             <div className="flex flex-col gap-1">
-              <span className="font-semibold text-slate-600">Paper Size</span>
+              <span className="font-semibold text-slate-600">Paper size</span>
               <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
                 {(['A4', 'LETTER'] as PaperSize[]).map((sz) => (
                   <button

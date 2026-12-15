@@ -2,7 +2,7 @@
 // Pure functions on a binder, so the store and the panel share one set of rules.
 
 import type { AcademicYearBinder, InkTone, TaskCategory, TaskItem } from '../types/planner';
-import { addDays, dowLabel, mondayOf, parseISO } from './dateUtils';
+import { addDays, dowLabel, localDayOf, mondayOf, parseISO } from './dateUtils';
 
 export const OTHER_CAT = 'other';
 export const OTHER_COLOR = '#e5e7eb';
@@ -217,7 +217,7 @@ export function mergeOldNotes(binder: AcademicYearBinder, todayIso: string): Aca
 export function notesInWeek(binder: AcademicYearBinder, mondayIso: string): TaskItem[] {
   const end = addDays(mondayIso, 6);
   return tasksOf(binder)
-    .filter((t) => t.note && t.createdAt.slice(0, 10) >= mondayIso && t.createdAt.slice(0, 10) <= end)
+    .filter((t) => t.note && localDayOf(t.createdAt) >= mondayIso && localDayOf(t.createdAt) <= end)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
 }
 

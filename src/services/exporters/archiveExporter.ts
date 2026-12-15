@@ -66,7 +66,7 @@ export function generateMarkdownArchive(
     }
     const notes = notesInWeek(binder, week.mondayIso);
     if (notes.length > 0) {
-      lines.push('**Weekly NOTES:**');
+      lines.push('**Notes:**');
       for (const n of notes) lines.push(`- ${n.text}`);
       lines.push('');
     }
