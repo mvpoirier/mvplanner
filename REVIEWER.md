@@ -34,12 +34,14 @@ You may suggest ideas on **any** brief, not only brainstorming ones: a feature, 
 
 ## Effort and Setup
 
-Each queue row has an **Effort** level and a **Run with** suggestion picked for that task, one setup per tool family (for example "Neon High · Opus 5.5 Medium"). Use the setup for the tool you are in. If Run with is blank, use these defaults:
+Each queue row has an **Effort** level and a **Run with** suggestion picked for that task, one setup per tool family (for example "Neon High · Opus Medium"). Use the setup for the tool you are in. If Run with is blank, use these defaults:
 
 | Effort | Typical tasks | Gemini (Antigravity) | Claude (Claude Code or a chat) |
 |---|---|---|---|
-| **Medium** | proofreading, brainstorming, idea lists, playtests | Neon, Medium | Sonnet 5.5, Medium |
-| **High** | audits (physics, data, content), code and security review, specs, design | Neon, High | Opus 5.5, High |
-| **Highest** | re-checking one disputed finding | Neon, Extra High | Opus 5.5, Max |
+| **Medium** | proofreading, brainstorming, idea lists, playtests | Neon, Medium | Sonnet, Medium |
+| **High** | audits (physics, data, content), code and security review, specs, design | Neon, High | Opus, Medium |
+| **Highest** | re-checking one disputed finding | Neon, Extra High | Opus, High |
+
+A Claude name without a number means the latest version of that model.
 
 If your tool names its settings differently, pick the nearest level. Record the model and level you actually used at the top of your report.

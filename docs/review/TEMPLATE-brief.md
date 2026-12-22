@@ -2,7 +2,7 @@
 
 <!-- Builder: copy this file to docs/review/brief-NN-<short-name>.md, fill in every section and delete these comments. Keep it self-contained, model-neutral and free of secrets. -->
 
-**Suggested reviewer:** any / needs a browser / Non-Claude preferred · **Effort:** Medium / High / Highest · **Run with:** e.g. Neon High · Opus 5.5 Medium · **Branch:** `review/NN-<topic>` · **Output:** `docs/review/report-NN-<short-name>.md` · **Version to review:** <version, or `main` at a commit>
+**Suggested reviewer:** any / needs a browser / Non-Claude preferred · **Effort:** Medium / High / Highest · **Run with:** e.g. Neon High · Opus Medium · **Branch:** `review/NN-<topic>` · **Output:** `docs/review/report-NN-<short-name>.md` · **Version to review:** <version, or `main` at a commit>
 
 ## Goal
 

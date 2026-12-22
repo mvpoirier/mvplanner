@@ -1,6 +1,6 @@
 # Brief 30: Playtest of v1.31 to v1.34 (Notes, Toolbar, Privacy)
 
-**Suggested reviewer:** needs a browser (desktop, phone emulation and two profiles help) · **Effort:** High · **Run with:** Neon High · Opus 5.5 High · **Branch:** `review/30-playtest-v1341` · **Output:** `docs/review/report-30-playtest-v1341.md` · **Version to review:** v1.34.1 (live site, or `main`)
+**Suggested reviewer:** needs a browser (desktop, phone emulation and two profiles help) · **Effort:** High · **Run with:** Neon High · Opus Medium · **Branch:** `review/30-playtest-v1341` · **Output:** `docs/review/report-30-playtest-v1341.md` · **Version to review:** v1.34.1 (live site, or `main`)
 
 ## Goal
 

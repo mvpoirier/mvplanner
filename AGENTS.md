@@ -46,7 +46,7 @@ The Claude artifact / Mac app build is `npm run build:app` (output in `dist-app/
 ## Saving Tokens
 
 Mike's weekly Claude limit is shared by every repo (Mike, 10 Dec 2026):
-- Routine work (queue checks, small fixes, bank or data updates, docs) runs on Sonnet 5.5 at medium effort; say when a task needed Opus. Design work uses Opus, not Fable, unless Mike asks.
+- Routine work (queue checks, small fixes, bank or data updates, docs) runs on Sonnet at medium effort; usage log lines and small doc edits at low. Tricky bugs start on Sonnet at medium, then Opus at medium if stuck; say when a task needed Opus. Design work uses Opus at medium, not Fable, unless Mike asks. Names without a number mean the latest version (Mike, 22 Dec 2026).
 - Never read a big built or data file whole (over about 20 KB, such as a built page or JSON data): use `grep`, `head` or a line range.
 - Start a fresh thread after two or three releases, or once a thread gets long, with a short hand-off note.
 
