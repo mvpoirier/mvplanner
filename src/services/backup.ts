@@ -5,6 +5,7 @@ import { get as idbGet } from 'idb-keyval';
 import { normaliseWorkspace, RECOVERY_IDB_KEY, usePlannerStore } from '../store/usePlannerStore';
 import { encryptJSON, type EncryptedEnvelope } from '../store/cryptoLock';
 import { asRestored, localDay } from './savedVersions';
+import { noteBackup } from './backupReminder';
 import type { PlannerWorkspace } from '../types/planner';
 
 export const backupFileName = (day = localDay()) => `MVPlanner-backup-${day}.json`;
@@ -30,6 +31,7 @@ export function downloadJson(data: unknown, fileName: string) {
 export async function downloadBackup(fileName = backupFileName()): Promise<string> {
   const { workspace, lockPassphrase } = usePlannerStore.getState();
   downloadJson(await backupPayload(workspace, lockPassphrase), fileName);
+  noteBackup(localDay());
   return fileName;
 }
 

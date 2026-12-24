@@ -51,6 +51,7 @@ import { StartupCheckModal, startupCheckEnabled } from './components/StartupChec
 import { downloadBackup, downloadRecoveredData } from './services/backup';
 import { useApplyTheme } from './themes/useTheme';
 import type { ThemeDef } from './themes/types';
+import { BackupReminder } from './components/BackupReminder';
 import { PrivacyPill, PrivacySettings, privateHint, usePrivacyMode } from './components/PrivacyMode';
 import { isPrivate, setMenuOpen, togglePrivate, usePrivacy } from './store/privacy';
 
@@ -1238,6 +1239,12 @@ export default function App() {
         </div>
       )}
 
+      <BackupReminder
+        phone={viewMode === 'phone'}
+        syncReady={fileSync.startupDone}
+        syncStatus={fileSync.status}
+        onOpenSync={() => setFileSyncOpen(true)}
+      />
       <PrivacyPill phone={viewMode === 'phone'} toolsOpen={tool === 'tools'} />
       <PrivacySettings />
 

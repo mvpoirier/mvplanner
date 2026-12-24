@@ -8,6 +8,8 @@ import { buildIdCardSheetHTML, idCardOptions, idCardsPerSheet } from '../service
 import { printHtmlDocument } from '../services/exporters/printHtml';
 import { IdCardPanel } from './IdCardPanel';
 import { formatWeekShortLabel, type ResolvedSchedule } from '../engine/cycleEngine';
+import { RANGE_PICKS, rangeFor } from '../engine/exportRange';
+import { noteBackup } from '../services/backupReminder';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { openPrintSpread } from '../services/exporters/printSpread';
 import {
@@ -57,8 +59,8 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
   const setPaperSize = usePlannerStore((s) => s.setPaperSize);
   const showToast = usePlannerStore((s) => s.showToast);
 
-  const [fromIdx, setFromIdx] = useState(0);
-  const [toIdx, setToIdx] = useState(Math.max(0, schedule.weeks.length - 1));
+  /** The weeks you chose; until then, this week for pages to print and the whole year for files. */
+  const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const [format, setFormat] = useState<ExportFormat>(startOn ?? 'binder-pdf');
   React.useEffect(() => {
     if (open && startOn) setFormat(startOn);
@@ -86,8 +88,11 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
 
   // Kept inside this timetable's weeks, in case its length changed while the window stayed open.
   const lastIdx = Math.max(0, schedule.weeks.length - 1);
-  const fromSel = Math.min(fromIdx, lastIdx);
-  const toSel = Math.min(toIdx, lastIdx);
+  const picks = RANGE_PICKS.map((r) => ({ ...r, ...rangeFor(r.id, schedule, todayISO()) }));
+  const isPages = format === 'binder-pdf' || format === 'blank-pdf';
+  const chosen = range ?? picks.find((r) => r.id === (isPages ? 'week' : 'year'))!;
+  const fromSel = Math.min(chosen.from, lastIdx);
+  const toSel = Math.min(chosen.to, lastIdx);
   const safeFrom = Math.min(fromSel, toSel);
   const safeTo = Math.max(fromSel, toSel);
   const selectedWeeks = safeTo - safeFrom + 1;
@@ -189,6 +194,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
 
     if (format === 'json') {
       await downloadWorkspaceJson(workspace, jsonPass);
+      noteBackup(todayISO());
       showToast(
         jsonPass.trim()
           ? 'Downloaded the workspace backup, locked with your passphrase.'
@@ -300,12 +306,32 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
 
         <div className="p-5 overflow-y-auto space-y-4 text-xs">
           {/* Range & Paper Size */}
+          {format !== 'json' && format !== 'id-card' && (
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Weeks to print or save">
+              {picks.map((r) => {
+                const on = r.from === safeFrom && r.to === safeTo;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setRange({ from: r.from, to: r.to })}
+                    className={`px-3 py-1.5 rounded-full border font-semibold cursor-pointer ${
+                      on ? 'bg-blue-700 border-blue-700 text-white' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="flex flex-col gap-1">
               <span className="font-semibold text-slate-600">From week</span>
               <select
                 value={fromSel}
-                onChange={(e) => setFromIdx(Number(e.target.value))}
+                onChange={(e) => setRange({ from: Number(e.target.value), to: toSel })}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
               >
                 {schedule.weeks.map((w, i) => (
@@ -320,7 +346,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
               <span className="font-semibold text-slate-600">To week</span>
               <select
                 value={toSel}
-                onChange={(e) => setToIdx(Number(e.target.value))}
+                onChange={(e) => setRange({ from: fromSel, to: Number(e.target.value) })}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
               >
                 {schedule.weeks.map((w, i) => (

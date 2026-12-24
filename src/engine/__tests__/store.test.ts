@@ -247,7 +247,7 @@ describe('v1.24.2 tasks safety (review 14 and 12.6)', () => {
     expect(nb.tasks![0].dueKey).toBeUndefined();
   });
   it('12.6: deleting a timetable says so, with an Undo', () => {
-    const id = store().cloneBinderToNewYear(binder().id, 'Spare', '2027-08-20', '2028-06-20', '2027-08-20');
+    const id = store().cloneBinderToNewYear(binder().id, { title: 'Spare', startDate: '2027-08-20', endDate: '2028-06-20', firstCycleDate: '2027-08-20' });
     store().deleteBinder(id);
     expect(store().workspace.binders[id]).toBeUndefined();
     expect(store().toastMessage).toMatch(/^Deleted “Spare”\. A copy is in Saved versions\. .*Z to undo\.$/);
@@ -272,7 +272,7 @@ describe('v1.24.2 tasks safety (review 14 and 12.6)', () => {
     ]);
     expect(nb.weeklyNotes).toEqual(b.weeklyNotes); // old data kept
     expect(normaliseWorkspace(ws)!.binders[id].tasks).toHaveLength(2); // never twice
-    const cloneId = store().cloneBinderToNewYear(id, 'Next', '2027-08-20', '2028-06-20', '2027-08-20');
+    const cloneId = store().cloneBinderToNewYear(id, { title: 'Next', startDate: '2027-08-20', endDate: '2028-06-20', firstCycleDate: '2027-08-20' });
     expect(store().workspace.binders[cloneId].notesMerged).toBe(true);
   });
 });

@@ -197,7 +197,8 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
             day.cycleLetter
               ? `Day ${day.cycleLetter} (${day.occurrenceTag})`
               : (day.classification.pause?.title ?? 'No lessons'),
-            formatWeekHeading(week),
+            // A line break goes between the parts, never inside "Week 19 of 44"
+            week.isTeachingWeek ? formatWeekHeading(week).replace(/ /g, '\u00a0') : formatWeekHeading(week),
           ].join(' · '),
           extra: (
             <div className="ph-daystrip">

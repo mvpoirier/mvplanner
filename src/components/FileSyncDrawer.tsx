@@ -30,6 +30,8 @@ import {
 import { AppIcon } from './SyncStatusChip';
 import { downloadJson } from '../services/backup';
 import { asRestored, saveVersion } from '../services/savedVersions';
+import { noteBackup } from '../services/backupReminder';
+import { todayISO } from '../engine/dateUtils';
 import type { PlannerWorkspace } from '../types/planner';
 import { appLabel, SKIPPED_PLACE, syncLinkView, whenSaved } from '../services/syncLinkInfo';
 import { manualSyncPayload, SYNC_PLACE_CHOICES, takeSavedBy, type SyncLinkedApps } from '../services/localFileSync';
@@ -74,6 +76,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
       /* none yet */
     }
     downloadJson(await manualSyncPayload(st.workspace, st.lockPassphrase, prior), SYNC_FILE_SUGGESTED_NAME);
+    noteBackup(todayISO());
   };
 
   const openCopy = async (file: File) => {
