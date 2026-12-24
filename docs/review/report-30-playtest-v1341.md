@@ -122,7 +122,7 @@ The production build in Chromium (Playwright) with the Demo Timetable, clock set
 
 ## Builder's Check (Filled In by the Builder)
 
-Checked 2026-12-24 by Claude (Opus 5.6) by reading the v1.35.0 code. None is fixed yet: Mike has been asked which to build.
+Checked 2026-12-24 by Claude (Opus 5.6) by reading the v1.35.0 code. Mike chose to fix all 11 (24 Dec), including opening Seating, Groups and Class lists in Privacy Mode: all are in v1.35.1.
 
 | # | Verdict | Reason |
 |---|---|---|
@@ -133,7 +133,7 @@ Checked 2026-12-24 by Claude (Opus 5.6) by reading the v1.35.0 code. None is fix
 | 5 | Confirmed | `pointercancel` runs the same function as `pointerup`, and there is no Esc handler. |
 | 6 | Confirmed | The archive message always adds the key; Delete has no message. |
 | 7 | Confirmed | The keys are fixed text in `TOOLBAR_BUTTONS`. |
-| 8 | Needs Mike | The three ids are in `showsPlans`. Mike decides which behaviour is meant. |
+| 8 | Confirmed | The three ids are in `showsPlans`. Mike chose to open them. |
 | 9 | Confirmed | All three lines are still there. |
 | 10 | Confirmed | The fallback takes the first unused slot, which can be earlier. |
 | 11 | Confirmed | Wording only. |

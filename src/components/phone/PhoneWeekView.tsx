@@ -13,6 +13,7 @@ import { useActiveTheme } from '../../themes/useTheme';
 import { usePeriodLook } from '../../periods/usePeriodLook';
 import { periodName } from '../../periods/format';
 import { openNotes } from '../../engine/tasks';
+import { usePrivacy } from '../../store/privacy';
 
 interface PhoneWeekViewProps {
   binder: AcademicYearBinder;
@@ -39,6 +40,7 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
   const { look } = usePeriodLook(week.mondayIso);
   const themed = !isPlainDefault(theme);
   const today = todayISO();
+  const { hidden } = usePrivacy();
   const touch = useRef<{ x: number; y: number } | null>(null);
   const notes = openNotes(binder);
   const rows = binder.periods;
@@ -112,19 +114,19 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
                     data-cls={clsCell ? '' : undefined}
                     style={style}
                     onClick={() => onOpenLesson(di, d.iso, p.id)}
-                    aria-label={`${d.dow} ${p.label}${label ? ` ${label}` : ''}${cancelled ? `, cancelled: ${reason}` : ''}`}
+                    aria-label={`${d.dow} ${p.label}${label && (slot.course || !hidden) ? ` ${label}` : ''}${cancelled ? `, cancelled${hidden ? '' : `: ${reason}`}` : ''}`}
                   >
                     {cancelled ? (
                       <>
-                        {reason && <span className="ph-wreason">{reason}</span>}
+                        {reason && <span className="ph-wreason ph-wevent">{reason}</span>}
                         <s className="course-tag">{label}</s>
                       </>
                     ) : (
-                      <span className="course-tag">{label}</span>
+                      <span className={`course-tag${slot.course ? '' : ' ph-wevent'}`}>{label}</span>
                     )}
                     {plan?.text.trim() && <i className="ph-wdot" title="Has a note" />}
                     {(slot.replacedBy ?? slot.events[0]) && (
-                      <i className="ph-wev" style={{ background: (slot.replacedBy ?? slot.events[0]).color }} title={slot.banners.join(' · ')} />
+                      <i className="ph-wev" style={{ background: (slot.replacedBy ?? slot.events[0]).color }} title={hidden ? undefined : slot.banners.join(' · ')} />
                     )}
                     {now && <i className="ph-wnow" style={{ top: `${Math.round(now.progress * 100)}%` }} />}
                   </button>

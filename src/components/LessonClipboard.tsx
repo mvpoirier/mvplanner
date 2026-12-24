@@ -22,7 +22,7 @@ import {
 import { plainText } from '../engine/richText';
 import { resolveSlot } from '../engine/cycleEngine';
 import { cellKey, type AcademicYearBinder } from '../types/planner';
-import { modKey } from '../platform/keys';
+import { isTouch, modKey, undoHint } from '../platform/keys';
 import { useModal } from '../hooks/useModal';
 
 interface PendingPaste {
@@ -63,11 +63,7 @@ function ctxFor(date?: string): Ctx | null {
   return { binder, week, day: date ? week.days.find((d) => d.iso === date) ?? null : null };
 }
 
-const toast = (msg: string) => usePlannerStore.getState().showToast(touch() ? msg.replace(/right-click/gi, (m) => (m[0] === 'R' ? 'Hold' : 'hold')) : msg);
-/** The undo key hint, only where there is a keyboard. */
-const undoHint = (): string => (touch() ? '' : ` ${modKey()}Z to undo.`);
-/** A phone or tablet: there is no right-click, you hold a lesson instead. */
-const touch = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+const toast = (msg: string) => usePlannerStore.getState().showToast(isTouch() ? msg.replace(/right-click/gi, (m) => (m[0] === 'R' ? 'Hold' : 'hold')) : msg);
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 function remember(clip: LessonClip | null, emptyMsg: string, doneMsg: (c: LessonClip) => string): void {
@@ -83,7 +79,7 @@ function remember(clip: LessonClip | null, emptyMsg: string, doneMsg: (c: Lesson
 export function copyCell(date: string, periodId: string): void {
   const c = ctxFor(date);
   if (!c?.day) return;
-  remember(copyLesson(c.binder, c.week, c.day, periodId), 'Nothing to copy: this lesson is empty.', () => (touch() ? 'Lesson copied. Hold another lesson and choose Paste.' : `Lesson copied. Right-click another lesson and choose Paste, or press ${modKey()}V.`));
+  remember(copyLesson(c.binder, c.week, c.day, periodId), 'Nothing to copy: this lesson is empty.', () => (isTouch() ? 'Lesson copied. Hold another lesson and choose Paste.' : `Lesson copied. Right-click another lesson and choose Paste, or press ${modKey()}V.`));
 }
 
 export function copyDayOf(date: string): void {
@@ -101,7 +97,7 @@ export function copyWeekOf(date?: string): void {
 function finish(writes: PasteWrite[], skipped: number, mode: PasteMode): void {
   usePlannerStore.getState().updateActiveBinder((b) => applyPaste(b, writes, mode));
   const left = skipped ? ` ${count(skipped, 'lesson')} had no matching class there.` : '';
-  toast(`${writes.length === 1 ? 'Lesson pasted.' : `${writes.length} lessons pasted.`}${left}${undoHint()}`);
+  toast(`${writes.length === 1 ? 'Lesson pasted.' : `${writes.length} lessons pasted.`}${left} ${undoHint()}`);
 }
 
 /**
@@ -118,7 +114,7 @@ export function pasteAt(date: string, periodId: string, outside?: string): void 
     text && text !== plain.trim() && (synced || !own)
       ? { kind: 'lesson', label: 'the clipboard', items: [{ text, ink: 'pencil', courseId: null, periodId, dayIndex: 0 }] }
       : own;
-  if (!clip) return toast(touch() ? 'Nothing to paste yet. Hold a lesson and choose Copy.' : `Nothing to paste yet. Right-click a lesson and choose Copy, or press ${modKey()}C.`);
+  if (!clip) return toast(isTouch() ? 'Nothing to paste yet. Hold a lesson and choose Copy.' : `Nothing to paste yet. Right-click a lesson and choose Copy, or press ${modKey()}C.`);
   const plan = planPaste(c.binder, clip, c.week, c.day, periodId);
   if (!plan.writes.length) {
     return toast(
@@ -155,7 +151,7 @@ export function dropLesson(from: { date: string; periodId: string }, to: { date:
   usePlannerStore.getState().updateActiveBinder((b) => moveLesson(b, slot.courseId!, fromKey, toKey));
   usePlannerStore.getState().setSelectedCell({ date: to.date, periodId: to.periodId });
   const code = slot.course?.code ?? 'Lesson';
-  toast(`${swapped ? `The two ${code} lessons swapped places.` : `${code} lesson moved to ${c.day!.dow} ${c.day!.shortDate}.`}${undoHint()}`);
+  toast(`${swapped ? `The two ${code} lessons swapped places.` : `${code} lesson moved to ${c.day!.dow} ${c.day!.shortDate}.`} ${undoHint()}`);
 }
 
 /** "This lesson already has a plan": Add below, Replace or Cancel. Render once, in App. */

@@ -387,7 +387,7 @@ export interface SyncFileSnapshot {
 export class SyncFileLockedError extends Error {
   constructor() {
     super(
-      'This sync file is passphrase-locked. Turn on the same passphrase lock here to open it: ⚙ Settings → Active binder → Passphrase lock.',
+      'This sync file is passphrase-locked. Turn on the same passphrase lock here to open it: ⚙ Settings → Current timetable → Passphrase lock.',
     );
   }
 }

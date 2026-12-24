@@ -197,7 +197,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
       noteBackup(todayISO());
       showToast(
         jsonPass.trim()
-          ? 'Downloaded the workspace backup, locked with your passphrase.'
+          ? 'Full backup downloaded, locked with your passphrase.'
           : 'Full backup downloaded.',
       );
       return;
@@ -530,7 +530,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
                     {paperSize} pages ({selectedWeeks + 1} two-sided sheets, the first front blank)
                   </div>
                   <div className="text-slate-500">
-                    Aligned row-for-row across left &amp; right pages with mirrored 18mm punch gutters.
+                    Rows line up across both pages, with room for the hole punch.
                   </div>
                 </>
               ) : (

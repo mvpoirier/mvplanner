@@ -1391,6 +1391,8 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
 }
 .binder-toolbar-btn:hover,
 .binder-toolbar-btn:focus-visible { background: #eef3fb; border-color: #1d3f7a; color: #1d3f7a; outline: 2px solid #1d4ed8; outline-offset: 1px; }
+.binder-toolbar-btn:disabled,
+.binder-toolbar-btn:disabled:hover { background: #ffffff; border-color: #e2e8f0; color: #cbd5e1; outline: none; cursor: default; }
 .binder-toolbar-btn .binder-tip { display: none; top: calc(100% + 6px); right: 0; left: auto; bottom: auto; }
 .binder-toolbar-btn:hover .binder-tip,
 .binder-toolbar-btn:focus-visible .binder-tip { display: flex; }
