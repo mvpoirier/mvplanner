@@ -12,6 +12,12 @@ export const modKey = () => (isMac() ? '⌘' : 'Ctrl+');
 /** The Redo shortcut as people know it: ⌘⇧Z on a Mac, Ctrl+Y elsewhere (Ctrl+Shift+Z works too). */
 export const redoKeys = () => (isMac() ? '⌘⇧Z' : 'Ctrl+Y');
 
+/** A phone or tablet: no keyboard shortcuts or right-click to mention. */
+export const isTouch = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+
+/** Ends a message about a change. The message box shows an Undo button beside these. */
+export const undoHint = (): string => (isTouch() ? 'Tap Undo to take it back.' : `${modKey()}Z to undo.`);
+
 /** Shift as written next to the mod key: ⌘⇧X on a Mac, Ctrl+Shift+X elsewhere. */
 export const withShift = (key: string) => (isMac() ? `⌘⇧${key}` : `Ctrl+Shift+${key}`);
 

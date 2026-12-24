@@ -19,6 +19,7 @@
   html.privacy-on .ph-ev-replaced,
   html.privacy-on .ph-break-what,
   html.privacy-on .ph-wnotes,
+  html.privacy-on .ph-wevent,
   html.privacy-on .ph-summary,
   html.privacy-on .ph-panel {
     filter: blur(7px);

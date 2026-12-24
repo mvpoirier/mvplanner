@@ -5,8 +5,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Archive, ChevronDown, ChevronUp, GripVertical, Plus, Trash2, Undo2, X } from 'lucide-react';
 import { DEFAULT_NOTES_DISPLAY, type AcademicYearBinder, type InkTone, type TaskItem } from '../types/planner';
 import { usePlannerStore } from '../store/usePlannerStore';
-import { modKey } from '../platform/keys';
-import { dowLabel, parseISO, todayISO } from '../engine/dateUtils';
+import { undoHint } from '../platform/keys';
+import { dowLabel, localDayOf, parseISO, todayISO } from '../engine/dateUtils';
 import {
   CATEGORY_SWATCHES,
   OTHER_CAT,
@@ -53,9 +53,13 @@ export function useNoteActions() {
   /** 📥 hides a note and keeps it in the Archive. */
   const archive = (t: TaskItem) => {
     edit((b) => completeTask(b, t.id));
-    showToast(`“${t.text.slice(0, 40)}” archived. ${modKey()}Z undoes it; it’s in the Archive.`);
+    showToast(`“${t.text.slice(0, 40)}” moved to the Archive. ${undoHint()}`);
   };
-  return { edit, archive };
+  const remove = (t: TaskItem) => {
+    edit((b) => deleteTask(b, t.id));
+    showToast(`“${t.text.slice(0, 40)}” deleted. ${undoHint()}`);
+  };
+  return { edit, archive, remove };
 }
 
 /**
@@ -375,7 +379,7 @@ export const DoneArchive: React.FC<{ binder: AcademicYearBinder }> = ({ binder }
               {t.text}
               <span className="task-archive-when">
                 {cls && cls.kind !== 'other' ? `${cls.name} · ` : ''}archived{' '}
-                {dueLabel(t.doneAt!.slice(0, 10))}
+                {dueLabel(localDayOf(t.doneAt!))}
               </span>
             </span>
             {!binder.archived && (
@@ -426,7 +430,7 @@ const NoteCard: React.FC<{
   onGripDown?: (e: React.PointerEvent, id: string) => void;
   dragging?: boolean;
 }> = ({ task, index, binder, readOnly, onArchive, onGripDown, dragging }) => {
-  const edit = usePlannerStore((s) => s.editNotesAndTasks);
+  const { remove } = useNoteActions();
   const display = usePlannerStore((s) => s.workspace.uiPreferences.notesDisplay ?? DEFAULT_NOTES_DISPLAY);
   const touchEdit = useTouchEdit();
   const [editing, setEditing] = useState(false);
@@ -532,7 +536,7 @@ const NoteCard: React.FC<{
                   className="del"
                   onClick={() => {
                     setMenuOpen(false);
-                    edit((b) => deleteTask(b, task.id));
+                    remove(task);
                   }}
                 >
                   Delete
@@ -549,6 +553,14 @@ const NoteCard: React.FC<{
 
 // ---------- The panel ----------
 
+/** The box that scrolls the notes: the list itself on a computer, the page on a phone. */
+function scrollParent(el: HTMLElement | null): HTMLElement | null {
+  for (let p = el; p; p = p.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p;
+  }
+  return null;
+}
+
 export const TasksPanel: React.FC<{ binder: AcademicYearBinder }> = ({ binder }) => {
   const { archive } = useNoteActions();
   const [filter, setFilter] = useState<TaskFilter>('all');
@@ -562,30 +574,74 @@ export const TasksPanel: React.FC<{ binder: AcademicYearBinder }> = ({ binder })
   const [drag, setDrag] = useState<{ id: string; before: string | null } | null>(null);
   const dragRef = useRef(drag);
   dragRef.current = drag;
-  /** Pointer-based drag (works with a mouse and with touch). */
+  const endDragRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => endDragRef.current?.(), []);
+  /** Pointer-based drag (works with a mouse and with touch). Near an edge the list scrolls; Esc cancels. */
   const startDrag = (e: React.PointerEvent, id: string) => {
     e.preventDefault();
-    const where = (y: number): string | null => {
-      const cards = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-note-id]') ?? []).filter((c) => c.dataset.noteId !== id);
-      for (const c of cards) {
-        const r = c.getBoundingClientRect();
-        if (y < r.top + r.height / 2) return c.dataset.noteId ?? null;
-      }
-      return null;
+    endDragRef.current?.();
+    const list = listRef.current;
+    const scroller = scrollParent(list);
+    let y = e.clientY;
+    let frame = 0;
+    /** The part of the list that is on screen. */
+    const view = () => {
+      const r = scroller?.getBoundingClientRect();
+      return { top: Math.max(0, r?.top ?? 0), bottom: Math.min(window.innerHeight, r?.bottom ?? window.innerHeight) };
     };
-    setDrag({ id, before: where(e.clientY) });
-    const move = (ev: PointerEvent) => setDrag({ id, before: where(ev.clientY) });
-    const up = () => {
+    const place = () => {
+      const { top, bottom } = view();
+      const at = Math.min(Math.max(y, top), bottom); // never lands among cards out of sight
+      const cards = Array.from(list?.querySelectorAll<HTMLElement>('[data-note-id]') ?? []).filter((c) => c.dataset.noteId !== id);
+      const next = cards.find((c) => {
+        const r = c.getBoundingClientRect();
+        return at < r.top + r.height / 2;
+      });
+      const before = next?.dataset.noteId ?? null;
+      if (dragRef.current?.id !== id || dragRef.current.before !== before) setDrag({ id, before });
+    };
+    const scroll = () => {
+      const { top, bottom } = view();
+      const EDGE = 32;
+      const past = y < top + EDGE ? y - (top + EDGE) : y > bottom - EDGE ? y - (bottom - EDGE) : 0;
+      if (past && scroller) {
+        const was = scroller.scrollTop;
+        scroller.scrollTop += Math.sign(past) * Math.min(12, 2 + Math.abs(past) / 4);
+        if (scroller.scrollTop !== was) place();
+      }
+      frame = requestAnimationFrame(scroll);
+    };
+    const move = (ev: PointerEvent) => {
+      y = ev.clientY;
+      place();
+    };
+    const end = () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-      const d = dragRef.current;
+      window.removeEventListener('pointerup', drop);
+      window.removeEventListener('pointercancel', end);
+      window.removeEventListener('keydown', esc, true);
+      endDragRef.current = null;
       setDrag(null);
+    };
+    const drop = () => {
+      const d = dragRef.current;
+      end();
       if (d) edit((b) => moveTask(b, d.id, d.before));
     };
+    const esc = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      end();
+    };
     window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    window.addEventListener('pointerup', drop);
+    window.addEventListener('pointercancel', end); // a call or a system gesture: the note stays where it was
+    window.addEventListener('keydown', esc, true);
+    endDragRef.current = end;
+    place();
+    frame = requestAnimationFrame(scroll);
   };
   const doneCount = doneTasks(binder).length;
   const defaultCat = filter !== 'all' ? filter : OTHER_CAT;

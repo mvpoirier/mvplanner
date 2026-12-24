@@ -155,4 +155,20 @@ describe('Copy, paste and move lessons', () => {
     const plan = planPaste(b2, clip, week, target, null);
     expect(plan.writes.some((w) => w.text === 'Second lesson only')).toBe(true);
   });
+
+  it('a week paste onto fewer lessons keeps them in order (review 30)', () => {
+    const { b, week, lessonsOf } = setup();
+    const all = lessonsOf(b, week, 'SCI8');
+    expect(all.length).toBeGreaterThanOrEqual(3);
+    const b2: AcademicYearBinder = { ...b, cellPlans: { ...b.cellPlans } };
+    all.forEach((k, i) => (b2.cellPlans[k] = { text: i === 0 ? '' : `Lesson ${i + 1}`, ink: 'pencil', updatedAt: '' }));
+    const clip = copyWeek(b2, week)!;
+    // The same week with one fewer lesson of the class: the first one is taken by an event
+    const [date, periodId] = all[0].split('__');
+    b2.events = [{ id: 'e', title: 'Trip', color: '#000000', repeat: 'once', start: date, end: date, rows: [periodId], mode: 'replace', createdAt: '' }];
+    const plan = planPaste(b2, clip, week, null, null);
+    const placed = plan.writes.filter((w) => all.includes(w.key));
+    expect(placed.map((w) => w.text)).toEqual(all.slice(1).map((_, i) => `Lesson ${i + 2}`));
+    expect(placed.map((w) => w.key)).toEqual(all.slice(1));
+  });
 });

@@ -179,6 +179,9 @@ describe('small fixes from review 31', () => {
     const older = { ...moved, tasks: moved.tasks!.map((t) => ({ ...t, createdAt: '2026-09-07T00:00:00.000Z' })) };
     expect(mergeOldNotes(older, '2026-12-02').tasks).toEqual(moved.tasks);
     expect(mergeOldNotes(moved, '2026-12-02')).toBe(moved);
+    expect(localDayOf(moved.tasks![0].doneAt!)).toBe('2026-11-30'); // archived on this week's Monday
+    const olderArchive = { ...moved, tasks: moved.tasks!.map((t) => ({ ...t, doneAt: '2026-11-30T00:00:00.000Z' })) };
+    expect(mergeOldNotes(olderArchive, '2026-12-02').tasks).toEqual(moved.tasks);
   });
 
   it('counts every note in a saved version, and writes one day as one day', () => {

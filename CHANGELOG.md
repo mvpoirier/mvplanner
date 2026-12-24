@@ -10,6 +10,17 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.35.1] — 2026-12-24
+### Fixed
+- **Privacy Mode on a phone:** the Week tab blurs event names too.
+- **Dragging notes:** the list scrolls when you drag near its top or bottom, a note never lands out of sight, and Esc (or an interruption on a phone) cancels the drag.
+- **Archive** shows the day you archived a note on your own clock. Deleting a note now says so, and both messages have an Undo button.
+- **Toolbar:** Undo and Redo grey out when there is nothing to undo or redo, and show ⌘ keys on a Mac.
+- **Pasting** a day or week onto fewer lessons keeps the lessons in order.
+### Changed
+- **Seating plans, Groups and Class lists** toolbar buttons open in Privacy Mode, like the rest of Tools.
+- Plainer wording in Print / Export, Flat Grid and ⚙ Settings (*Current timetable*).
+
 ## [1.35.0] — 2026-12-24
 ### Added
 - **Print / Export quick picks:** This Week, This Month, Rest of Year or Whole Year. Binder pages open on this week instead of the whole year; Excel, calendar, archive and pacing files still start with the whole year.

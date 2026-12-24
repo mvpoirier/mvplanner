@@ -330,7 +330,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           {/* Active Binder & Shelf */}
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-              Active binder
+              Current timetable
             </div>
             <button
               type="button"

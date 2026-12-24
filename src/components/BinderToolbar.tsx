@@ -31,7 +31,9 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
+import { modKey, redoKeys } from '../platform/keys';
 import { setPrivate, usePrivacy } from '../store/privacy';
+import { usePlannerStore } from '../store/usePlannerStore';
 import { useToolbar, type ToolbarId } from '../store/toolbarPrefs';
 import { openPrivacySettings } from './PrivacyMode';
 
@@ -60,8 +62,8 @@ export const TOOLBAR_BUTTONS: Record<ToolbarId, ToolbarButtonInfo> = {
   classes: { label: 'Class lists', key: '', Icon: ListChecks, about: 'Opens Tools on Classes' },
   today: { label: 'Go to today', key: 'D', Icon: ArrowRightToLine, about: 'Jump to this week' },
   idcard: { label: 'ID cards', key: '', Icon: Contact, about: 'Opens Print / Export on the ID card' },
-  undo: { label: 'Undo', key: 'Ctrl+Z', Icon: Undo2, about: 'Take back the last change' },
-  redo: { label: 'Redo', key: 'Ctrl+Y', Icon: Redo2, about: 'Put back what you undid' },
+  undo: { label: 'Undo', key: `${modKey()}Z`, Icon: Undo2, about: 'Take back the last change' },
+  redo: { label: 'Redo', key: redoKeys(), Icon: Redo2, about: 'Put back what you undid' },
   sync: { label: 'Sync file', key: '', Icon: Link2, about: 'Link or check your sync file' },
   holidays: { label: 'Holidays & overrides', key: '', Icon: CalendarOff, about: 'No-school days and changed days' },
   versions: { label: 'Saved versions', key: '', Icon: History, about: 'Go back to an earlier copy' },
@@ -89,6 +91,8 @@ export const BinderToolbar: React.FC<{
 }> = ({ onAction, onSettings, onCustomize }) => {
   const { forced: hidden } = usePrivacy();
   const shown = useToolbar();
+  const canUndo = usePlannerStore((s) => s.past.length > 0);
+  const canRedo = usePlannerStore((s) => s.future.length > 0);
   return (
     <nav
       className="binder-toolbar"
@@ -121,7 +125,14 @@ export const BinderToolbar: React.FC<{
           );
         const { label, key, Icon } = TOOLBAR_BUTTONS[id];
         return (
-          <button key={id} type="button" className="binder-toolbar-btn" onClick={() => onAction(id)} aria-label={label} aria-keyshortcuts={key || undefined}>
+          <button
+            key={id}
+            type="button"
+            className="binder-toolbar-btn"
+            onClick={() => onAction(id)}
+            disabled={(id === 'undo' && !canUndo) || (id === 'redo' && !canRedo)}
+            aria-label={label} aria-keyshortcuts={key || undefined}
+          >
             <Icon className="w-3.5 h-3.5" aria-hidden="true" />
             <Tip label={label} k={key} />
           </button>

@@ -16,14 +16,14 @@ Live deployment: **https://mvpoirier.github.io/mvplanner/**
 - **Exceptions**: Pause cycle (holidays/PL days), Skip letter, Partial-day block, Alternate bell (e.g., Early Dismissal 11:30) and Year-group cohort overrides (⚙ Settings → Holidays & overrides).
 - **Events** (v1.23.0): right-click any lesson or break → 📅 Add event here…, or the 📅 Events list (toolbar, key E). Once, picked dates, weekly (every 1–4 weeks) or on cycle days; on periods, breaks, the whole day or a clock time; *Keep* the lesson (a coloured chip) or *Replace* it (hatched, plan kept, ↪ move it to the next lesson). Icon, colour, place and an always-remind option. Old event banners and weekday rules show here too.
 - **Break notes** (v1.23.0): double-click a break or lunch to type a quick reminder; 🔔 reminds you when the break starts.
-- **Lesson menu** (v1.29.0): right-click a lesson (hold it on a phone) for Edit, Copy, Paste, Copy the whole day or week, Bump, Plan a unit, Add a note, Add event, No reminder and Clear.
+- **Lesson menu** (v1.29.0): right-click a lesson (hold it on a phone) for Edit, Copy, Paste, Copy the whole day or week, Bump, Plan a unit, Add event, No reminder and Clear.
 - **Copy, paste and drag** (v1.29.0): copy a lesson, a day or a week (menu, or ⌘C / Ctrl+C on the selected lesson) and paste it elsewhere (⌘V / Ctrl+V). A day or week pastes class by class. Pasting onto a lesson that has words asks **Add below**, **Replace** or **Cancel**, and Undo puts everything back. Drag a lesson onto another lesson of the same class to move or swap it.
-- **Bump**: moves one class's lessons along: text to the next lesson (default), text to the next blank lesson, or move all lessons from here. It skips holidays, blocks and cohort days, and a task tied to a lesson moves with it.
+- **Bump**: moves one class's lessons along: text to the next lesson (default), text to the next blank lesson, or move all lessons from here. It skips holidays, blocks and cohort days.
 - **Undo and redo**: ⌘Z / ⌘⇧Z on a Mac, Ctrl+Z / Ctrl+Y on Windows. Typing in one lesson is one undo step, and messages ending "… to undo" have an Undo button.
 - **Set up a new year** (five steps): Clone a prior year (student names, seating and saved groups stay behind unless you tick to keep them), start from NIST A–J or blank custom cycle, or import `.xlsx`/`.csv`; interactive bell-row builder, course palette, visual cycle grid painter with load counters, and `.ics`/CSV/paste bulk holiday importer.
 - **Local-first privacy**: saves automatically in your browser, even offline, with an optional **passphrase lock** and plain or locked backups. If saving ever fails, a banner says so and offers a backup download; data the app can't read at start is kept aside, never saved over.
 - **Saved versions** (⚙ Settings): one copy a day for the last 30 days on this device, plus the last 10 copies made before clearing lessons, changing the schedule, deleting or restoring. Restoring a copy replaces all timetables, after saving the current state as a version.
-- **Privacy mode** (v1.28.0): press **H** or the 👁 eye button to blur lesson plans, tasks, notes and events while a tool is on the projector; class names, colours and times stay. Off by default; hides by itself while Tools or the ☰ App menu is open (then returns), and optionally after no use (Off/1/2/5/10 min, default Off); right-click the eye for settings (kept on this device). Printing, exports and Full backup are not affected.
+- **Privacy mode** (v1.28.0): press **H** or the 👁 eye button to blur lesson plans, notes and events while a tool is on the projector; class names, colours and times stay. Off by default; hides by itself while Tools or the ☰ App menu is open (then returns), and optionally after no use (Off/1/2/5/10 min, default Off); right-click the eye for settings (kept on this device). Printing, exports and Full backup are not affected.
 - **Keyboard**: Tab to any lesson, break or sticky note and press Enter to edit it (Esc puts you back on the lesson). Every window takes the cursor when it opens, Esc closes it and Tab stays inside it. Page shortcuts (← → D T C R P S E, H for privacy mode, Backspace, ⌘K / Ctrl+K) pause while a window or the menu is open. Everything you can Tab to shows a blue focus ring, and screen readers hear each lesson's day, period, class and plan.
 - **Print / Export (7 formats)**, with quick picks for This Week, This Month, Rest of Year or Whole Year:
   1. Binder pages, filled in: two-sided A4 / US Letter with mirrored `18mm` 2-ring punch margins
@@ -77,7 +77,7 @@ Build it with `npm run build:app` (relative asset paths, output in `dist-app/`).
 
 ### Versions and roadmap
 
-Current version: **1.35.0** (shown at the bottom of the ⚙ Settings menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current version: **1.35.1** (shown at the bottom of the ⚙ Settings menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 **Next milestone, v2.0:** native, unsigned **macOS (.dmg)** and **Android (.apk)** apps from this codebase, downloadable from GitHub Releases (no app stores), plus optional **Google Drive sync** that only reaches MVPlanner's own file, never the rest of your Drive.
 

@@ -208,7 +208,7 @@ export function useLocalFileSync(): FileSyncControls {
         usePlannerStore
           .getState()
           .showToast(
-            'Your sync file was unlocked on another computer, but this one still has the passphrase lock on, so it will lock the file again when it saves. To keep it unlocked, remove the lock here too (⚙ Settings → Active binder → Passphrase lock).',
+            'Your sync file was unlocked on another computer, but this one still has the passphrase lock on, so it will lock the file again when it saves. To keep it unlocked, remove the lock here too (⚙ Settings → Current timetable → Passphrase lock).',
           );
       }
     },

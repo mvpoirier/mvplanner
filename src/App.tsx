@@ -518,8 +518,9 @@ export default function App() {
       }
       setTool('tools');
     };
-    // While plans are hidden, windows that show them stay shut (the same rule as the keys)
-    const showsPlans = id === 'seating' || id === 'groups' || id === 'classes' || id === 'idcard' || id === 'class' || id === 'events' || id === 'reminders' || id === 'print' || id === 'schedule' || id === 'versions' || id === 'copyweek';
+    // While plans are hidden, windows that show them stay shut (the same rule as the keys).
+    // Seating, Groups and Class lists open like the rest of Tools: they are for the projector.
+    const showsPlans = id === 'idcard' || id === 'class' || id === 'events' || id === 'reminders' || id === 'print' || id === 'schedule' || id === 'versions' || id === 'copyweek';
     if (showsPlans && isPrivate()) return privateHint();
     switch (id) {
       case 'tools':
@@ -1256,7 +1257,7 @@ export default function App() {
       {toastMessage && (
         <div className={`fixed z-[75] flex items-center gap-3 rounded-lg bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 shadow-xl max-w-md ${viewMode === 'phone' ? 'bottom-[76px] left-3 right-3' : 'bottom-5 right-5'}`}>
           <span>{toastMessage}</span>
-          {/to undo\.?$/i.test(toastMessage) && (
+          {/(to undo|undo to take it back)\.?$/i.test(toastMessage) && (
             <button
               type="button"
               className="shrink-0 font-bold text-sky-300 hover:text-sky-200 cursor-pointer"

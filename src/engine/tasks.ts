@@ -191,9 +191,14 @@ const sameDayEverywhere = (date: string) => `${date}T10:00:00.000Z`;
 export function mergeOldNotes(binder: AcademicYearBinder, todayIso: string): AcademicYearBinder {
   if (binder.notesMerged) {
     // Notes moved before v1.34.4 were stamped at midnight UTC: the day before in the Americas
-    const early = (t: TaskItem) => t.id.startsWith('mig-') && t.createdAt.endsWith('T00:00:00.000Z');
-    if (!tasksOf(binder).some(early)) return binder;
-    return { ...binder, tasks: tasksOf(binder).map((t) => (early(t) ? { ...t, createdAt: sameDayEverywhere(t.createdAt.slice(0, 10)) } : t)) };
+    const early = (at?: string) => !!at?.endsWith('T00:00:00.000Z');
+    const wrong = (t: TaskItem) => t.id.startsWith('mig-') && (early(t.createdAt) || early(t.doneAt));
+    if (!tasksOf(binder).some(wrong)) return binder;
+    const fix = (at: string) => (early(at) ? sameDayEverywhere(at.slice(0, 10)) : at);
+    return {
+      ...binder,
+      tasks: tasksOf(binder).map((t) => (wrong(t) ? { ...t, createdAt: fix(t.createdAt), ...(t.doneAt ? { doneAt: fix(t.doneAt) } : {}) } : t)),
+    };
   }
   const thisMonday = mondayOf(todayIso);
   const have = new Set(tasksOf(binder).map((t) => t.id));
@@ -211,7 +216,7 @@ export function mergeOldNotes(binder: AcademicYearBinder, todayIso: string): Aca
       createdAt: sameDayEverywhere(date),
     };
     if (n.sourceCellKey) item.sourceCellKey = n.sourceCellKey;
-    if (archived) item.doneAt = `${thisMonday}T00:00:00.000Z`;
+    if (archived) item.doneAt = sameDayEverywhere(thisMonday);
     made.push(item);
   };
   for (const p of binder.pinnedNotes ?? []) make(p, p.since, false);
