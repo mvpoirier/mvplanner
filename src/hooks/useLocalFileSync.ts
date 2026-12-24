@@ -286,6 +286,7 @@ export function useLocalFileSync(): FileSyncControls {
   /** Auto-save path: refuses to overwrite changes another device synced into the file. */
   const saveNow = useCallback(async (always = false) => {
     if (!activeRef.current || !handleRef.current || (!always && !hasUnsavedChanges())) return;
+    if (usePlannerStore.getState().locked) return; // locked from another tab: only the demo is in memory
     if (busyRef.current) {
       pendingRef.current = true;
       return;
@@ -298,7 +299,15 @@ export function useLocalFileSync(): FileSyncControls {
       if (knownModifiedRef.current !== null && current !== knownModifiedRef.current) {
         const snap = await readSyncFile(handle, passphrase());
         noteSnap(snap);
-        if (!fileUnchangedSince(snap.workspace, syncedStampRef.current)) {
+        const { workspace: mine, dirtyRevision: rev } = usePlannerStore.getState();
+        if (!always && snap.workspace && fileUnchangedSince(snap.workspace, mine.updatedAt ?? null)) {
+          // Another tab already saved this same copy to the file
+          knownModifiedRef.current = snap.lastModified;
+          syncedRevRef.current = rev;
+          noteSynced(mine.updatedAt);
+          return;
+        }
+        if (!fileUnchangedSince(snap.workspace, syncedStampRef.current) && !fileUnchangedSince(snap.workspace, mine.updatedAt ?? null)) {
           enterConflict(snap.workspace, snap.lastModified);
           return;
         }
@@ -425,7 +434,7 @@ export function useLocalFileSync(): FileSyncControls {
     const check = async () => {
       if (document.visibilityState !== 'visible') return;
       const handle = handleRef.current;
-      if (!activeRef.current || !handle || busyRef.current) return;
+      if (!activeRef.current || !handle || busyRef.current || usePlannerStore.getState().locked) return;
       busyRef.current = true;
       try {
         await assertSyncFileExists(handle);
