@@ -52,6 +52,8 @@ import { downloadBackup, downloadRecoveredData } from './services/backup';
 import { useApplyTheme } from './themes/useTheme';
 import type { ThemeDef } from './themes/types';
 import { BackupReminder } from './components/BackupReminder';
+import { UpdateBar } from './components/UpdateBar';
+import { useOfflineCopy } from './services/offlineCopy';
 import { PrivacyPill, PrivacySettings, privateHint, usePrivacyMode } from './components/PrivacyMode';
 import { isPrivate, setMenuOpen, togglePrivate, usePrivacy } from './store/privacy';
 
@@ -90,6 +92,8 @@ export default function App() {
 
   const hydrate = usePlannerStore((s) => s.hydrate);
   const flushPersist = usePlannerStore((s) => s.flushPersist);
+  const updateReady = useOfflineCopy((s) => s.updateReady);
+  const [updateLater, setUpdateLater] = useState(false);
   const unlockWithPassphrase = usePlannerStore((s) => s.unlockWithPassphrase);
   const setWeekIndex = usePlannerStore((s) => s.setWeekIndex);
   const setPhoneDayIndex = usePlannerStore((s) => s.setPhoneDayIndex);
@@ -211,6 +215,16 @@ export default function App() {
     void flushPersist();
     void fileSyncSaveNow();
   }, [flushPersist, fileSyncSaveNow]);
+
+  /** Update reloads the page, so the plans (and the sync file, if it answers in time) are saved first. */
+  const saveBeforeReload = useCallback(async () => {
+    finishEditingCell();
+    await flushPersist();
+    await Promise.race([fileSyncSaveNow().catch(() => undefined), new Promise((r) => setTimeout(r, 5000))]);
+    if (usePlannerStore.getState().saveError === null) return true;
+    usePlannerStore.getState().showToast('Not updated: your latest changes aren’t saved in this browser yet. Download a backup first.');
+    return false;
+  }, [finishEditingCell, flushPersist, fileSyncSaveNow]);
 
   // Tab / Shift+Tab while editing: save and open the next / previous lesson (down the day, then the next day)
   const [pendingEditKey, setPendingEditKey] = useState<string | null>(null);
@@ -752,7 +766,10 @@ export default function App() {
     });
   }
 
-  const backupReminder = (
+  // One bar at a time: a new version first, then the backup reminder
+  const backupReminder = updateReady && !updateLater ? (
+    <UpdateBar phone={viewMode === 'phone'} onSave={saveBeforeReload} onLater={() => setUpdateLater(true)} />
+  ) : (
     <BackupReminder
       phone={viewMode === 'phone'}
       syncReady={fileSync.startupDone}

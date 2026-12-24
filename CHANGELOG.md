@@ -9,6 +9,8 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 - **Google Drive sync** (optional) using the narrow `drive.file` / `drive.appdata` scopes, alongside the sync file.
 
 ## [Unreleased]
+### Added
+- **The website opens without internet.** After one visit, MVPlanner opens in that browser even when the Wi-Fi is down or very slow. Online, you still get the newest version each time you open it. A tab left open while a new version comes out shows *A new version is ready* with an **Update** button, which saves your work first. The Settings menu says *opens without internet* beside the version number.
 
 ## [1.36.0] — 2026-12-24
 ### Added

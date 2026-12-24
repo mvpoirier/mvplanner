@@ -8,6 +8,7 @@ import type { AcademicYearBinder } from '../../types/planner';
 import type { ResolvedSchedule } from '../../engine/cycleEngine';
 import type { SearchHit } from '../../engine/search';
 import { SearchBox } from '../SearchBox';
+import { OpensOffline } from '../UpdateBar';
 import type { PhoneLayout } from '../SidePanel';
 import { openPrivacySettings } from '../PrivacyMode';
 
@@ -101,6 +102,6 @@ export const PhoneMore: React.FC<PhoneMoreProps> = (p) => (
     <div className="ph-more-group">
       <Row icon="☰" title="Full menu" sub="Timetables, saved versions, backups, setup" onClick={p.onMenu} />
     </div>
-    <div className="ph-version">MVPlanner v{__APP_VERSION__}</div>
+    <div className="ph-version">MVPlanner v{__APP_VERSION__}<OpensOffline /></div>
   </div>
 );

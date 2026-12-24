@@ -48,6 +48,7 @@ import type { FileSyncStatus } from '../hooks/useLocalFileSync';
 import type { DesktopAppControls } from '../hooks/useDesktopApp';
 import { useReminderPrefs } from '../store/reminderPrefs';
 import { useModal } from '../hooks/useModal';
+import { OpensOffline } from './UpdateBar';
 
 export type PhoneLayout = 'rotate' | 'binder' | 'phone';
 
@@ -841,6 +842,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               title="What's new"
             >
               MVPlanner v{__APP_VERSION__}
+              <OpensOffline />
             </a>
             <a
               href="https://mvpoirier.github.io/"
