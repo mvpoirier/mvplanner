@@ -1,7 +1,7 @@
 // Binder search (⌘K): lesson notes, weekly notes, courses, events and holidays across the whole year.
 
-import { notesInWeek } from './tasks';
-import { addDays, localDayOf, rangeLabel } from './dateUtils';
+import { notesInWeek, notesOutsideYear } from './tasks';
+import { localDayOf, rangeLabel } from './dateUtils';
 import type { AcademicYearBinder } from '../types/planner';
 import { resolveSlot, type ResolvedSchedule } from './cycleEngine';
 import { plainText } from './richText';
@@ -138,27 +138,21 @@ export function searchBinder(
   }
 
   // Notes written before the first week or after the last one belong to no week above: find them too.
-  const first = schedule.weeks[0];
-  const last = schedule.weeks[schedule.weeks.length - 1];
-  if (first && last) {
-    const lastEnd = addDays(last.mondayIso, 6);
-    for (const note of (binder.tasks ?? []).filter((t) => t.note)) {
-      const day = localDayOf(note.createdAt);
-      const early = day < first.mondayIso;
-      if ((!early && day <= lastEnd) || !matches(plainText(note.text), terms)) continue;
-      const w = early ? first : last;
-      hits.push({
-        kind: 'note',
-        weekIndex: w.index,
-        dayIso: null,
-        periodId: null,
-        title: plainText(note.text),
-        where: `${rangeLabel(day, day)} · note`,
-        chipLabel: 'Note',
-        chipColor: '#fff59d',
-        chipTextColor: '#713f12',
-      });
-    }
+  const { before, after } = notesOutsideYear(binder, schedule.weeks);
+  for (const note of [...before, ...after]) {
+    if (!matches(plainText(note.text), terms)) continue;
+    const day = localDayOf(note.createdAt);
+    hits.push({
+      kind: 'note',
+      weekIndex: before.includes(note) ? schedule.weeks[0].index : schedule.weeks[schedule.weeks.length - 1].index,
+      dayIso: null,
+      periodId: null,
+      title: plainText(note.text),
+      where: `${rangeLabel(day, day)} · note`,
+      chipLabel: 'Note',
+      chipColor: '#fff59d',
+      chipTextColor: '#713f12',
+    });
   }
 
   // Lesson notes and weekly notes first, then events, then plain course slots, holidays last.

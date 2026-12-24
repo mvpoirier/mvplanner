@@ -67,6 +67,7 @@ export function monthIndex(name: string): number {
 export function rangeLabel(startIso: string, endIso: string): string {
   const s = parseISO(startIso);
   const e = parseISO(endIso);
+  if (startIso === endIso) return `${MONTHS[s.getUTCMonth()]} ${s.getUTCDate()}, ${s.getUTCFullYear()}`;
   const sm = MONTHS[s.getUTCMonth()];
   const em = MONTHS[e.getUTCMonth()];
   if (s.getUTCFullYear() !== e.getUTCFullYear()) {

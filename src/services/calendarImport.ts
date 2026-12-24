@@ -3,7 +3,8 @@
 //  • .csv with a header row: date, end_date, type, label  (end_date and type optional)
 
 import type { AcademicYearBinder, CalendarException } from '../types/planner';
-import { addDays } from '../engine/dateUtils';
+import { addDays, diffDays } from '../engine/dateUtils';
+import { repeatDays } from './icsRepeat';
 
 export type ImportedKind = 'no-school' | 'event';
 
@@ -42,52 +43,129 @@ function unescapeIcs(v: string): string {
   return v.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
 }
 
-/** DTSTART/DTEND value → { iso date, allDay } (timed UTC values are converted to local dates). */
-function icsDate(prop: string, value: string): { iso: string; allDay: boolean } | null {
+interface IcsDate {
+  /** The date on this computer's clock. */
+  iso: string;
+  /** The date as written in the file (differs from `iso` only for times given in UTC). */
+  written: string;
+  allDay: boolean;
+  utc: boolean;
+  /** A timed value of exactly 00:00 on this computer's clock. */
+  midnight: boolean;
+}
+
+/** DTSTART/DTEND value → its date (timed UTC values are converted to local dates). */
+function icsDate(prop: string, value: string): IcsDate | null {
   const m = value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/);
   if (!m) return null;
   const [, y, mo, d, hh, mi, ss, z] = m;
   const allDay = /VALUE=DATE(?!-)/i.test(prop) || hh === undefined;
+  const written = `${y}-${mo}-${d}`;
   if (!allDay && z) {
     const dt = new Date(Date.UTC(+y, +mo - 1, +d, +hh, +mi, +ss));
     const pad = (n: number) => String(n).padStart(2, '0');
-    return { iso: `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`, allDay };
+    const iso = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+    return { iso, written, allDay, utc: true, midnight: dt.getHours() === 0 && dt.getMinutes() === 0 };
   }
-  return { iso: `${y}-${mo}-${d}`, allDay };
+  return { iso: written, written, allDay, utc: false, midnight: !allDay && hh === '00' && mi === '00' };
 }
 
-export function parseIcs(text: string): ImportedDate[] {
-  const out: ImportedDate[] = [];
-  let ev: Record<string, { prop: string; value: string }> | null = null;
+type IcsProps = Record<string, { prop: string; value: string }[]>;
+
+function icsEvents(text: string): IcsProps[] {
+  const out: IcsProps[] = [];
+  let ev: IcsProps | null = null;
   for (const line of unfoldIcs(text)) {
     if (/^BEGIN:VEVENT/i.test(line)) ev = {};
     else if (/^END:VEVENT/i.test(line)) {
-      if (ev?.DTSTART) {
-        const start = icsDate(ev.DTSTART.prop, ev.DTSTART.value);
-        if (start) {
-          let end = start.iso;
-          if (ev.DTEND) {
-            const e = icsDate(ev.DTEND.prop, ev.DTEND.value);
-            // All-day DTEND is exclusive; timed events stay on their start date unless they span days
-            if (e) end = e.allDay ? addDays(e.iso, -1) : e.iso;
-          }
-          if (end < start.iso) end = start.iso;
-          const label = unescapeIcs(ev.SUMMARY?.value ?? 'Untitled');
-          const cat = ev.CATEGORIES ? unescapeIcs(ev.CATEGORIES.value) : undefined;
-          out.push({ start: start.iso, end, label, kind: guessKind(label, cat) });
-        }
-      }
+      if (ev) out.push(ev);
       ev = null;
     } else if (ev) {
       const idx = line.indexOf(':');
       if (idx > 0) {
         const prop = line.slice(0, idx);
         const name = prop.split(';')[0].toUpperCase();
-        if (!(name in ev)) ev[name] = { prop, value: line.slice(idx + 1).trim() };
+        (ev[name] ??= []).push({ prop, value: line.slice(idx + 1).trim() });
       }
     }
   }
   return out;
+}
+
+export interface CalendarFile {
+  dates: ImportedDate[];
+  /** Repeating events whose pattern couldn't be followed: only their first date is in `dates`. */
+  unreadRepeats: string[];
+}
+
+/** Reads an .ics file. Repeating events are worked out within `range` (the school year). */
+export function readIcs(text: string, range?: { start: string; end: string }): CalendarFile {
+  const dates: ImportedDate[] = [];
+  const unreadRepeats: string[] = [];
+  const events = icsEvents(text);
+
+  // One day of a repeating event that was moved or cancelled is its own entry: leave it out of the repeat
+  const changedDays: Record<string, { prop: string; value: string }[]> = {};
+  for (const ev of events) {
+    const uid = ev.UID?.[0].value;
+    if (uid && ev['RECURRENCE-ID']) (changedDays[uid] ??= []).push(ev['RECURRENCE-ID'][0]);
+  }
+
+  for (const ev of events) {
+    const start = ev.DTSTART && icsDate(ev.DTSTART[0].prop, ev.DTSTART[0].value);
+    if (!start || /^cancelled$/i.test(ev.STATUS?.[0].value ?? '')) continue;
+    let end = start.iso;
+    if (ev.DTEND) {
+      const e = icsDate(ev.DTEND[0].prop, ev.DTEND[0].value);
+      // All-day DTEND is exclusive, and an event that ends at 00:00 ends the day before
+      if (e) end = e.allDay || e.midnight ? addDays(e.iso, -1) : e.iso;
+    }
+    if (end < start.iso) end = start.iso;
+    const label = unescapeIcs(ev.SUMMARY?.[0].value ?? 'Untitled');
+    const kind = guessKind(label, ev.CATEGORIES ? unescapeIcs(ev.CATEGORIES[0].value) : undefined);
+    const single = { start: start.iso, end, label, kind };
+
+    if ((!ev.RRULE && !ev.RDATE) || ev['RECURRENCE-ID']) {
+      dates.push(single);
+      continue;
+    }
+
+    // Repeats are worked out on the dates as the file writes them, then moved to this computer's clock
+    const written = (prop: string, value: string) => {
+      const d = icsDate(prop, value);
+      return d && (start.utc ? d.written : d.iso);
+    };
+    const listed = (items: { prop: string; value: string }[] = []) =>
+      items.flatMap(({ prop, value }) => value.split(',').map((v) => written(prop, v.trim()))).filter((d): d is string => !!d);
+    const shift = diffDays(start.written, start.iso);
+    const span = diffDays(start.iso, end);
+    const from = range?.start ?? start.iso;
+    const to = range?.end ?? addDays(start.iso, 366);
+
+    const repeats = ev.RRULE ? repeatDays(ev.RRULE[0].value, start.written, addDays(to, 1), (v) => written('', v)) : [start.written];
+    if (!repeats) {
+      unreadRepeats.push(label);
+      dates.push(single);
+      continue;
+    }
+    const left = new Set([...listed(ev.EXDATE), ...listed(changedDays[ev.UID?.[0].value ?? ''])]);
+    const days = [...new Set([...repeats, ...listed(ev.RDATE)])]
+      .filter((d) => !left.has(d))
+      .map((d) => addDays(d, shift))
+      .filter((d) => d <= to && addDays(d, span) >= from)
+      .sort();
+    // Days in a row become one entry ("Mon–Fri"), so a daily event isn't a long list
+    let run: ImportedDate | null = null;
+    for (const day of days) {
+      if (run && day <= addDays(run.end, 1)) run.end = addDays(day, span);
+      else dates.push((run = { start: day, end: addDays(day, span), label, kind }));
+    }
+  }
+  return { dates, unreadRepeats };
+}
+
+export function parseIcs(text: string): ImportedDate[] {
+  return readIcs(text).dates;
 }
 
 // ---------- CSV ----------
@@ -158,11 +236,16 @@ export function parseCalendarCsv(text: string): ImportedDate[] {
   return out;
 }
 
-export function parseCalendarFile(fileName: string, text: string): ImportedDate[] {
+export function readCalendarFile(fileName: string, text: string, range?: { start: string; end: string }): CalendarFile {
   const looksIcs = /\.ics$/i.test(fileName) || /BEGIN:VCALENDAR/i.test(text.slice(0, 500));
-  const dates = looksIcs ? parseIcs(text) : parseCalendarCsv(text);
-  if (dates.length === 0) throw new CalendarFileError('No dates were found in that file.');
-  return dates.sort((a, b) => a.start.localeCompare(b.start) || a.label.localeCompare(b.label));
+  const file = looksIcs ? readIcs(text, range) : { dates: parseCalendarCsv(text), unreadRepeats: [] };
+  if (file.dates.length === 0) throw new CalendarFileError('No dates were found in that file.');
+  file.dates.sort((a, b) => a.start.localeCompare(b.start) || a.label.localeCompare(b.label));
+  return file;
+}
+
+export function parseCalendarFile(fileName: string, text: string): ImportedDate[] {
+  return readCalendarFile(fileName, text).dates;
 }
 
 // ---------- Preview & apply ----------

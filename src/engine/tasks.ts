@@ -179,6 +179,9 @@ export function deleteCategory(binder: AcademicYearBinder, id: string): Academic
 
 // ---------- Old weekly and pinned notes → the single list ----------
 
+/** A time on `date` that falls on that same day from Hawaii to New Zealand. */
+const sameDayEverywhere = (date: string) => `${date}T10:00:00.000Z`;
+
 /**
  * One-time move of the old per-week notes and pinned notes into the single Notes list.
  * Pinned notes and the notes of this week (and later weeks) stay shown; the notes of earlier
@@ -186,7 +189,12 @@ export function deleteCategory(binder: AcademicYearBinder, id: string): Academic
  * ids are fixed (`mig-…`), so doing it twice never makes copies.
  */
 export function mergeOldNotes(binder: AcademicYearBinder, todayIso: string): AcademicYearBinder {
-  if (binder.notesMerged) return binder;
+  if (binder.notesMerged) {
+    // Notes moved before v1.34.4 were stamped at midnight UTC: the day before in the Americas
+    const early = (t: TaskItem) => t.id.startsWith('mig-') && t.createdAt.endsWith('T00:00:00.000Z');
+    if (!tasksOf(binder).some(early)) return binder;
+    return { ...binder, tasks: tasksOf(binder).map((t) => (early(t) ? { ...t, createdAt: sameDayEverywhere(t.createdAt.slice(0, 10)) } : t)) };
+  }
   const thisMonday = mondayOf(todayIso);
   const have = new Set(tasksOf(binder).map((t) => t.id));
   const made: TaskItem[] = [];
@@ -200,7 +208,7 @@ export function mergeOldNotes(binder: AcademicYearBinder, todayIso: string): Aca
       ink: n.ink,
       cat: OTHER_CAT,
       order: 0,
-      createdAt: `${date}T00:00:00.000Z`,
+      createdAt: sameDayEverywhere(date),
     };
     if (n.sourceCellKey) item.sourceCellKey = n.sourceCellKey;
     if (archived) item.doneAt = `${thisMonday}T00:00:00.000Z`;
@@ -219,6 +227,36 @@ export function notesInWeek(binder: AcademicYearBinder, mondayIso: string): Task
   return tasksOf(binder)
     .filter((t) => t.note && localDayOf(t.createdAt) >= mondayIso && localDayOf(t.createdAt) <= end)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+}
+
+/** Notes written before the first week of the timetable, or after the last one, oldest first. */
+export function notesOutsideYear(binder: AcademicYearBinder, weeks: { mondayIso: string }[]): { before: TaskItem[]; after: TaskItem[] } {
+  if (weeks.length === 0) return { before: [], after: [] };
+  const lastDay = addDays(weeks[weeks.length - 1].mondayIso, 6);
+  const notes = tasksOf(binder)
+    .filter((t) => t.note)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  return {
+    before: notes.filter((t) => localDayOf(t.createdAt) < weeks[0].mondayIso),
+    after: notes.filter((t) => localDayOf(t.createdAt) > lastDay),
+  };
+}
+
+/**
+ * The extra sections an export of weeks `from`–`to` ends with, so no note is left out: notes from
+ * before the year when it starts at the first week, and from after it when it reaches the last.
+ */
+export function extraNoteSections(
+  binder: AcademicYearBinder,
+  weeks: { mondayIso: string }[],
+  from: number,
+  to: number,
+): { title: string; notes: TaskItem[] }[] {
+  const { before, after } = notesOutsideYear(binder, weeks);
+  return [
+    { title: 'Notes Before the Year', notes: from <= 0 ? before : [] },
+    { title: 'Notes After the Year', notes: to >= weeks.length - 1 ? after : [] },
+  ].filter((s) => s.notes.length > 0);
 }
 
 // ---------- To-dos → notes (v1.31.0) ----------

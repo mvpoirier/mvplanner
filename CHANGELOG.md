@@ -10,6 +10,15 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.34.4] — 2026-12-24
+### Fixed
+- **Calendar export (.ics):** a cancelled lesson shows the event that replaces it, not the class. Events and notes on breaks are included, with the event's place.
+- **Markdown archive:** break notes and events are included.
+- **Notes from before or after the school year** are in print, Excel, CSV, Markdown and web page exports, in their own section at the end.
+- **Import school calendar:** repeating events come in on all their dates in the school year (only the first came in before). Anything that repeats in a way MVPlanner can't follow is named. An event ending at midnight no longer covers the next day. One tick box now ticks or clears every date.
+- **Edit schedule:** the preview warns you, with dates, when a later schedule change will be replaced. Editing a date where a new cycle starts again keeps that cycle.
+- **Older weekly notes** stay in their own week in time zones behind UTC, saved versions count every note, and search shows a single day as one date.
+
 ## [1.34.3] — 2026-12-24
 ### Fixed
 - **Long note lists:** notes keep their full height and the list scrolls, instead of squashing and cutting off the words. In a narrow panel the class sits above the words.

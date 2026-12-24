@@ -58,40 +58,31 @@ export function generateIcsContent(
       if (!day.isInstructional) continue;
 
       for (const [pi, period] of binder.periods.entries()) {
-        if (period.kind === 'divider') {
-          const slot = resolveSlot(binder, day, period);
-          if (slot.course) {
-            // A duty in a break runs for that break (its own times, or between the rows around it)
-            const t = rowTimes(binder.periods, pi);
-            lines.push(
-              'BEGIN:VEVENT',
-              `UID:${day.iso}-${period.id}@mvplanner`,
-              `DTSTAMP:${stamp}`,
-              `DTSTART:${toIcsDateTime(day.iso, t.start ?? '11:45')}`,
-              `DTEND:${toIcsDateTime(day.iso, t.end ?? t.start ?? '12:30')}`,
-              `SUMMARY:${icsEscape(`${slot.course.code} (${day.occurrenceTag ?? day.cycleLetter})`)}`,
-              'END:VEVENT',
-            );
-          }
-          continue;
-        }
-
         const slot = resolveSlot(binder, day, period);
         const plan = binder.cellPlans[cellKey(day.iso, period.id)];
+        const text = plan?.text.trim() ? exportText(plan.text.trim()) : '';
+        // A lesson that doesn't happen shows what replaces it, not the class
+        const cancelled = slot.course && slot.exceptionLabel ? slot.course : null;
         const titleParts: string[] = [];
-        if (slot.course) titleParts.push(slot.course.code);
+        if (cancelled) titleParts.push(slot.exceptionLabel!);
+        else if (slot.course) titleParts.push(slot.course.code);
         else if (slot.banners.length > 0) titleParts.push(slot.banners[0]);
-        else if (plan?.text.trim()) titleParts.push(period.label);
+        else if (text) titleParts.push(period.label);
         else continue;
 
-        if (day.occurrenceTag) titleParts.push(`(${day.occurrenceTag})`);
+        const tag = day.occurrenceTag ?? day.cycleLetter;
+        if (tag) titleParts.push(`(${tag})`);
 
-        const startT = period.start ?? '08:00';
-        const endT = period.end ?? '09:00';
+        // Breaks run for their own times, or between the rows around them
+        const t = period.kind === 'divider' ? rowTimes(binder.periods, pi) : period;
+        const startT = t.start ?? (period.kind === 'divider' ? '11:45' : '08:00');
+        const endT = t.end ?? (period.kind === 'divider' ? t.start ?? '12:30' : '09:00');
         const descParts: string[] = [];
-        if (slot.banners.length > 0) descParts.push(slot.banners.join(' · '));
-        if (slot.exceptionLabel) descParts.push(`Exception: ${slot.exceptionLabel}`);
-        if (plan?.text.trim()) descParts.push(exportText(plan.text.trim()));
+        const others = slot.banners.filter((b) => b !== titleParts[0]);
+        if (cancelled) descParts.push(`No ${cancelled.code} lesson`);
+        if (others.length > 0) descParts.push(others.join(' · '));
+        if (text) descParts.push(text);
+        const place = cancelled ? slot.replacedBy?.place : slot.course?.room ?? slot.events.find((e) => e.place)?.place;
 
         lines.push(
           'BEGIN:VEVENT',
@@ -101,7 +92,7 @@ export function generateIcsContent(
           `DTEND:${toIcsDateTime(day.iso, endT)}`,
           `SUMMARY:${icsEscape(titleParts.join(' '))}`,
           ...(descParts.length > 0 ? [`DESCRIPTION:${icsEscape(descParts.join('\n'))}`] : []),
-          ...(slot.course?.room ? [`LOCATION:${icsEscape(slot.course.room)}`] : []),
+          ...(place ? [`LOCATION:${icsEscape(place)}`] : []),
           'END:VEVENT',
         );
       }

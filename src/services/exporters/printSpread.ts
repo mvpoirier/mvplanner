@@ -26,7 +26,8 @@ import { periodLookOf } from '../../themes/engine';
 import { DEFAULT_PERIOD_LOOK, isClockFormat, type ClockFormat, type PeriodLook } from '../../periods/look';
 import { breakLabelHtml, cycleColour, labelCells, labelColPct, PERIODS_CSS, tableAttrs } from '../../periods/render';
 import { rowTimes, rowWeights } from '../../periods/format';
-import { notesInWeek } from '../../engine/tasks';
+import { extraNoteSections, notesInWeek } from '../../engine/tasks';
+import { localDayOf, longDate } from '../../engine/dateUtils';
 
 const esc = escHtml;
 
@@ -301,6 +302,16 @@ export function buildPrintSpreadHTML(
         </section>
       `;
     })
+    .join('') + (options.blankMode ? [] : extraNoteSections(binder, schedule.weeks, fromWeekIdx, toWeekIdx))
+    // After the last spread, so the double-sided pages still pair up. These may run over several pages.
+    .map((extra) => `
+        <section class="print-page recto extra-notes">
+          <div class="meta-bar">
+            <span class="meta-week">${esc(extra.title)}</span>
+            <span class="meta-sub">${esc(binder.title)}</span>
+          </div>
+          ${extra.notes.map((n) => `<div class="callout ${n.ink === 'red' ? 'ink-red' : n.ink === 'blue' ? 'ink-blue' : 'ink-pencil'}"><strong>${esc(longDate(localDayOf(n.createdAt)))}</strong><br/>${n.text.split('\n').map(richLineHtml).join('<br/>')}</div>`).join('')}
+        </section>`)
     .join('');
 
   return `<!doctype html>
@@ -323,6 +334,8 @@ export function buildPrintSpreadHTML(
     flex-direction: column;
     overflow: hidden;
   }
+  .extra-notes { display: block; height: auto; min-height: ${pageHeight}; overflow: visible; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .extra-notes .callout { break-inside: avoid; }
   /* Mirrored 18mm 2-ring punch margins for duplex long-edge printing */
   .verso { padding: 10mm 18mm 10mm 10mm; }
   .recto { padding: 10mm 10mm 10mm 18mm; }
