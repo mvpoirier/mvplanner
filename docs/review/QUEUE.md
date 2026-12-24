@@ -38,7 +38,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 30 | [brief-30-playtest-v1341.md](brief-30-playtest-v1341.md) | Checked (PR #144) | needs a browser (desktop, phone emulation, two profiles help) | High | Neon High · Opus Medium | Toolbar buttons, to-dos removal leftovers, note cards and drag, Privacy Mode menu behaviour, v1.30.6 to v1.34.1 fixes. 1 Must fix (event names readable on the phone Week tab in Privacy Mode), 9 Should fix, 1 Idea: all fixed in v1.35.1 |
 | 31 | [brief-31-notes-data-audit.md](brief-31-notes-data-audit.md) | Checked (PR #137) | Non-Claude preferred | High | Neon High | All 6 findings confirmed. To-do order and wording fixed in v1.34.3; week placement, notes outside the year in exports, version counts and the search date fixed in v1.34.4 |
 | 32 | [brief-32-plan-loss-audit.md](brief-32-plan-loss-audit.md) | Open | Gemini Required | High | Neon High | Can saved plans still be lost? Saving, several tabs, the passphrase lock and the sync file after the v1.34.2 rewrite |
-| 33 | [brief-33-playtest-v1351.md](brief-33-playtest-v1351.md) | Open | needs a browser with print preview (phone emulation helps) | Medium | Opus Medium | Exports, calendar import, schedule warnings, print quick picks, cloning, backup reminder and the review 30 fixes |
+| 33 | [brief-33-playtest-v1351.md](brief-33-playtest-v1351.md) | In progress (Claude Opus 5.6) | needs a browser with print preview (phone emulation helps) | Medium | Opus Medium | Exports, calendar import, schedule warnings, print quick picks, cloning, backup reminder and the review 30 fixes |
 
 Briefs 04 to 07 were written for v1.11.0 and reviewed at v1.16.0. All of 04–10 were code reads (the reviewer had no browser), so a hands-on playtest is still to do.
 
