@@ -52,6 +52,8 @@ export interface ScheduleChangePlan {
   changedSlots: number;
   /** Titles of events that repeat on cycle days the new cycle no longer has (they would stop happening). */
   orphanedEvents: string[];
+  /** Schedule changes that start later: the new schedule takes over from them, so they go. */
+  replacedChanges: ScheduleChange[];
 }
 
 const hasContent = (p: CellPlan | undefined): p is CellPlan => !!p && (p.text.trim() !== '' || !!p.unit);
@@ -85,21 +87,31 @@ export function planScheduleChange(binder: AcademicYearBinder, edit: ScheduleEdi
   next.courses = structuredClone(edit.courses);
   next.endDate = edit.endDate < next.startDate ? next.startDate : edit.endDate;
   const kept = (binder.scheduleChanges ?? []).filter((c) => c.from < edit.from);
-  if (edit.from <= binder.firstCycleDate && kept.length === 0) {
+  const fromTheStart = edit.from <= binder.firstCycleDate && kept.length === 0;
+  // Changes that already start on this date are the ones being edited; later ones are replaced
+  const editing = (c: ScheduleChange) => c.from >= edit.from && c.from <= (fromTheStart ? binder.firstCycleDate : edit.from);
+  const replacedChanges = sortedChanges(binder).filter((c) => c.from > edit.from && !editing(c));
+  // When the cycle stays as it is, a cycle that already restarts on this date still does, on the same letter
+  const restart = cycleChanged
+    ? { letters: edit.cycleLetters, start: edit.cycleLetters.includes(edit.startLetter) ? edit.startLetter : edit.cycleLetters[0] }
+    : sortedChanges(binder)
+        .filter((c) => editing(c) && c.cycleLetters?.join('|') === edit.cycleLetters.join('|'))
+        .map((c) => ({ letters: c.cycleLetters!, start: c.startLetter ?? c.cycleLetters![0] }))
+        .pop();
+  if (fromTheStart) {
     // From the very start: just replace the year's own schedule
     next.cycleGrid = structuredClone(edit.cycleGrid);
     if (cycleChanged) next.cycleLetters = [...edit.cycleLetters];
     next.scheduleChanges = [];
     // A new cycle that starts part-way through (for example on Day C) keeps that start day.
-    const start = edit.cycleLetters.includes(edit.startLetter) ? edit.startLetter : edit.cycleLetters[0];
-    if (cycleChanged && start !== edit.cycleLetters[0]) {
+    if (restart && restart.start !== restart.letters[0]) {
       next.scheduleChanges = [
         {
           id: `sc-${now.getTime()}`,
           from: binder.firstCycleDate,
           cycleGrid: structuredClone(edit.cycleGrid),
-          cycleLetters: [...edit.cycleLetters],
-          startLetter: start,
+          cycleLetters: [...restart.letters],
+          startLetter: restart.start,
           createdAt: now.toISOString(),
         },
       ];
@@ -111,9 +123,9 @@ export function planScheduleChange(binder: AcademicYearBinder, edit: ScheduleEdi
       cycleGrid: structuredClone(edit.cycleGrid),
       createdAt: now.toISOString(),
     };
-    if (cycleChanged) {
-      change.cycleLetters = [...edit.cycleLetters];
-      change.startLetter = edit.cycleLetters.includes(edit.startLetter) ? edit.startLetter : edit.cycleLetters[0];
+    if (restart) {
+      change.cycleLetters = [...restart.letters];
+      change.startLetter = restart.start;
     }
     next.scheduleChanges = [...kept, change];
   }
@@ -185,5 +197,5 @@ export function planScheduleChange(binder: AcademicYearBinder, edit: ScheduleEdi
         .filter((ev) => ev.repeat === 'cycle' && (ev.cycleDays ?? []).some((d) => !edit.cycleLetters.includes(d)))
         .map((ev) => ev.title)
     : [];
-  return { next, courses: summaries, unplaced, changedSlots, orphanedEvents };
+  return { next, courses: summaries, unplaced, changedSlots, orphanedEvents, replacedChanges };
 }

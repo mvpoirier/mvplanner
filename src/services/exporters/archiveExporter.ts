@@ -6,7 +6,8 @@ import { encryptJSON } from '../../store/cryptoLock';
 import { richLineHtml } from '../../engine/richText';
 import { escHtml, safeColor } from '../../engine/html';
 import { readableOn } from '../../themes/colour';
-import { notesInWeek } from '../../engine/tasks';
+import { extraNoteSections, notesInWeek } from '../../engine/tasks';
+import { localDayOf, longDate } from '../../engine/dateUtils';
 
 export function triggerFileDownload(content: string, filename: string, mime = 'text/plain;charset=utf-8'): void {
   const blob = new Blob([content], { type: mime });
@@ -50,10 +51,6 @@ export function generateMarkdownArchive(
       for (const period of binder.periods) {
         const slot = resolveSlot(binder, day, period);
         const plan = binder.cellPlans[cellKey(day.iso, period.id)];
-        if (period.kind === 'divider') {
-          if (slot.course) lines.push(`- **${period.label}**: ${slot.course.code}`);
-          continue;
-        }
         const label = slot.course?.code ?? (slot.banners.length > 0 ? slot.banners.join(' · ') : '');
         const note = plan?.text.trim() ? plan.text.trim().replace(/\n/g, ' / ') : '';
         if (label || note || slot.exceptionLabel) {
@@ -70,6 +67,11 @@ export function generateMarkdownArchive(
       for (const n of notes) lines.push(`- ${n.text}`);
       lines.push('');
     }
+  }
+  for (const extra of extraNoteSections(binder, schedule.weeks, fromWeekIdx, toWeekIdx)) {
+    lines.push(`## ${extra.title}`, '');
+    for (const n of extra.notes) lines.push(`- ${longDate(localDayOf(n.createdAt))}: ${n.text}`);
+    lines.push('');
   }
 
   return lines.join('\n');
@@ -124,6 +126,11 @@ export function generateOfflineHtmlArchive(
         ${notes.length > 0 ? `<div style="background:#f8fafc;padding:8px 12px;border-top:1px solid #cbd5e1;font-size:12px"><strong>NOTES:</strong> ${notes.map((n) => n.text.split('\n').map(richLineHtml).join(' ')).join(' · ')}</div>` : ''}
       </section>`;
     })
+    .join('') + extraNoteSections(binder, schedule.weeks, fromWeekIdx, toWeekIdx)
+    .map((extra) => `<section style="margin-bottom:24px;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden">
+        <div style="background:#1b4487;color:#fff;padding:8px 12px;font-weight:700">${esc(extra.title)}</div>
+        <div style="padding:8px 12px;font-size:12px">${extra.notes.map((n) => `<p style="margin:4px 0"><strong>${esc(longDate(localDayOf(n.createdAt)))}</strong> ${n.text.split('\n').map(richLineHtml).join('<br/>')}</p>`).join('')}</div>
+      </section>`)
     .join('');
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>${esc(binder.title)} — Offline Archive</title>

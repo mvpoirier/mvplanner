@@ -7,7 +7,7 @@ import { usePlannerStore } from '../store/usePlannerStore';
 import {
   buildPreview,
   CSV_TEMPLATE,
-  parseCalendarFile,
+  readCalendarFile,
   toException,
   type ImportedKind,
   type PreviewRow,
@@ -44,6 +44,8 @@ export const CalendarImportModal: React.FC<Props> = ({ open, onClose, binder }) 
   const [fileName, setFileName] = useState<string | null>(null);
   const [rows, setRows] = useState<(PreviewRow & { on: boolean })[]>([]);
   const [error, setError] = useState<string | null>(null);
+  /** Repeating events in the file whose pattern couldn't be followed. */
+  const [unreadRepeats, setUnreadRepeats] = useState<string[]>([]);
 
   const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
@@ -52,6 +54,7 @@ export const CalendarImportModal: React.FC<Props> = ({ open, onClose, binder }) 
     setFileName(null);
     setRows([]);
     setError(null);
+    setUnreadRepeats([]);
   };
   const close = () => {
     reset();
@@ -62,7 +65,9 @@ export const CalendarImportModal: React.FC<Props> = ({ open, onClose, binder }) 
     reset();
     setFileName(file.name);
     try {
-      const preview = buildPreview(binder, parseCalendarFile(file.name, await file.text()));
+      const found = readCalendarFile(file.name, await file.text(), { start: binder.startDate, end: binder.endDate });
+      const preview = buildPreview(binder, found.dates);
+      setUnreadRepeats(found.unreadRepeats);
       setRows(preview.map((r) => ({ ...r, on: r.status === 'new' })));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't read that file.");
@@ -181,10 +186,26 @@ export const CalendarImportModal: React.FC<Props> = ({ open, onClose, binder }) 
 
           {error && <div className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-red-800">{error}</div>}
 
+          {unreadRepeats.length > 0 && (
+            <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-orange-900 leading-relaxed">
+              <strong>Only the first date was read for:</strong> {[...new Set(unreadRepeats)].join(', ')}. Add the other
+              dates in Events.
+            </div>
+          )}
+
           {visible.length > 0 && (
             <div className="rounded-xl border border-slate-200 overflow-hidden">
               <div className="grid grid-cols-[28px_190px_minmax(0,1fr)_116px_78px] gap-2 px-3 py-1.5 bg-slate-100 text-[10px] font-bold tracking-wider text-slate-500">
-                <span />
+                <input
+                  type="checkbox"
+                  checked={chosen.length === visible.length}
+                  onChange={(e) => {
+                    const on = e.target.checked;
+                    setRows((rs) => rs.map((r) => ({ ...r, on: on && r.status !== 'outside' })));
+                  }}
+                  aria-label="Include every date"
+                  className="w-3.5 h-3.5 accent-blue-800"
+                />
                 <span>DATES</span>
                 <span>LABEL</span>
                 <span>TYPE</span>

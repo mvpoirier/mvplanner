@@ -52,8 +52,10 @@ export function summarise(ws: PlannerWorkspace): VersionSummary {
         n +
         // Break and lunch notes live with the plans but are notes, not lessons
         Object.entries(b.cellPlans).filter(([k, p]) => p.text.trim() && !isLessonRow(b, k)).length +
+        (b.tasks ?? []).length +
+        // The old weekly and pinned notes stay in the file after they join the list: count them once
         (b.notesMerged
-          ? (b.tasks ?? []).length
+          ? 0
           : Object.values(b.weeklyNotes ?? {}).reduce((m, list) => m + list.length, 0) + (b.pinnedNotes ?? []).length),
       0,
     ),

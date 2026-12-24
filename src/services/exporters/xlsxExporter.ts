@@ -4,7 +4,8 @@ import { cellKey, type AcademicYearBinder } from '../../types/planner';
 import { resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
 import { exportText } from '../../engine/richText';
 import { CSV_BOM } from './pacingSheet';
-import { notesInWeek } from '../../engine/tasks';
+import { extraNoteSections, notesInWeek } from '../../engine/tasks';
+import { localDayOf, longDate } from '../../engine/dateUtils';
 
 export function buildGridSheetRows(binder: AcademicYearBinder): string[][] {
   const rows: string[][] = [[binder.schoolLabel, '', ...binder.cycleLetters]];
@@ -81,7 +82,12 @@ export function buildFinalSheetRows(
     });
   }
 
-  return [occRow, dowRow, dateRow, dayRow, ...periodRows];
+  const extraRows = extraNoteSections(binder, schedule.weeks, fromWeekIdx, toWeekIdx).flatMap((extra) => [
+    [],
+    [extra.title.toUpperCase()],
+    ...extra.notes.map((n) => [longDate(localDayOf(n.createdAt)), exportText(n.text)]),
+  ]);
+  return [occRow, dowRow, dateRow, dayRow, ...periodRows, ...extraRows];
 }
 
 /** Loads the Excel library only when it is needed (it is large). */

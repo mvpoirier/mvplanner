@@ -501,6 +501,14 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                   They go to a “Not placed” list at the top of Class View, where you can put each one in a free lesson or delete it. Nothing is thrown away.
                 </div>
               )}
+              {plan && plan.replacedChanges.length > 0 && (
+                <div className="px-3.5 py-2.5 rounded-xl bg-orange-50 border border-orange-200 text-[13px] text-orange-900 leading-relaxed">
+                  <strong>
+                    {plan.replacedChanges.length === 1 ? 'A later schedule change goes' : `${plan.replacedChanges.length} later schedule changes go`}: {plan.replacedChanges.map((c) => `from ${fmt(c.from)}`).join(', ')}.
+                  </strong>{' '}
+                  This new schedule runs to the end of the year instead. To keep a later change, make it again after saving.
+                </div>
+              )}
               {plan && plan.orphanedEvents.length > 0 && (
                 <div className="px-3.5 py-2.5 rounded-xl bg-orange-50 border border-orange-200 text-[13px] text-orange-900 leading-relaxed">
                   <strong>
