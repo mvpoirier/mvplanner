@@ -54,7 +54,7 @@ Prompts for Mike to give a reviewer (the master wording is in `docs/workflow-pro
 You are the reviewer for all github repos shared from mvpoirier. In the repo you are working in, read AGENTS.md and REVIEWER.md and follow them. Never change code.
 ```
 ```
-Do the Open briefs in docs/review/QUEUE.md, one pull request each, skipping any whose branch already exists. If you are a Claude model, skip Non-Claude preferred briefs. If none are open, suggest fixes or ideas in a report.
+Do the Open briefs in docs/review/QUEUE.md, one pull request each, skipping any whose branch already exists. If you are a Claude model, skip Gemini Required briefs. If none are open, suggest fixes or ideas in a report.
 ```
 
 ## Commits
