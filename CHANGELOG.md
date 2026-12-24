@@ -10,6 +10,15 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.35.0] — 2026-12-24
+### Added
+- **Print / Export quick picks:** This Week, This Month, Rest of Year or Whole Year. Binder pages open on this week instead of the whole year; Excel, calendar, archive and pacing files still start with the whole year.
+- **Backup reminder:** a small card when you have written plans but have no sync file and no backup in the last two weeks. Download, link a sync file, press Later (a week) or turn it off. The switch is in ⚙ Settings → Sync & backup.
+### Changed
+- **Clone** asks first, and leaves student names, seating plans and saved groups in the old year unless you tick the box to keep them. *Clone Previous Year* in the setup wizard does the same, and no longer brings last year's notes, events and schedule changes with it.
+### Fixed
+- **Phone headings:** "Week 19 of 44" and the Day tab's second line are no longer cut off.
+
 ## [1.34.4] — 2026-12-24
 ### Fixed
 - **Calendar export (.ics):** a cancelled lesson shows the event that replaces it, not the class. Events and notes on breaks are included, with the event's place.

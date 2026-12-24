@@ -37,6 +37,7 @@ import {
 } from '../presets/schoolYears';
 import { resolveSchedule } from '../engine/cycleEngine';
 import { BEHAVIOR_LABELS } from '../engine/exceptionResolver';
+import { cloneForNewYear, hasStudentNames, nextYearOf } from '../engine/cloneBinder';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { importWorkbookFile } from '../services/xlsxImporter';
 import {
@@ -100,6 +101,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
     () => CYCLE_PRESETS.findIndex((c) => c.letters.length === 5),
   );
   const [cloneMenuOpen, setCloneMenuOpen] = useState(false);
+  const [cloneStudents, setCloneStudents] = useState(false);
 
   const xlsxInputRef = useRef<HTMLInputElement>(null);
   const icsInputRef = useRef<HTMLInputElement>(null);
@@ -136,22 +138,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
   const startFromClone = (sourceId: string) => {
     const src = workspace.binders[sourceId];
     if (!src) return;
-    const bump = (iso: string) => `${Number(iso.slice(0, 4)) + 1}${iso.slice(4)}`;
-    const nextTitle = src.title.replace(/(\d{4})/g, (y) => String(Number(y) + 1));
-    setDraft({
-      ...structuredClone(src),
-      id: `binder-${Date.now()}`,
-      title: nextTitle === src.title ? `${src.title} (New Year)` : nextTitle,
-      archived: false,
-      startDate: bump(src.startDate),
-      endDate: bump(src.endDate),
-      firstCycleDate: bump(src.firstCycleDate),
-      exceptions: [],
-      recurringRules: [],
-      cellPlans: {},
-      weeklyNotes: {},
-      createdAt: new Date().toISOString(),
-    });
+    setDraft(cloneForNewYear(src, { ...nextYearOf(src), keepStudents: cloneStudents }));
     setStep(2);
   };
 
@@ -465,17 +452,14 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                   <button
                     type="button"
                     disabled={existingBinders.length === 0}
-                    onClick={() =>
-                      existingBinders.length === 1
-                        ? startFromClone(existingBinders[0].id)
-                        : setCloneMenuOpen((v) => !v)
-                    }
+                    onClick={() => setCloneMenuOpen((v) => !v)}
+                    aria-expanded={cloneMenuOpen}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-40"
                     title="Copies courses, colours, duties and bell rows forward; clears lesson notes"
                   >
                     <Copy className="w-3.5 h-3.5" /> Clone Previous Year
                   </button>
-                  {cloneMenuOpen && existingBinders.length > 1 && (
+                  {cloneMenuOpen && (
                     <div className="absolute left-24 top-full mt-1 z-10 w-64 rounded-lg border border-slate-200 bg-white shadow-lg p-1">
                       {existingBinders.map((b) => (
                         <button
@@ -490,6 +474,17 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                           {b.title}
                         </button>
                       ))}
+                      {existingBinders.some(hasStudentNames) && (
+                        <label className="flex items-center gap-2 px-2.5 py-1.5 mt-1 border-t border-slate-200 text-slate-700 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={cloneStudents}
+                            onChange={(e) => setCloneStudents(e.target.checked)}
+                            className="w-3.5 h-3.5 accent-blue-700"
+                          />
+                          Keep student names, seating and groups
+                        </label>
+                      )}
                     </div>
                   )}
                   <input

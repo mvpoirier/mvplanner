@@ -34,6 +34,7 @@ import { drawAppIcon } from '../platform/appIcon';
 import { modKey, redoKeys } from '../platform/keys';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { downloadBackup } from '../services/backup';
+import { readBackupReminder, setBackupReminder } from '../services/backupReminder';
 
 export type PanelTool = 'class' | 'schedule' | 'versions' | 'clear' | 'demo' | 'delete' | 'tools' | 'startup';
 
@@ -202,6 +203,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   onOpenTool,
   onOpenClassroomTools,
 }) => {
+  const [, redraw] = React.useReducer((n: number) => n + 1, 0); // the backup reminder choice lives outside React
   const titleLook = usePlannerStore((s) => s.workspace.uiPreferences.titleLook);
   const panelRef = useModal<HTMLElement>(open, onClose);
   const panelIcon = React.useMemo(() => {
@@ -712,6 +714,20 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               <Download className="w-3.5 h-3.5 text-slate-600" />
               Full backup (.json)
             </button>
+            {!fileLinked && (
+              <label className="flex items-center gap-2 px-3 py-1 text-slate-700 cursor-pointer" title="A small reminder when nothing has been backed up for two weeks">
+                <input
+                  type="checkbox"
+                  checked={!readBackupReminder().off}
+                  onChange={(e) => {
+                    setBackupReminder(e.target.checked);
+                    redraw();
+                  }}
+                  className="w-3.5 h-3.5 accent-blue-700"
+                />
+                Remind me to back up
+              </label>
+            )}
             <button
               type="button"
               title="Unlinks the sync file (without changing it) and opens the Demo Timetable on this week"

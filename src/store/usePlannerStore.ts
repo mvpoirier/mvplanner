@@ -28,6 +28,7 @@ import { locateToday, resolveSchedule, resolveSlot } from '../engine/cycleEngine
 import { moveReplacedLesson, withEventDaySkipped, withEventSaved, withoutEvent } from '../engine/events';
 import { scheduleOn } from '../engine/scheduleChanges';
 import { todayISO } from '../engine/dateUtils';
+import { cloneForNewYear, hasStudentNames, type CloneYear } from '../engine/cloneBinder';
 import { addTask, mergeOldNotes, todosToNotes } from '../engine/tasks';
 import { modKey } from '../platform/keys';
 import { nextCellPlan } from '../engine/clearLessons';
@@ -147,7 +148,7 @@ interface PlannerState {
   setSeating: (courseId: string, seating: ClassSeating) => void;
   toggleArchiveBinder: (binderId: string) => void;
   deleteBinder: (binderId: string) => void;
-  cloneBinderToNewYear: (sourceBinderId: string, newTitle: string, startDate: string, endDate: string, firstCycleDate: string) => string;
+  cloneBinderToNewYear: (sourceBinderId: string, year: CloneYear) => string;
   /** Opens a fresh Demo Timetable on this week (with its help notes) and makes it the active one. */
   openFreshDemo: () => void;
   /** Removes every timetable except the Demo Timetable, which opens fresh on this week. */
@@ -803,39 +804,13 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       get().showToast(`Deleted “${ws.binders[binderId].title}”. A copy is in Saved versions. ${modKey()}Z to undo.`);
     },
 
-    cloneBinderToNewYear: (sourceBinderId, newTitle, startDate, endDate, firstCycleDate) => {
+    cloneBinderToNewYear: (sourceBinderId, year) => {
       const src = get().workspace.binders[sourceBinderId];
-      const id = `binder-${Date.now()}`;
-      // The new year starts from the timetable in force at the end of this one
-      const latest = scheduleOn(src, src.endDate);
-      const cloned: AcademicYearBinder = {
-        ...structuredClone(src),
-        cycleGrid: structuredClone(latest.cycleGrid),
-        cycleLetters: [...latest.cycleLetters],
-        scheduleChanges: [],
-        unplaced: [],
-        demoWeek: undefined,
-        id,
-        title: newTitle,
-        schoolLabel: newTitle.slice(0, 14),
-        archived: false,
-        startDate,
-        endDate,
-        firstCycleDate,
-        exceptions: [],
-        recurringRules: [],
-        cellPlans: {},
-        weeklyNotes: {},
-        // Last year's notes and dated events don't carry over; your categories do.
-        tasks: [],
-        pinnedNotes: [],
-        notesMerged: true,
-        events: [],
-        createdAt: now(),
-      };
+      const cloned = cloneForNewYear(src, year);
       get().addBinder(cloned, true);
-      get().showToast(`Cloned "${src.title}" → "${newTitle}" (lessons, notes and events cleared).`);
-      return id;
+      const left = hasStudentNames(src) && !year.keepStudents ? 'lessons, notes, events and student names left out' : 'lessons, notes and events left out';
+      get().showToast(`Cloned “${src.title}” to “${year.title}” (${left}).`);
+      return cloned.id;
     },
 
     openFreshDemo: () => {
