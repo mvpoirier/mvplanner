@@ -10,6 +10,7 @@ import { cellKey } from '../types/planner';
 import { resolveSlot, type ResolvedDay, type ResolvedWeek } from './cycleEngine';
 import { nextCellPlan } from './clearLessons';
 import { plainText } from './richText';
+import { followSequences } from './smartBumpEngine';
 
 export interface ClipItem {
   text: string;
@@ -188,9 +189,9 @@ export function applyPaste(binder: AcademicYearBinder, writes: PasteWrite[], mod
     if (old && hasWords(old) && mode === 'below') {
       cellPlans[w.key] = { ...old, text: `${old.text.replace(/\s+$/, '')}\n${w.text}`, updatedAt: nowIso };
     } else {
-      // New words: a sequence marker belonged to the old ones; the unit tag stays with the lesson
-      const { seqFrom: _old, ...rest } = old ?? { text: '', ink: w.ink };
-      void _old;
+      // New words: a sequence marker, star, circle or strike-through belonged to the old ones; the unit tag stays with the lesson
+      const { seqFrom: _s, star: _st, circled: _c, strike: _x, ...rest } = old ?? ({ text: '', ink: w.ink } as CellPlan);
+      void [_s, _st, _c, _x];
       cellPlans[w.key] = { ...rest, text: w.text, ink: w.ink, updatedAt: nowIso };
     }
   }
@@ -221,5 +222,5 @@ export function moveLesson(binder: AcademicYearBinder, courseId: string, fromKey
   const back = to ? nextCellPlan({ ...to, updatedAt: nowIso }) : null;
   if (back) cellPlans[fromKey] = back;
   else delete cellPlans[fromKey];
-  return { ...binder, cellPlans };
+  return { ...binder, cellPlans: followSequences(cellPlans, [[fromKey, toKey], [toKey, fromKey]]) };
 }

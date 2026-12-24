@@ -10,6 +10,24 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.36.0] — 2026-12-24
+### Added
+- **Days off move lessons with their class.** Adding or removing a day off part-way through the year changes which class you have on every later day. If lessons are already written, MVPlanner now shows what would move and asks: move each class's lessons along in order, or leave them on their dates. It works in *Holidays & overrides* and *Import school calendar*, and either choice can be undone.
+- **A lesson cancelled for a year group or part of a day keeps its plan in view**, with a button to move it to that class's next lesson. The plan also shows in Class View and in print.
+- **Add an event on a no-school day** from the right-click menu, or with the new button on a phone.
+- **Year group** for each class in *Edit schedule → Classes*. *Holidays & overrides* now offers only the year groups your classes use.
+### Changed
+- **Reminders and the Mac menu bar:** something that takes several periods is one reminder, not one for each period. A class whose year group is out isn't announced or shown as *Next up*. On no-school days, events with 🔔 on still remind you.
+- **Search** lists an event once a day, and finds it by its place.
+- **Clear lessons:** *This term* means the term of the week you are viewing, like *This week* and *This month*.
+- **Pasting over a lesson** also takes off its old star, circle and strike-through.
+- **Holidays & overrides** lists dates and types in plain words, and a one-day entry stays one day when you change its date.
+### Fixed
+- **Timetables without a morning row** showed no holiday names, and hid imported events and banners. They now use the first row.
+- **Set up a new year:** removing a period and adding one could give two rows the same lessons.
+- **Lines added by a 1/3** still know which lesson started them after a bump, a drag or a schedule change.
+- **Themes:** event names are readable on dark pages, break notes on black rows, and the week number in Pop, Cork and other pale themes. Clock faces and digital times are no longer cut off on narrower screens.
+
 ## [1.35.2] — 2026-12-24
 ### Added
 - **No-school days show their events and notes** on the page, on a phone, in print and in the calendar, spreadsheet and Markdown files. Tick *Skip holidays and no-school days* on an event to leave it out.

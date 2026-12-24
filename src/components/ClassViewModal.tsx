@@ -77,7 +77,7 @@ export const ClassViewModal: React.FC<{
           const unit = plan?.unit && binder.units?.[plan.unit.id];
           const text = plainText(plan?.text ?? '').trim();
           if (slot.exceptionKind) {
-            rows.push({ iso: d.iso, dow: d.dow, date: d.shortDate, periodId: p.id, periodLabel: p.label, text: '', raw: '', unitTag: null, skipped: slot.exceptionLabel ?? 'No lesson' });
+            rows.push({ iso: d.iso, dow: d.dow, date: d.shortDate, periodId: p.id, periodLabel: p.label, text, raw: '', unitTag: null, skipped: slot.exceptionLabel ?? 'No lesson' });
             continue;
           }
           total++;
@@ -265,7 +265,7 @@ export const ClassViewModal: React.FC<{
             {unplaced.length > 0 && (
               <div className="m-3 rounded-xl border border-orange-200 bg-orange-50">
                 <div className="px-3 py-2 border-b border-orange-200 text-[12px] font-bold text-orange-900">
-                  Not placed · {unplaced.length} lesson{unplaced.length === 1 ? '' : 's'} that had no room after a bump or a schedule change
+                  Not placed · {unplaced.length} lesson{unplaced.length === 1 ? '' : 's'} that had no room after a bump, a schedule change or a day off
                 </div>
                 {unplaced.map((u) => (
                   <div key={u.id} className="flex items-center gap-2 px-3 py-1.5 border-b border-orange-100 last:border-0">
@@ -305,7 +305,7 @@ export const ClassViewModal: React.FC<{
                       </b>
                       <span className="pt-1 hidden sm:block">{r.unitTag && <span className="text-[10px] font-bold text-[#1d3f7a] border border-blue-300 rounded px-1">{r.unitTag}</span>}</span>
                       {r.skipped ? (
-                        <span className="pt-1 italic text-slate-500">No lesson · {r.skipped}</span>
+                        <span className="pt-1 italic text-slate-500">No lesson · {r.skipped}{r.text && ` · Plan kept: ${r.text.split('\n')[0]}`}</span>
                       ) : isEditing ? (
                         <textarea
                           data-edit={key}

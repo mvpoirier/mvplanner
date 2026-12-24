@@ -19,6 +19,7 @@ import { toggleReminderSkip, useReminderPrefs } from '../../store/reminderPrefs'
 import { usePlannerStore } from '../../store/usePlannerStore';
 import { eventLabel } from '../../engine/events';
 import { plainText } from '../../engine/richText';
+import { openEventEditor } from '../EventEditor';
 import type { SelectedCell } from '../../store/usePlannerStore';
 
 interface PhoneDayViewProps {
@@ -76,7 +77,8 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
       const st = parseClock(p.start);
       if (st === null || st <= nowM) continue;
       if (st - nowM > 90) return null;
-      if (resolveSlot(binder, day, p).course) return { periodId: p.id, inMin: Math.ceil(st - nowM) };
+      const s = resolveSlot(binder, day, p);
+      if (s.course && !s.exceptionKind) return { periodId: p.id, inMin: Math.ceil(st - nowM) };
     }
     return null;
   })();
@@ -119,6 +121,11 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
           <div className="ph-pause">
             {day.classification.pause.title}
             <div>No lessons: the cycle resumes on the next school day.</div>
+            {!binder.archived && day.inBinderRange && (
+              <button type="button" className="ph-ev-add" onClick={() => openEventEditor({ date: day.iso })}>
+                📅 Add Event
+              </button>
+            )}
           </div>
           {/* Events and anything written on a no-school day still show */}
           {dayOff.length > 0 && (
@@ -307,10 +314,14 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                     {slot.replacedBy.place ? ` · ${slot.replacedBy.place}` : ''}
                     {slot.course ? ' · lesson cancelled' : ''}
                   </div>
-                ) : slot.exceptionLabel ? (
-                  <div className="ph-card-exception">{slot.exceptionLabel}</div>
                 ) : (
-                  hasText && (
+                  slot.exceptionLabel && <div className="ph-card-exception">{slot.exceptionLabel}</div>
+                )}
+                {slot.exceptionKind && slot.course ? (
+                  // The class doesn't happen, but what was planned for it is kept (tap to move it)
+                  hasText && <div className="ph-card-note ph-card-kept">{plainText(plan!.text).trim().split('\n')[0]}</div>
+                ) : (
+                  !slot.exceptionLabel && hasText && (
                     <div className={`ph-card-note ${inkClass} ${plan!.strike ? 'marker-strike' : ''}`}>
                       {plan!.text.split('\n').map((line, li) => (
                         <div key={li} className="min-h-[1em]">

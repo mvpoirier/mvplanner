@@ -288,6 +288,8 @@ html[data-th-dark="1"] .ph-now-chip { color: #0f172a; }
 .ph-off { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .ph-off-item { border-radius: 11px; background: var(--ph-surface); border: 1px solid var(--ph-line); padding: 9px 12px; }
 .ph-off-item .ph-card-events:not(:last-child) { margin-bottom: 5px; }
+.ph-card-kept { font-style: italic; opacity: 0.8; }
+.ph-pause .ph-ev-add { margin-top: 10px; }
 .ph-pause div { font-size: 13px; font-weight: 400; margin-top: 4px; }
 
 /* ---- Week ---- */

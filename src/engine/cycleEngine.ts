@@ -17,7 +17,7 @@ import {
   shortDate,
 } from './dateUtils';
 import { classifyDate, exceptionsOn, type DateClassification } from './exceptionResolver';
-import { eventLabel, eventsInSlot, rowsOf } from './events';
+import { eventLabel, eventsInSlot, rowsHere, rowsOf } from './events';
 import { cellKey, type CellPlan, type PlannerEvent } from '../types/planner';
 
 export interface ResolvedDay {
@@ -278,7 +278,7 @@ export function resolveSlot(
   const notices: string[] = [];
   // Skipped-letter and alternate-bell banners targeting this period
   for (const ev of day.classification.events) {
-    if (ev.periodIds.includes(period.id)) notices.push(ev.title);
+    if (rowsHere(ev.periodIds, binder.periods).includes(period.id)) notices.push(ev.title);
   }
   // Events (one-off and repeating, incl. old event banners and weekday rules)
   // With no lessons to replace, a whole-day event shows once, on the first row

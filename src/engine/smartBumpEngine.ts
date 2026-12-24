@@ -60,6 +60,18 @@ export function listValidCourseSlots(
   return slots;
 }
 
+/** The lines a "1/3" added remember which lesson started them: when that lesson moves, they follow it. */
+export function followSequences(plans: Record<string, CellPlan>, moves: Iterable<[string, string | null]>): Record<string, CellPlan> {
+  const now = new Map(moves);
+  if (!now.size) return plans;
+  const out = { ...plans };
+  for (const [key, p] of Object.entries(plans)) {
+    const to = p.seqFrom ? now.get(p.seqFrom) : null;
+    if (to) out[key] = { ...p, seqFrom: to };
+  }
+  return out;
+}
+
 /** Empty = no note and not part of a unit (unit tags travel with Bump like text does). */
 function isPlanEmpty(plan: CellPlan | undefined): boolean {
   return !plan || (plan.text.trim() === '' && !plan.unit);
@@ -104,7 +116,7 @@ export function smartBumpForward(
       : { ...there!, text: `${from!.text.trim()}\n${there!.text.trim()}`, unit: there!.unit ?? from!.unit };
     delete nextCellPlans[startKey];
     return {
-      nextCellPlans,
+      nextCellPlans: followSequences(nextCellPlans, [[startKey, nextKey]]),
       movedCount: 1,
       affectedKeys: [nextKey, startKey],
       targetSlots: allSlots.slice(startIdx, startIdx + 2),
@@ -160,7 +172,7 @@ export function smartBumpForward(
   affectedKeys.push(startKey);
 
   return {
-    nextCellPlans,
+    nextCellPlans: followSequences(nextCellPlans, lessonMoves),
     movedCount,
     droppedPlan,
     droppedKey,

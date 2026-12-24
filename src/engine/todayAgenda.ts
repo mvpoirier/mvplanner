@@ -39,13 +39,16 @@ export function timesFor(periods: PeriodRow[], i: number): { start?: string; end
 
 export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule, iso: string): AgendaItem[] {
   const day = schedule.weeks.flatMap((w) => w.days).find((d) => d.iso === iso);
-  if (!day || !day.inBinderRange || day.classification.pause) return [];
+  if (!day || !day.inBinderRange) return [];
+  // No school: only events you asked to be reminded of
+  const noSchool = !!day.classification.pause;
   const items: AgendaItem[] = [];
+  /** The last row that something replaced: the same thing over several rows is one item, not one per row. */
+  let run: { item: AgendaItem; cause: string } | null = null;
   binder.periods.forEach((period, i) => {
     const { start, end } = timesFor(binder.periods, i);
     if (!start) return;
     const slot = resolveSlot(binder, day, period);
-    if (slot.exceptionKind === 'full') return;
 
     const cellKey = `${iso}__${period.id}`;
     const plan = binder.cellPlans[cellKey];
@@ -54,7 +57,7 @@ export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule
     // A timed Replace event is held in slot.replacedBy, so it counts here too (its reminder is at
     // its own time, not at the start of the row).
     const replacedTimed = slot.exceptionKind === 'blocked' && slot.replacedBy?.at ? slot.replacedBy : null;
-    const timed = [...(replacedTimed ? [replacedTimed] : []), ...slot.events.filter((e) => e.at)];
+    const timed = [...(replacedTimed ? [replacedTimed] : []), ...slot.events.filter((e) => e.at && (!noSchool || e.remind))];
     for (const ev of timed) {
       items.push({
         periodId: period.id,
@@ -70,14 +73,18 @@ export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule
         ...(ev.remind ? { force: true } : {}),
       });
     }
-    const rowEvents = slot.events.filter((e) => !e.at);
+    const rowEvents = slot.events.filter((e) => !e.at && (!noSchool || e.remind));
     // The row itself is that event, already listed at its own time
     if (replacedTimed) return;
 
     let kind: ReminderKind;
     let title: string;
-    if (slot.exceptionKind === 'blocked' && slot.exceptionLabel) {
-      // The class doesn't happen (an event replaced it, or a partial-day block)
+    if (noSchool) {
+      if (!rowEvents.length) return;
+      title = eventLabel(rowEvents[0]);
+      kind = 'event';
+    } else if (slot.exceptionKind && slot.exceptionLabel) {
+      // The class doesn't happen (an event replaced it, a partial-day block, or its year group is out)
       title = slot.exceptionLabel;
       kind = 'event';
     } else if (slot.course) {
@@ -107,7 +114,15 @@ export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule
 
     const replaced = slot.replacedBy;
     const others = rowEvents.map(eventLabel).filter((t) => t !== title);
-    items.push({
+    const force = !!(plan?.remind || replaced?.remind || rowEvents.some((e) => e.remind));
+    const cause = !noSchool && slot.exceptionKind ? replaced?.id ?? title : '';
+    if (cause && run?.cause === cause && !others.length) {
+      run.item.end = end ?? run.item.end;
+      run.item.endMin = end ? toMin(end) : run.item.endMin;
+      if (force) run.item.force = true;
+      return;
+    }
+    const item: AgendaItem = {
       periodId: period.id,
       periodLabel: period.label,
       cellKey,
@@ -119,8 +134,10 @@ export function agendaFor(binder: AcademicYearBinder, schedule: ResolvedSchedule
       title,
       note: title === noteLine ? null : noteLine,
       ...(others.length ? { events: others } : {}),
-      ...(plan?.remind || replaced?.remind || rowEvents.some((e) => e.remind) ? { force: true } : {}),
-    });
+      ...(force ? { force: true } : {}),
+    };
+    items.push(item);
+    run = cause ? { item, cause } : null;
   });
   return items.sort((a, b) => a.startMin - b.startMin);
 }

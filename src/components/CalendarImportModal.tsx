@@ -14,6 +14,7 @@ import {
 } from '../services/calendarImport';
 import { parseISO } from '../engine/dateUtils';
 import { useModal } from '../hooks/useModal';
+import { useDayChange } from './DayChangeDialog';
 
 interface Props {
   open: boolean;
@@ -38,8 +39,7 @@ const KIND_STYLE: Record<ImportedKind, string> = {
 };
 
 export const CalendarImportModal: React.FC<Props> = ({ open, onClose, binder }) => {
-  const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
-  const showToast = usePlannerStore((s) => s.showToast);
+  const dayChange = useDayChange(binder);
   const fileRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [rows, setRows] = useState<(PreviewRow & { on: boolean })[]>([]);
@@ -90,9 +90,7 @@ export const CalendarImportModal: React.FC<Props> = ({ open, onClose, binder }) 
 
   const apply = () => {
     const additions = chosen.map((r, i) => toException(r, i));
-    updateActiveBinder((b) => ({ ...b, exceptions: [...b.exceptions, ...additions] }));
-    showToast(`Added ${additions.length} date${additions.length === 1 ? '' : 's'} to ${binder.title}.`);
-    close();
+    dayChange.propose([...binder.exceptions, ...additions], `Added ${additions.length} date${additions.length === 1 ? '' : 's'} to ${binder.title}.`, close);
   };
 
   const patchRow = (row: PreviewRow, p: Partial<PreviewRow & { on: boolean }>) =>
@@ -100,6 +98,7 @@ export const CalendarImportModal: React.FC<Props> = ({ open, onClose, binder }) 
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={close}>
+      {dayChange.dialog}
       <div
         ref={panelRef}
         role="dialog"

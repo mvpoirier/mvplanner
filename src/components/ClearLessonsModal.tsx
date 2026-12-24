@@ -36,9 +36,11 @@ export const ClearLessonsModal: React.FC<{
   const [notes, setNotes] = useState(false);
 
   const term = useMemo(() => {
+    // The term of the week being viewed, like "This week" and "This month"
+    const terms = binder.terms ?? [];
     const t = todayISO();
-    const ref = viewMonday > t ? viewMonday : t;
-    return (binder.terms ?? []).find((x) => x.start <= ref && ref <= x.end) ?? null;
+    const inView = t >= viewMonday && t <= addDays(viewMonday, 6) ? terms.find((x) => x.start <= t && t <= x.end) : undefined;
+    return inView ?? terms.find((x) => x.start <= addDays(viewMonday, 4) && viewMonday <= x.end) ?? null;
   }, [binder.terms, viewMonday]);
 
   const range = useMemo((): [string, string] => {

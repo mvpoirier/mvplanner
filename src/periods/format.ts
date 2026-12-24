@@ -108,3 +108,11 @@ export function nowLabelText(
   if (label === 'ends') return `${board ? 'BELL AT' : 'ends'} ${clockText(end, format)}`;
   return board ? `BELL IN ${info.leftMin} MIN` : `${info.leftMin} min left`;
 }
+
+/** An id for a new row: the next number no row uses yet, because two rows with one id would share their lessons. */
+export function newRowId(periods: PeriodRow[], kind: PeriodRow['kind']): { id: string; num: number } {
+  const prefix = kind === 'divider' ? 'DIV' : kind === 'banner' ? 'SLOT' : 'P';
+  let num = periods.filter((p) => p.kind === kind).length + 1;
+  while (periods.some((p) => p.id === `${prefix}${num}`)) num++;
+  return { id: `${prefix}${num}`, num };
+}

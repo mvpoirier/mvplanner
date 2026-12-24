@@ -130,7 +130,7 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
             {evs.map((ev) => (
               <EventChip key={ev.id} ev={ev} onDay={cell.date} className="ph-ev-chip" />
             ))}
-            {slot.replacedBy && slot.course && !binder.archived && (plan?.text.trim() || plan?.unit) && (
+            {slot.exceptionKind && slot.course && !binder.archived && (plan?.text.trim() || plan?.unit) && (
               <button type="button" className="ph-ev-add" onClick={() => moveReplaced(cell.date, cell.periodId)}>
                 ↪ Move plan to next {slot.course.code} lesson
               </button>

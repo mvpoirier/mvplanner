@@ -8,14 +8,15 @@
 // shown at the top of Class View, so nothing is thrown away.
 
 import {
+  parseCellKey,
   type AcademicYearBinder,
   type CellPlan,
   type CourseDefinition,
   type ScheduleChange,
   type UnplacedLesson,
 } from '../types/planner';
-import { gridFor, resolveSchedule, sortedChanges } from './cycleEngine';
-import { listValidCourseSlots, type CourseSlotRef } from './smartBumpEngine';
+import { gridFor, resolveSchedule, resolveSlot, sortedChanges } from './cycleEngine';
+import { followSequences, listValidCourseSlots, type CourseSlotRef } from './smartBumpEngine';
 import { allEvents } from './events';
 
 export interface ScheduleEdit {
@@ -77,6 +78,77 @@ function slotsFrom(binder: AcademicYearBinder, courseId: string, from: string, s
   return listValidCourseSlots(binder, courseId, sched).filter((s) => s.date >= from);
 }
 
+/**
+ * Puts each class's planned lessons from `from` onward back in order after its lesson times changed:
+ * the 1st lesson it had goes into its 1st new slot, the 2nd into the 2nd, and so on.
+ * Changes `next` (a copy of `binder` that already has the new timetable or days off in it).
+ */
+export function moveLessonsWithClasses(binder: AcademicYearBinder, next: AcademicYearBinder, from: string, now = new Date()) {
+  const oldSched = resolveSchedule(binder);
+  const newSched = resolveSchedule(next);
+  const courseIds = new Set([...Object.keys(binder.courses), ...Object.keys(next.courses)]);
+  const plans = next.cellPlans;
+  const unplaced: UnplacedLesson[] = [];
+  const stamp = now.getTime();
+  let seq = 0;
+  const toUnplaced = (courseId: string, plan: CellPlan, wasKey: string) =>
+    unplaced.push({ id: `up-${stamp}-${seq++}`, courseId, plan, wasKey });
+
+  // Lift every lesson out of its old slot
+  const oldSlots: Record<string, CourseSlotRef[]> = {};
+  const lifted: Record<string, (CellPlan | undefined)[]> = {};
+  for (const id of courseIds) {
+    oldSlots[id] = binder.courses[id] ? slotsFrom(binder, id, from, oldSched) : [];
+    lifted[id] = oldSlots[id].map((s) => plans[s.key]);
+    for (const s of oldSlots[id]) delete plans[s.key];
+  }
+
+  // A plan kept on a cancelled lesson stays there, unless another class now has that time
+  for (const [key, plan] of Object.entries(plans)) {
+    const { date, periodId } = parseCellKey(key);
+    if (date < from || !hasContent(plan)) continue;
+    const row = binder.periods.find((p) => p.id === periodId);
+    const oldDay = oldSched.daysByIso[date];
+    const newDay = newSched.daysByIso[date];
+    if (!row || !oldDay) continue;
+    const was = resolveSlot(binder, oldDay, row);
+    if (!was.courseId || !was.exceptionKind) continue;
+    if (newDay && resolveSlot(next, newDay, row).courseId === was.courseId) continue;
+    toUnplaced(was.courseId, plan, key);
+    delete plans[key];
+  }
+
+  // Then put each class's lessons back in order
+  const movesByCourse = new Map<string, LessonMove[]>();
+  const nowAt = new Map<string, string>();
+  for (const id of courseIds) {
+    const newSlots = next.courses[id] ? slotsFrom(next, id, from, newSched) : [];
+    const moves: LessonMove[] = [];
+    movesByCourse.set(id, moves);
+    lifted[id].forEach((plan, i) => {
+      if (!hasContent(plan)) return;
+      const wasKey = oldSlots[id][i].key;
+      const target = newSlots[i];
+      if (!target) {
+        moves.push({ plan, wasKey, nowKey: null });
+        toUnplaced(id, plan, wasKey);
+        return;
+      }
+      const existing = plans[target.key];
+      if (hasContent(existing)) toUnplaced(id, existing, target.key); // something written in a slot that wasn't this class's
+      plans[target.key] = plan;
+      if (target.key !== wasKey) {
+        moves.push({ plan, wasKey, nowKey: target.key });
+        nowAt.set(wasKey, target.key);
+      }
+    });
+  }
+  // The lines a 1/3 added still know which lesson started them
+  next.cellPlans = followSequences(plans, nowAt);
+  if (unplaced.length) next.unplaced = [...(binder.unplaced ?? []), ...unplaced];
+  return { movesByCourse, unplaced, oldSched, newSched };
+}
+
 /** Builds the new binder and the list of lesson moves, without changing anything. */
 export function planScheduleChange(binder: AcademicYearBinder, edit: ScheduleEdit, now = new Date()): ScheduleChangePlan {
   const before = scheduleOn(binder, edit.from);
@@ -130,48 +202,10 @@ export function planScheduleChange(binder: AcademicYearBinder, edit: ScheduleEdi
     next.scheduleChanges = [...kept, change];
   }
 
-  // 2. Each course's slots before and after (from `from` onward)
-  const oldSched = resolveSchedule(binder);
-  const newSched = resolveSchedule(next);
-  const courseIds = new Set([...Object.keys(binder.courses), ...Object.keys(next.courses)]);
-  const oldSlots: Record<string, CourseSlotRef[]> = {};
-  const newSlots: Record<string, CourseSlotRef[]> = {};
-  for (const id of courseIds) {
-    oldSlots[id] = binder.courses[id] ? slotsFrom(binder, id, edit.from, oldSched) : [];
-    newSlots[id] = next.courses[id] ? slotsFrom(next, id, edit.from, newSched) : [];
-  }
-
-  // 3. Lift every lesson out of its old slot, then put each class's lessons back in order
-  const plans = next.cellPlans;
-  const lifted: Record<string, (CellPlan | undefined)[]> = {};
-  for (const id of courseIds) {
-    lifted[id] = oldSlots[id].map((s) => plans[s.key]);
-    for (const s of oldSlots[id]) delete plans[s.key];
-  }
-
-  const unplaced: UnplacedLesson[] = [];
+  // 2. Each class's lessons move with it
+  const { movesByCourse, unplaced, oldSched, newSched } = moveLessonsWithClasses(binder, next, edit.from, now);
   const summaries: CourseChangeSummary[] = [];
-  const stamp = now.getTime();
-  let seq = 0;
-  const toUnplaced = (courseId: string, plan: CellPlan, wasKey: string) =>
-    unplaced.push({ id: `up-${stamp}-${seq++}`, courseId, plan, wasKey });
-
-  for (const id of courseIds) {
-    const moves: LessonMove[] = [];
-    lifted[id].forEach((plan, i) => {
-      if (!hasContent(plan)) return;
-      const wasKey = oldSlots[id][i].key;
-      const target = newSlots[id][i];
-      if (!target) {
-        moves.push({ plan, wasKey, nowKey: null });
-        toUnplaced(id, plan, wasKey);
-        return;
-      }
-      const existing = plans[target.key];
-      if (hasContent(existing)) toUnplaced(id, existing, target.key); // something written in a slot that wasn't this class's
-      plans[target.key] = plan;
-      if (target.key !== wasKey) moves.push({ plan, wasKey, nowKey: target.key });
-    });
+  for (const [id, moves] of movesByCourse) {
     const course = next.courses[id] ?? binder.courses[id];
     const pcBefore = perCycle(before.cycleGrid, before.cycleLetters, id);
     const pcAfter = next.courses[id] ? perCycle(edit.cycleGrid, edit.cycleLetters, id) : 0;
@@ -179,10 +213,8 @@ export function planScheduleChange(binder: AcademicYearBinder, edit: ScheduleEdi
       summaries.push({ courseId: id, perCycleBefore: pcBefore, perCycleAfter: pcAfter, moves });
     }
   }
-  if (unplaced.length) next.unplaced = [...(binder.unplaced ?? []), ...unplaced];
 
-
-  // 4. Count changed grid slots (for "3 slots changed")
+  // 3. Count changed grid slots (for "3 slots changed")
   let changedSlots = 0;
   const letters = new Set([...before.cycleLetters, ...edit.cycleLetters]);
   for (const l of letters) {
