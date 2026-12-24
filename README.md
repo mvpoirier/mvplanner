@@ -23,6 +23,7 @@ Live deployment: **https://mvpoirier.github.io/mvplanner/**
 - **Set up a new year** (five steps): Clone a prior year (student names, seating and saved groups stay behind unless you tick to keep them; weekdays stay lined up), start from NIST A–J or blank custom cycle, or import `.xlsx`/`.csv`; interactive bell-row builder, course palette, visual cycle grid painter with load counters, and `.ics`/CSV/paste bulk holiday importer.
 - **Local-first privacy**: saves automatically in your browser, even offline, with an optional **passphrase lock** and plain or locked backups. If saving ever fails, a banner says so and offers a backup download; data the app can't read at start is kept aside, never saved over.
 - **Saved versions** (⚙ Settings): one copy a day for the last 30 days on this device, plus the last 10 copies made before clearing lessons, changing the schedule, deleting or restoring. Restoring a copy replaces all timetables, after saving the current state as a version.
+- **Opens without internet**: after one visit the website keeps a copy of itself in the browser (the app's own files, never your plans) and uses it when the site can't be reached. A tab left open on an older version offers an **Update** button.
 - **Privacy mode** (v1.28.0): press **H** or the 👁 eye button to blur lesson plans, notes and events while a tool is on the projector; class names, colours and times stay. Off by default; hides by itself while Tools or the ☰ App menu is open (then returns), and optionally after no use (Off/1/2/5/10 min, default Off); right-click the eye for settings (kept on this device). Printing, exports and Full backup are not affected.
 - **Keyboard**: Tab to any lesson, break or sticky note and press Enter to edit it (Esc puts you back on the lesson). Every window takes the cursor when it opens, Esc closes it and Tab stays inside it. Page shortcuts (← → D T C R P S E, H for privacy mode, Backspace, ⌘K / Ctrl+K) pause while a window or the menu is open. Everything you can Tab to shows a blue focus ring, and screen readers hear each lesson's day, period, class and plan.
 - **Print / Export (7 formats)**, with quick picks for This Week, This Month, Rest of Year or Whole Year:
@@ -80,6 +81,8 @@ Build it with `npm run build:app` (relative asset paths, output in `dist-app/`).
 Current version: **1.35.1** (shown at the bottom of the ⚙ Settings menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 **Next milestone, v2.0:** native, unsigned **macOS (.dmg)** and **Android (.apk)** apps from this codebase, downloadable from GitHub Releases (no app stores), plus optional **Google Drive sync** that only reaches MVPlanner's own file, never the rest of your Drive.
+
+**Offline copy:** `scripts/offline-worker.js` is built into `dist/sw.js` for the website only. To take it back, set `OFFLINE_COPY` to `false` in `vite.config.ts` and release: each browser removes its copy at the next visit.
 
 **Releasing:** bump `version` in `package.json`, move the *Unreleased* notes in `CHANGELOG.md` under a matching `## [x.y.z]` heading, and merge to `main`. The Release workflow tags that commit and publishes the GitHub Release with those notes.
 

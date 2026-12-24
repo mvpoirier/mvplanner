@@ -9,8 +9,10 @@ import './components/events.css';
 import './components/privacy.css';
 import App from './App';
 import { applyWebIcons } from './platform/appIcon';
+import { startOfflineCopy } from './services/offlineCopy';
 
 applyWebIcons();
+void startOfflineCopy();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

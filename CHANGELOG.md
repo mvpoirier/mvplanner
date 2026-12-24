@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.37.0] — 2026-12-24
+### Added
+- **The website opens without internet.** After one visit, MVPlanner opens in that browser even when the Wi-Fi is down or very slow. Online, you still get the newest version each time you open it. A tab left open while a new version comes out shows *A new version is ready* with an **Update** button, which saves your work first. The Settings menu says *opens without internet* beside the version number.
+
 ## [1.36.0] — 2026-12-24
 ### Added
 - **Days off move lessons with their class.** Adding or removing a day off part-way through the year changes which class you have on every later day. If lessons are already written, MVPlanner now shows what would move and asks: move each class's lessons along in order, or leave them on their dates. It works in *Holidays & overrides* and *Import school calendar*, and either choice can be undone.
