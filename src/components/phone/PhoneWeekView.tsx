@@ -3,7 +3,7 @@
 
 import React, { useMemo, useRef } from 'react';
 import { cellKey, type AcademicYearBinder } from '../../types/planner';
-import { resolveSlot, type ResolvedWeek } from '../../engine/cycleEngine';
+import { noSchoolRows, resolveSlot, type ResolvedWeek } from '../../engine/cycleEngine';
 import { eventLabel } from '../../engine/events';
 import { timesFor } from '../../engine/todayAgenda';
 import { nowInfo, swipeDirection } from '../../engine/phoneDay';
@@ -81,6 +81,8 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
                 if (d.classification.pause || !d.inBinderRange) {
                   // One tall cell for a day with no lessons
                   if (p !== rows[0]) return null;
+                  const off = d.inBinderRange ? noSchoolRows(binder, d) : [];
+                  const offEvents = [...new Set(off.flatMap((r) => r.events.map(eventLabel)))];
                   return (
                     <button
                       key={d.iso}
@@ -90,6 +92,12 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
                       onClick={() => onPickDay(di)}
                     >
                       {d.classification.pause?.title ?? 'Outside this school year'}
+                      {offEvents.map((title) => (
+                        <span key={title} className="ph-wevent">
+                          {title}
+                        </span>
+                      ))}
+                      {off.some((r) => r.plan) && <i className="ph-wdot" title="Has a note" />}
                     </button>
                   );
                 }

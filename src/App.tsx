@@ -40,7 +40,7 @@ import { SavedVersionsModal } from './components/SavedVersionsModal';
 import { ensureDailyVersion, localDay } from './services/savedVersions';
 import type { PanelTool, PhoneLayout } from './components/SidePanel';
 import { isModalOpen, useModal } from './hooks/useModal';
-import { modKey, redoKeys } from './platform/keys';
+import { modKey, redoKeys, offersUndo } from './platform/keys';
 import { BinderToolbar } from './components/BinderToolbar';
 import { ToolbarCustomizer } from './components/ToolbarCustomizer';
 import type { ToolbarId } from './store/toolbarPrefs';
@@ -752,6 +752,15 @@ export default function App() {
     });
   }
 
+  const backupReminder = (
+    <BackupReminder
+      phone={viewMode === 'phone'}
+      syncReady={fileSync.startupDone}
+      syncStatus={fileSync.status}
+      onOpenSync={() => setFileSyncOpen(true)}
+    />
+  );
+
   return (
     <div className={`min-h-screen w-full ${fontClass}${viewMode === 'phone' ? ' phone-mode' : ''}`}>
       {/* Single Auto-Hide Corner Button + Slide-Out Overlay Side Panel */}
@@ -812,6 +821,7 @@ export default function App() {
       {/* Phone view: fills the screen like an app (portrait on a phone) */}
       {viewMode === 'phone' && (
         <PhoneApp
+          notice={backupReminder}
           binder={activeBinder}
           schedule={schedule}
           week={currentWeek}
@@ -855,6 +865,7 @@ export default function App() {
       )}
 
       {/* Full-Screen Desk Stage */}
+      {viewMode !== 'phone' && backupReminder}
       {viewMode !== 'phone' && (
       <main className="desk-stage desk-fullscreen">
         {viewMode === 'binder' && (
@@ -1240,12 +1251,6 @@ export default function App() {
         </div>
       )}
 
-      <BackupReminder
-        phone={viewMode === 'phone'}
-        syncReady={fileSync.startupDone}
-        syncStatus={fileSync.status}
-        onOpenSync={() => setFileSyncOpen(true)}
-      />
       <PrivacyPill phone={viewMode === 'phone'} toolsOpen={tool === 'tools'} />
       <PrivacySettings />
 
@@ -1257,7 +1262,7 @@ export default function App() {
       {toastMessage && (
         <div className={`fixed z-[75] flex items-center gap-3 rounded-lg bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 shadow-xl max-w-md ${viewMode === 'phone' ? 'bottom-[76px] left-3 right-3' : 'bottom-5 right-5'}`}>
           <span>{toastMessage}</span>
-          {/(to undo|undo to take it back)\.?$/i.test(toastMessage) && (
+          {offersUndo(toastMessage) && (
             <button
               type="button"
               className="shrink-0 font-bold text-sky-300 hover:text-sky-200 cursor-pointer"

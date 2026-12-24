@@ -18,6 +18,9 @@ export const isTouch = (): boolean => typeof window !== 'undefined' && !!window.
 /** Ends a message about a change. The message box shows an Undo button beside these. */
 export const undoHint = (): string => (isTouch() ? 'Tap Undo to take it back.' : `${modKey()}Z to undo.`);
 
+/** Whether a message offers Undo for the change it names. */
+export const offersUndo = (message: string | null): boolean => !!message && /(to undo|undo to take it back)\.?$/i.test(message);
+
 /** Shift as written next to the mod key: ⌘⇧X on a Mac, Ctrl+Shift+X elsewhere. */
 export const withShift = (key: string) => (isMac() ? `⌘⇧${key}` : `Ctrl+Shift+${key}`);
 

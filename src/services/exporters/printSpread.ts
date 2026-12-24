@@ -153,11 +153,37 @@ function renderPrintTable(
             ? 'background:repeating-linear-gradient(-45deg,#f8ecd0,#f8ecd0 5px,#f1deaf 5px,#f1deaf 10px);'
             : `background:${style.bg};`;
 
+          const plan = blankMode ? undefined : binder.cellPlans[cellKey(d.iso, period.id)];
+          const inkCls = plan?.ink === 'red' ? 'ink-red' : plan?.ink === 'blue' ? 'ink-blue' : 'ink-pencil';
+          const lines = (plan?.text ?? '').split('\n').filter(Boolean);
+          const notesHtml = lines
+            .map((line, i) => {
+              const cls = [
+                'note-line',
+                inkCls,
+                plan?.circled && i === 0 ? 'circled' : '',
+                plan?.strike ? 'strike' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+              const star = plan?.star && i === 0 ? '★ ' : '';
+              return `<div><span class="${cls}">${star}${richLineHtml(line)}</span></div>`;
+            })
+            .join('');
+
+          const chips = slot.events
+            .map((ev) => {
+              const c = safeColor(ev.color, '#7c3aed');
+              return `<div class="pt-evchip" style="background:color-mix(in srgb, ${c} 18%, #fff);color:color-mix(in srgb, ${c} 72%, #000);box-shadow:inset 2pt 0 0 ${c}">${esc(eventLabel(ev))}${ev.place ? ` · ${esc(ev.place)}` : ''}</div>`;
+            })
+            .join('');
+
           let inner = '';
-          if (slot.exceptionKind === 'full' && period.id === 'AM') {
-            inner = `<div class="slot-center">${esc(slot.exceptionLabel ?? '')}</div>`;
-          } else if (slot.exceptionKind === 'full') {
-            inner = '';
+          if (slot.exceptionKind === 'full') {
+            // No school: the holiday's name, and any events or notes on that day
+            inner = `${period.id === 'AM' ? `<div class="slot-center">${esc(slot.exceptionLabel ?? '')}</div>` : ''}${
+              chips || notesHtml ? `<div class="slot-inner">${chips}<div>${notesHtml}</div></div>` : ''
+            }`;
           } else if (slot.replacedBy && slot.exceptionKind === 'blocked') {
             const c = safeColor(slot.replacedBy.color, '#7c3aed');
             const ev = slot.replacedBy;
@@ -166,37 +192,13 @@ function renderPrintTable(
               <div style="font-size:7.5pt;font-weight:600">${slot.course ? `Lesson cancelled · <s>${esc(slot.course.code)}</s>` : ''}${ev.place ? `${slot.course ? ' · ' : ''}${esc(ev.place)}` : ''}</div>
             </div>`;
             const bg = `background:repeating-linear-gradient(135deg,color-mix(in srgb, ${c} 20%, #fff) 0 5px,color-mix(in srgb, ${c} 10%, #fff) 5px 10px);box-shadow:inset 0 0 0 1px ${c};`;
-            return `<td class="slot-td" style="${bg}">${inner}</td>`;
+            return `<td class="slot-td pt-evcell" style="${bg}">${inner}</td>`;
           } else if (slot.exceptionKind === 'cohort' || slot.exceptionKind === 'blocked') {
             inner = `<div class="slot-inner">
               ${slot.course ? `<div class="course-tag" style="opacity:0.55;text-decoration:line-through">${esc(slot.course.code)}</div>` : ''}
               <div style="font-size:8.5pt;font-weight:700;color:#78350f;margin-top:2px">${esc(slot.exceptionLabel ?? '')}</div>
             </div>`;
           } else {
-            const plan = blankMode ? undefined : binder.cellPlans[cellKey(d.iso, period.id)];
-            const inkCls = plan?.ink === 'red' ? 'ink-red' : plan?.ink === 'blue' ? 'ink-blue' : 'ink-pencil';
-            const lines = (plan?.text ?? '').split('\n').filter(Boolean);
-            const notesHtml = lines
-              .map((line, i) => {
-                const cls = [
-                  'note-line',
-                  inkCls,
-                  plan?.circled && i === 0 ? 'circled' : '',
-                  plan?.strike ? 'strike' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ');
-                const star = plan?.star && i === 0 ? '★ ' : '';
-                return `<div><span class="${cls}">${star}${richLineHtml(line)}</span></div>`;
-              })
-              .join('');
-
-            const chips = slot.events
-              .map((ev) => {
-                const c = safeColor(ev.color, '#7c3aed');
-                return `<div class="pt-evchip" style="background:color-mix(in srgb, ${c} 18%, #fff);color:color-mix(in srgb, ${c} 72%, #000);box-shadow:inset 2pt 0 0 ${c}">${esc(eventLabel(ev))}${ev.place ? ` · ${esc(ev.place)}` : ''}</div>`;
-              })
-              .join('');
             const unitTag = unitTagText(binder, plan);
             const headerHtml = slot.course
               ? `<div class="course-tag" style="${style.text ? `color:${style.text}` : ''}"><span>${esc(slot.course.code)}</span><span>${unitTag ? `<span class="seq">${esc(unitTag)}</span> ` : ''}${plan?.seq ? `<span class="seq">${esc(plan.seq)}</span>` : ''}${plan?.pinNote ? ' →' : ''}</span></div>`
@@ -305,7 +307,7 @@ export function buildPrintSpreadHTML(
     .join('') + (options.blankMode ? [] : extraNoteSections(binder, schedule.weeks, fromWeekIdx, toWeekIdx))
     // After the last spread, so the double-sided pages still pair up. These may run over several pages.
     .map((extra) => `
-        <section class="print-page recto extra-notes">
+        <section class="print-page extra-notes">
           <div class="meta-bar">
             <span class="meta-week">${esc(extra.title)}</span>
             <span class="meta-sub">${esc(binder.title)}</span>
@@ -339,6 +341,8 @@ export function buildPrintSpreadHTML(
   /* Mirrored 18mm 2-ring punch margins for duplex long-edge printing */
   .verso { padding: 10mm 18mm 10mm 10mm; }
   .recto { padding: 10mm 10mm 10mm 18mm; }
+  /* Notes pages can start on either side of a sheet and run on, so both sides leave room for the holes */
+  .extra-notes { padding: 10mm 18mm; }
   .meta-bar { height: 7mm; margin-bottom: 2mm; display: flex; align-items: center; justify-content: space-between; font-size: 9pt; color: #334155; flex-shrink: 0; }
   .meta-week { font-weight: 800; color: #0f172a; font-size: 10pt; }
   .right-grid { display: grid; grid-template-columns: 73% 27%; align-items: stretch; }
@@ -361,6 +365,8 @@ export function buildPrintSpreadHTML(
   .div-cell .pt-bnote { font-weight: 600; color: #1d4ed8; }
   .div-cell { overflow: hidden; text-overflow: ellipsis; }
   .slot-center { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 8pt; padding: 2px; }
+  .pt-evcell { vertical-align: middle !important; }
+  .pt-evrep { flex-direction: column; height: auto; }
   .course-tag { font-weight: 800; font-size: 8.5pt; display: flex; justify-content: space-between; margin-bottom: 2px; }
   .seq { font-family: monospace; font-size: 7pt; padding: 0 3px; border-radius: 3px; background: rgba(255,255,255,0.75); border: 1px solid rgba(0,0,0,0.2); }
   .note-line { font-size: 8pt; line-height: 1.25; overflow-wrap: anywhere; ${options.noteFont === 'handwritten' ? 'font-family: "Comic Sans MS", "Bradley Hand", cursive, sans-serif;' : ''} }

@@ -17,8 +17,8 @@ import {
   shortDate,
 } from './dateUtils';
 import { classifyDate, exceptionsOn, type DateClassification } from './exceptionResolver';
-import { eventLabel, eventsInSlot } from './events';
-import type { PlannerEvent } from '../types/planner';
+import { eventLabel, eventsInSlot, rowsOf } from './events';
+import { cellKey, type CellPlan, type PlannerEvent } from '../types/planner';
 
 export interface ResolvedDay {
   iso: string;
@@ -281,7 +281,9 @@ export function resolveSlot(
     if (ev.periodIds.includes(period.id)) notices.push(ev.title);
   }
   // Events (one-off and repeating, incl. old event banners and weekday rules)
-  const here = eventsInSlot(binder, day, period.id);
+  // With no lessons to replace, a whole-day event shows once, on the first row
+  const noLessons = !!day.classification.pause || !day.isInstructional || !day.cycleLetter;
+  const here = eventsInSlot(binder, day, period.id).filter((e) => !noLessons || !e.wholeDay || rowsOf({ ...e, mode: 'keep' }, binder.periods).includes(period.id));
   const replacedBy = here.find((e) => e.mode === 'replace') ?? null;
   const events = here.filter((e) => e !== replacedBy);
   const banners = [...(replacedBy ? [eventLabel(replacedBy)] : []), ...events.map(eventLabel), ...notices];
@@ -395,4 +397,17 @@ export function locateToday(schedule: ResolvedSchedule, todayIso: string): Today
     if (todayIso < w.mondayIso) return { weekIndex: i, dayIndex: 0 }; // weekend before this week
   }
   return { weekIndex: last, dayIndex: 4 };
+}
+
+/** The rows of a no-school day that still have something on them: events, or words written there. */
+export function noSchoolRows(
+  binder: AcademicYearBinder,
+  day: ResolvedDay,
+): { period: PeriodRow; events: PlannerEvent[]; plan: CellPlan | null }[] {
+  return binder.periods
+    .map((period) => {
+      const plan = binder.cellPlans[cellKey(day.iso, period.id)];
+      return { period, events: resolveSlot(binder, day, period).events, plan: plan?.text.trim() ? plan : null };
+    })
+    .filter((r) => r.events.length > 0 || r.plan);
 }

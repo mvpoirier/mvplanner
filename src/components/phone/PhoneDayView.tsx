@@ -3,7 +3,7 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import { cellKey, type AcademicYearBinder, type PeriodRow } from '../../types/planner';
-import { resolveSlot, type ResolvedDay, type ResolvedWeek } from '../../engine/cycleEngine';
+import { noSchoolRows, resolveSlot, type ResolvedDay, type ResolvedWeek } from '../../engine/cycleEngine';
 import { swipeDirection } from '../../engine/phoneDay';
 import { todayISO } from '../../engine/dateUtils';
 import { classVars, isPlainDefault } from '../../themes/engine';
@@ -64,6 +64,7 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
     setMenu({ x, y, date: day.iso, periodId });
   };
   const { look, clock } = usePeriodLook(mondayIso);
+  const dayOff = day.classification.pause ? noSchoolRows(binder, day) : [];
   const nowOn = isToday && look.now.on && day.inBinderRange && !day.classification.pause;
   // A countdown needs a tick every second; otherwise the app's own clock is enough.
   const secNow = useNowMinutes(nowOn && look.now.label === 'countdown', 1);
@@ -114,10 +115,40 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
       {day.classification.bellLabel && <div className="ph-bell">⏱ {day.classification.bellLabel}</div>}
 
       {day.classification.pause ? (
-        <div className="ph-pause">
-          {day.classification.pause.title}
-          <div>No lessons: the cycle resumes on the next school day.</div>
-        </div>
+        <>
+          <div className="ph-pause">
+            {day.classification.pause.title}
+            <div>No lessons: the cycle resumes on the next school day.</div>
+          </div>
+          {/* Events and anything written on a no-school day still show */}
+          {dayOff.length > 0 && (
+            <div className="ph-off">
+              {dayOff.map(({ period, events, plan }) => (
+                <div key={period.id} className="ph-off-item">
+                  <div className="ph-card-title">
+                    <span className="course-tag">{periodName(period.label, look.names)}</span>
+                  </div>
+                  {events.length > 0 && (
+                    <div className="ph-card-events">
+                      {events.map((ev) => (
+                        <EventChip key={ev.id} ev={ev} onDay={day.iso} className="ph-ev-chip" />
+                      ))}
+                    </div>
+                  )}
+                  {plan && (
+                    <div className={`ph-card-note ${plan.ink === 'red' ? 'ink-red' : plan.ink === 'blue' ? 'ink-blue' : 'ink-pencil'}`}>
+                      {plan.text.split('\n').map((line, li) => (
+                        <div key={li} className="min-h-[1em]">
+                          <RichLine line={line} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       ) : !day.inBinderRange ? (
         <div className="ph-pause">Outside this school year</div>
       ) : (

@@ -172,7 +172,7 @@ The production build in Chromium (Playwright), clock in Bangkok, with a made-up 
 
 ## Builder's Check (Filled In by the Builder)
 
-Checked 2026-12-24 by Claude (Opus 5.6) by reading the v1.35.1 code. None is fixed yet: Mike has been asked which to build.
+Checked 2026-12-24 by Claude (Opus 5.6) by reading the v1.35.1 code. All 17 were fixed in v1.35.2 (Mike's choice).
 
 | # | Verdict | Reason |
 |---|---|---|
@@ -194,4 +194,4 @@ Checked 2026-12-24 by Claude (Opus 5.6) by reading the v1.35.1 code. None is fix
 | 16 | Confirmed | It ticks every row inside the year. |
 | 17 | Confirmed | Only the quick picks are hidden. |
 
-The question: hiding events and notes on no-school days was not a deliberate choice. Mike has been asked.
+The question: hiding events and notes on no-school days was not a deliberate choice. Mike chose to show them, from v1.35.2.

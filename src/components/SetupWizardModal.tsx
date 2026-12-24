@@ -54,6 +54,9 @@ interface SetupWizardModalProps {
   onClose: () => void;
 }
 
+/** Scrolls a panel into view when it appears (kept outside, so it runs once and not on every change). */
+const revealOnOpen = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
+
 export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClose }) => {
   const workspace = usePlannerStore((s) => s.workspace);
   const addBinder = usePlannerStore((s) => s.addBinder);
@@ -125,6 +128,8 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
   useEffect(() => {
     if (open && !wasOpen.current) {
       setStep(1);
+      setCloneMenuOpen(false);
+      setCloneStudents(false);
       setDraft(createNist2026Binder({ id: `binder-${Date.now()}`, title: 'NIST 2026–2027', schoolLabel: 'NIST 26/27' }));
     }
     wasOpen.current = open;
@@ -447,7 +452,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
 
               {/* Fast-track bar */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
-                <div className="flex flex-wrap items-center gap-2 relative">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-slate-500">Or fast-track:</span>
                   <button
                     type="button"
@@ -459,34 +464,6 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                   >
                     <Copy className="w-3.5 h-3.5" /> Clone Previous Year
                   </button>
-                  {cloneMenuOpen && (
-                    <div className="absolute left-24 top-full mt-1 z-10 w-64 rounded-lg border border-slate-200 bg-white shadow-lg p-1">
-                      {existingBinders.map((b) => (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() => {
-                            setCloneMenuOpen(false);
-                            startFromClone(b.id);
-                          }}
-                          className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-slate-100 font-semibold cursor-pointer"
-                        >
-                          {b.title}
-                        </button>
-                      ))}
-                      {existingBinders.some(hasStudentNames) && (
-                        <label className="flex items-center gap-2 px-2.5 py-1.5 mt-1 border-t border-slate-200 text-slate-700 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={cloneStudents}
-                            onChange={(e) => setCloneStudents(e.target.checked)}
-                            className="w-3.5 h-3.5 accent-blue-700"
-                          />
-                          Keep student names, seating and groups
-                        </label>
-                      )}
-                    </div>
-                  )}
                   <input
                     ref={xlsxInputRef}
                     type="file"
@@ -515,6 +492,44 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
                   Next → Review Dates &amp; Bell Times ({step1Summary})
                 </button>
               </div>
+              {cloneMenuOpen && (
+                <div
+                  ref={revealOnOpen}
+                  className="rounded-lg border border-blue-200 bg-blue-50/50 p-3 space-y-2.5"
+                >
+                  <div className="text-slate-700">
+                    Copies the classes, colours, rows and cycle. Lessons, notes, events and holidays stay behind. You can
+                    check the dates in the next step.
+                  </div>
+                  {existingBinders.some(hasStudentNames) && (
+                    <label className="flex items-center gap-2 font-medium text-slate-800 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={cloneStudents}
+                        onChange={(e) => setCloneStudents(e.target.checked)}
+                        className="w-3.5 h-3.5 accent-blue-700"
+                      />
+                      Keep student names, seating plans and saved groups
+                    </label>
+                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-slate-600">Clone from:</span>
+                    {existingBinders.map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => {
+                          setCloneMenuOpen(false);
+                          startFromClone(b.id);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold cursor-pointer"
+                      >
+                        {b.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

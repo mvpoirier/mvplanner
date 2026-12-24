@@ -18,7 +18,7 @@ import { DEMO_BINDER_ID } from '../presets/demoBinder';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { backupToRestore } from '../services/backup';
 import { saveVersion } from '../services/savedVersions';
-import { hasStudentNames, nextYearOf } from '../engine/cloneBinder';
+import { hasStudentNames, nextYearOf, yearDatesProblem, type CloneYear } from '../engine/cloneBinder';
 import { resolveSchedule } from '../engine/cycleEngine';
 import { decryptJSON, isEncryptedEnvelope } from '../store/cryptoLock';
 import type { PlannerWorkspace } from '../types/planner';
@@ -50,8 +50,8 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
   const [importPass, setImportPass] = useState('');
   const [pendingEncrypted, setPendingEncrypted] = useState<unknown>(null);
   const [pendingRestore, setPendingRestore] = useState<PlannerWorkspace | null>(null);
-  /** The timetable being cloned, and whether its student names come too. */
-  const [cloning, setCloning] = useState<{ id: string; keepStudents: boolean } | null>(null);
+  /** The timetable being cloned, with the new year's title and dates. */
+  const [cloning, setCloning] = useState<{ id: string; year: CloneYear } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -201,7 +201,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                       )}
                       <button
                         type="button"
-                        onClick={() => setCloning(cloning?.id === b.id ? null : { id: b.id, keepStudents: false })}
+                        onClick={() => setCloning(cloning?.id === b.id ? null : { id: b.id, year: { ...nextYearOf(b), keepStudents: false } })}
                         aria-expanded={cloning?.id === b.id}
                         className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 font-medium cursor-pointer"
                         title="Start next year from this timetable: classes, colours and rows, without lessons or notes"
@@ -258,15 +258,37 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                     {cloning?.id === b.id && (
                       <div className="basis-full rounded-lg border border-blue-200 bg-white p-3 space-y-2.5">
                         <div className="text-slate-700">
-                          Makes <strong className="text-slate-900">{nextYearOf(b).title}</strong> with the same classes, colours,
+                          Makes <strong className="text-slate-900">{cloning.year.title}</strong> with the same classes, colours,
                           rows and cycle. Lessons, notes, events and holidays stay in this one.
+                        </div>
+                        <div className="flex flex-wrap items-end gap-2">
+                          {(
+                            [
+                              ['startDate', 'First day'],
+                              ['firstCycleDate', `First Day ${b.cycleLetters[0]}`],
+                              ['endDate', 'Last day'],
+                            ] as const
+                          ).map(([field, label]) => (
+                            <label key={field} className="flex flex-col gap-0.5">
+                              <span className="font-semibold text-slate-600">{label}</span>
+                              <input
+                                type="date"
+                                value={cloning.year[field]}
+                                onChange={(e) => setCloning({ id: b.id, year: { ...cloning.year, [field]: e.target.value } })}
+                                className="rounded-md border border-slate-300 bg-white px-2 py-1"
+                              />
+                            </label>
+                          ))}
+                        </div>
+                        <div className={yearDatesProblem(cloning.year) ? 'font-semibold text-red-700' : 'text-slate-500'}>
+                          {yearDatesProblem(cloning.year) ?? 'The same weekdays as this year. Change the dates to match the new calendar.'}
                         </div>
                         {hasStudentNames(b) && (
                           <label className="flex items-center gap-2 font-medium text-slate-800 cursor-pointer">
                             <input
                               type="checkbox"
-                              checked={cloning.keepStudents}
-                              onChange={(e) => setCloning({ id: b.id, keepStudents: e.target.checked })}
+                              checked={cloning.year.keepStudents}
+                              onChange={(e) => setCloning({ id: b.id, year: { ...cloning.year, keepStudents: e.target.checked } })}
                               className="w-3.5 h-3.5 accent-blue-700"
                             />
                             Keep student names, seating plans and saved groups
@@ -275,11 +297,12 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                         <div className="flex gap-1.5">
                           <button
                             type="button"
+                            disabled={!!yearDatesProblem(cloning.year)}
                             onClick={() => {
-                              cloneBinderToNewYear(b.id, { ...nextYearOf(b), keepStudents: cloning.keepStudents });
+                              cloneBinderToNewYear(b.id, cloning.year);
                               setCloning(null);
                             }}
-                            className="px-2.5 py-1 rounded-md bg-blue-700 text-white font-semibold hover:bg-blue-800 cursor-pointer"
+                            className="px-2.5 py-1 rounded-md bg-blue-700 text-white font-semibold hover:bg-blue-800 cursor-pointer disabled:opacity-40 disabled:cursor-default"
                           >
                             Make New Year
                           </button>

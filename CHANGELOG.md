@@ -10,6 +10,23 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.35.2] — 2026-12-24
+### Added
+- **No-school days show their events and notes** on the page, on a phone, in print and in the calendar, spreadsheet and Markdown files. Tick *Skip holidays and no-school days* on an event to leave it out.
+### Changed
+- **Clone** shows the new year's dates, so you can change them first.
+- **Backup reminder** is a slim bar above the timetable, so it no longer covers lessons.
+- **Print / Export** starts from this week (or the whole year) each time it opens, says when notes from outside the year add pages, and hides the week boxes where they do nothing.
+### Fixed
+- **Cloned years** start on the same weekday as the old year, so a five-day cycle stays on its days. Last year's planned units stay behind.
+- **Set up a new year:** the Clone Previous Year list opens in view, with the student names box first and never left ticked.
+- **Markdown** lists events that sit on a lesson. **Calendar files** give every row of a replaced day its place. **Excel and CSV** keep the plan in a replaced lesson and drop the `**` marks from notes.
+- **Printing:** a replaced lesson's text is centred, and the extra notes pages leave room for the holes on both sides.
+- **Calendar import:** a different event on the same dates counts as New, imported events you have since edited count as Already in, events that give a length instead of an end date are read in full, and the top box ticks only new dates. Titles in Thai and other alphabets are compared properly.
+- **Edit schedule** warns about events whose cycle day goes when a later change is replaced.
+- **The Undo button in a message** goes once you make another change, so it can't undo the wrong one.
+- **Phone headings** show just the holiday's name in a break, and keep the week number on small phones.
+
 ## [1.35.1] — 2026-12-24
 ### Fixed
 - **Privacy Mode on a phone:** the Week tab blurs event names too.

@@ -3,6 +3,7 @@
 import { rowTimes } from '../../periods/format';
 import { cellKey, type AcademicYearBinder } from '../../types/planner';
 import { resolveSchedule, resolveSlot } from '../../engine/cycleEngine';
+import { eventLabel } from '../../engine/events';
 import { exportText } from '../../engine/richText';
 
 function icsEscape(str: string): string {
@@ -52,13 +53,24 @@ export function generateIcsContent(
           `SUMMARY:${icsEscape(day.classification.pause.title)}`,
           'END:VEVENT',
         );
-        continue;
       }
-
-      if (!day.isInstructional) continue;
 
       for (const [pi, period] of binder.periods.entries()) {
         const slot = resolveSlot(binder, day, period);
+        // A whole-day event on a day without lessons is one all-day entry
+        const allDay = day.isInstructional ? [] : slot.events.filter((e) => e.wholeDay);
+        for (const ev of allDay) {
+          lines.push(
+            'BEGIN:VEVENT',
+            `UID:${day.iso}-${ev.id}@mvplanner`,
+            `DTSTAMP:${stamp}`,
+            `DTSTART;VALUE=DATE:${day.iso.replace(/-/g, '')}`,
+            `SUMMARY:${icsEscape(eventLabel(ev))}`,
+            ...(ev.place ? [`LOCATION:${icsEscape(ev.place)}`] : []),
+            'END:VEVENT',
+          );
+        }
+        const banners = slot.banners.filter((b) => !allDay.some((e) => eventLabel(e) === b));
         const plan = binder.cellPlans[cellKey(day.iso, period.id)];
         const text = plan?.text.trim() ? exportText(plan.text.trim()) : '';
         // A lesson that doesn't happen shows what replaces it, not the class
@@ -66,7 +78,7 @@ export function generateIcsContent(
         const titleParts: string[] = [];
         if (cancelled) titleParts.push(slot.exceptionLabel!);
         else if (slot.course) titleParts.push(slot.course.code);
-        else if (slot.banners.length > 0) titleParts.push(slot.banners[0]);
+        else if (banners.length > 0) titleParts.push(banners[0]);
         else if (text) titleParts.push(period.label);
         else continue;
 
@@ -78,11 +90,11 @@ export function generateIcsContent(
         const startT = t.start ?? (period.kind === 'divider' ? '11:45' : '08:00');
         const endT = t.end ?? (period.kind === 'divider' ? t.start ?? '12:30' : '09:00');
         const descParts: string[] = [];
-        const others = slot.banners.filter((b) => b !== titleParts[0]);
+        const others = banners.filter((b) => b !== titleParts[0]);
         if (cancelled) descParts.push(`No ${cancelled.code} lesson`);
         if (others.length > 0) descParts.push(others.join(' · '));
         if (text) descParts.push(text);
-        const place = cancelled ? slot.replacedBy?.place : slot.course?.room ?? slot.events.find((e) => e.place)?.place;
+        const place = cancelled ? slot.replacedBy?.place : slot.replacedBy?.place || slot.course?.room || slot.events.find((e) => e.place && !allDay.includes(e))?.place;
 
         lines.push(
           'BEGIN:VEVENT',
