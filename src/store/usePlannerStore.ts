@@ -33,6 +33,7 @@ import { modKey } from '../platform/keys';
 import { nextCellPlan } from '../engine/clearLessons';
 import { sanitizeThemeList, MAX_CUSTOM_THEMES } from '../themes/engine';
 import { mergeTimerPresets, sanitizeTimerPresets, type TimerConfig } from '../engine/testTimer';
+import { saveVersion } from '../services/savedVersions';
 import { DEFAULT_PRINT_LOOK, type PrintLook, type ThemeDef } from '../themes/types';
 import { withClassTools } from '../engine/classroomTools';
 import {
@@ -87,6 +88,8 @@ interface PlannerState {
   enableLocalLock: (passphrase: string) => Promise<void>;
   disableLocalLock: () => Promise<void>;
   dismissRecovery: () => void;
+  /** Another tab may have saved: load its copy, unless this tab has edits of its own still to save. */
+  checkOtherTabs: () => Promise<void>;
 
   // Navigation & UI
   setWeekIndex: (idx: number) => void;
@@ -212,6 +215,24 @@ let persistTimer: ReturnType<typeof setTimeout> | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 /** While unreadable data is being kept aside, nothing is written over the main key until it is. */
 let persistBlocked = false;
+/** The dirtyRevision last saved or loaded. Equal to the current one = nothing to save, so nothing is written. */
+let savedRev = 0;
+/** Which copy in this browser's storage this tab last saved or loaded (see storedToken). */
+let myToken: string | null = null;
+/** Another tab saved while this one had edits to save: keep that copy before saving over it. */
+let otherTabSaved = false;
+/** Saves run one after another, so an older one can never finish last. */
+let saveQueue: Promise<void> = Promise.resolve();
+
+/** Tells the copies in storage apart: the save stamp, or the random part of a locked copy. */
+function storedToken(stored: unknown): string | null {
+  if (!stored) return null;
+  if (isEncryptedEnvelope(stored)) return `locked:${stored.iv}`;
+  return `plain:${(stored as PlannerWorkspace).updatedAt ?? ''}`;
+}
+
+/** Tabs of this browser tell each other when they save. */
+const tabs = typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('mvplanner-saved') : null;
 
 function describeStorageError(err: unknown): string {
   const name = err instanceof DOMException || err instanceof Error ? err.name : '';
@@ -243,21 +264,96 @@ export function editStamp(previous: string | undefined, at: string = now()): str
 const initialWorkspace = createInitialWorkspace();
 
 export const usePlannerStore = create<PlannerState>((set, get) => {
-  /** Saves to IndexedDB now (encrypted when the passphrase lock is on). */
-  const persistNow = async (workspace: PlannerWorkspace, passphrase: string | null) => {
-    if (persistBlocked) {
-      set({ localSaveStatus: 'idle' });
-      return;
+  /** Before saving over another tab's copy: keep it in Saved versions. False = don't save. */
+  const keepOtherTabsCopy = async (passphrase: string | null): Promise<boolean> => {
+    const stored: unknown = await idbGet(IDB_KEY);
+    if (!stored || storedToken(stored) === myToken) return true;
+    let theirs: PlannerWorkspace | null = null;
+    if (isEncryptedEnvelope(stored)) {
+      try {
+        theirs = passphrase ? await decryptJSON<PlannerWorkspace>(stored, passphrase) : null;
+      } catch {
+        /* a different passphrase */
+      }
+      if (!theirs) {
+        // Locked in the other tab: never save an unlocked copy over it. Lock this tab too.
+        lockThisTab(stored);
+        return false;
+      }
+    } else theirs = normaliseWorkspace(stored);
+    if (theirs) {
+      await saveVersion(theirs, 'before-restore', passphrase);
+      get().showToast('Another MVPlanner tab had changes too. That copy is in ⚙ Settings → Saved versions.');
     }
-    try {
-      await idbSet(IDB_KEY, passphrase ? await encryptJSON(workspace, passphrase) : workspace);
-      set({ localSaveStatus: 'saved', lastLocalSavedAt: now(), saveError: null });
-    } catch (err) {
-      console.error('Failed to persist workspace to IndexedDB:', err);
-      const first = get().saveError === null;
-      set({ localSaveStatus: 'idle', saveError: describeStorageError(err) });
-      if (first) get().showToast(`Not saved: ${describeStorageError(err)} Download a backup from ⚙ Settings → Sync & backup.`);
-    }
+    return true;
+  };
+
+  const lockThisTab = (envelope: EncryptedEnvelope) => {
+    const workspace = createInitialWorkspace();
+    myToken = storedToken(envelope);
+    savedRev = get().dirtyRevision;
+    set({ workspace, locked: true, lockedEnvelope: envelope, lockPassphrase: null, selectedCell: null, past: [], future: [], editGroup: null });
+  };
+
+  /** Shows a copy just read from storage. Nothing needs saving afterwards. */
+  const loadStored = (ws: PlannerWorkspace, stored: unknown, passphrase: string | null) => {
+    const state = get();
+    const active = ws.binders[ws.activeBinderId];
+    const samePage = state.hydrated && !state.locked && active.id === state.workspace.activeBinderId;
+    // A new revision, so a linked sync file gets this copy as well
+    const dirtyRevision = state.hydrated && !state.locked ? state.dirtyRevision + 1 : state.dirtyRevision;
+    myToken = storedToken(stored);
+    savedRev = dirtyRevision;
+    otherTabSaved = false;
+    set({
+      workspace: ws,
+      hydrated: true,
+      locked: false,
+      lockedEnvelope: null,
+      lockPassphrase: passphrase,
+      dirtyRevision,
+      past: [],
+      future: [],
+      editGroup: null,
+      ...(samePage ? {} : { ...todayNav(active), selectedCell: null }),
+    });
+  };
+
+  /** Saves to IndexedDB (encrypted when the passphrase lock is on), if there is anything to save. */
+  const persistNow = (): Promise<void> => {
+    const run = async () => {
+      // Before the saved plans are loaded, or while they are locked, what's in memory is only the demo.
+      const ready = () => get().hydrated && !get().locked && !persistBlocked;
+      if (!ready()) {
+        set({ localSaveStatus: 'idle' });
+        return;
+      }
+      if (get().dirtyRevision === savedRev) return;
+      try {
+        if (otherTabSaved) {
+          if (!(await keepOtherTabsCopy(get().lockPassphrase))) {
+            set({ localSaveStatus: 'idle' });
+            return;
+          }
+          otherTabSaved = false;
+        }
+        const { workspace, lockPassphrase, dirtyRevision } = get();
+        const data = lockPassphrase ? await encryptJSON(workspace, lockPassphrase) : workspace;
+        if (!ready()) return;
+        await idbSet(IDB_KEY, data);
+        myToken = storedToken(data);
+        savedRev = dirtyRevision;
+        tabs?.postMessage(myToken);
+        set({ localSaveStatus: 'saved', lastLocalSavedAt: now(), saveError: null });
+      } catch (err) {
+        console.error('Failed to persist workspace to IndexedDB:', err);
+        const first = get().saveError === null;
+        set({ localSaveStatus: 'idle', saveError: describeStorageError(err) });
+        if (first) get().showToast(`Not saved: ${describeStorageError(err)} Download a backup from ⚙ Settings → Sync & backup.`);
+      }
+    };
+    saveQueue = saveQueue.then(run);
+    return saveQueue;
   };
 
   const schedulePersist = () => {
@@ -265,8 +361,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     set({ localSaveStatus: 'saving' });
     persistTimer = setTimeout(() => {
       persistTimer = null;
-      const { workspace, lockPassphrase } = get();
-      void persistNow(workspace, lockPassphrase);
+      void persistNow();
     }, 250);
   };
 
@@ -334,8 +429,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         clearTimeout(persistTimer);
         persistTimer = null;
       }
-      const { workspace, lockPassphrase } = get();
-      await persistNow(workspace, lockPassphrase);
+      await persistNow();
     },
 
     hydrate: async () => {
@@ -356,12 +450,13 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         return;
       }
       if (isEncryptedEnvelope(stored)) {
+        myToken = storedToken(stored);
         set({ hydrated: true, locked: true, lockedEnvelope: stored });
         return;
       }
       const ws = normaliseWorkspace(stored);
       if (ws) {
-        set({ workspace: ws, hydrated: true, ...todayNav(ws.binders[ws.activeBinderId]) });
+        loadStored(ws, stored, null);
         return;
       }
       // Unreadable: keep it aside before anything can be saved over it.
@@ -380,19 +475,47 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
 
     dismissRecovery: () => set({ recovery: null }),
 
+    checkOtherTabs: () => {
+      const run = async () => {
+        if (!get().hydrated || persistBlocked) return;
+        let stored: unknown;
+        try {
+          stored = await idbGet(IDB_KEY);
+        } catch {
+          return; // storage can't be read: saving reports it
+        }
+        const token = storedToken(stored);
+        if (!token || token === myToken) return;
+        if (!get().locked && get().dirtyRevision !== savedRev) {
+          otherTabSaved = true;
+          return;
+        }
+        if (isEncryptedEnvelope(stored)) {
+          const passphrase = get().lockPassphrase;
+          const rev = get().dirtyRevision;
+          const opened = passphrase
+            ? await decryptJSON<PlannerWorkspace>(stored, passphrase).then(normaliseWorkspace, () => null)
+            : null;
+          if (get().dirtyRevision !== rev) otherTabSaved = true; // edited meanwhile
+          else if (opened) loadStored(opened, stored, passphrase);
+          else lockThisTab(stored);
+          return;
+        }
+        const ws = normaliseWorkspace(stored);
+        if (ws) loadStored(ws, stored, null);
+      };
+      // In the same queue as saves, so it never reads a copy from before this tab's own save
+      saveQueue = saveQueue.then(run).catch((err: unknown) => console.error('Could not check other tabs:', err));
+      return saveQueue;
+    },
+
     unlockWithPassphrase: async (passphrase: string) => {
       const env = get().lockedEnvelope;
       if (!env) return false;
       try {
         const ws = normaliseWorkspace(await decryptJSON<PlannerWorkspace>(env, passphrase));
         if (!ws) return false;
-        set({
-          workspace: ws,
-          locked: false,
-          lockedEnvelope: null,
-          lockPassphrase: passphrase,
-          ...todayNav(ws.binders[ws.activeBinderId]),
-        });
+        loadStored(ws, env, passphrase);
         return true;
       } catch {
         return false;
@@ -802,9 +925,24 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
   };
 });
 
+// Another tab saved, or this tab is looked at again (a sleeping tab can miss the message)
+if (typeof window !== 'undefined') {
+  const check = () => void usePlannerStore.getState().checkOtherTabs();
+  tabs?.addEventListener('message', check);
+  window.addEventListener('pageshow', check);
+  window.addEventListener('focus', check);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') check();
+  });
+}
+
 /** Test helper: lets a test start from a clean store. */
 export function __resetPersistForTests() {
   persistBlocked = false;
+  savedRev = 0;
+  myToken = null;
+  otherTabSaved = false;
+  saveQueue = Promise.resolve();
   if (persistTimer) clearTimeout(persistTimer);
   persistTimer = null;
 }

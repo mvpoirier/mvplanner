@@ -44,7 +44,7 @@ beforeEach(() => {
   const workspace = createInitialWorkspace();
   const demo = workspace.binders[workspace.activeBinderId];
   workspace.binders[demo.id] = { ...demo, cellPlans: {}, weeklyNotes: {} };
-  usePlannerStore.setState({ ...initial, workspace, past: [], future: [], editGroup: null }, true);
+  usePlannerStore.setState({ ...initial, hydrated: true, workspace, past: [], future: [], editGroup: null }, true);
 });
 
 describe('undo', () => {
@@ -274,5 +274,80 @@ describe('v1.24.2 tasks safety (review 14 and 12.6)', () => {
     expect(normaliseWorkspace(ws)!.binders[id].tasks).toHaveLength(2); // never twice
     const cloneId = store().cloneBinderToNewYear(id, 'Next', '2027-08-20', '2028-06-20', '2027-08-20');
     expect(store().workspace.binders[cloneId].notesMerged).toBe(true);
+  });
+});
+
+describe('never saves over plans it has not loaded', () => {
+  const saved = (words: string, at: string) => {
+    const ws = structuredClone(store().workspace);
+    const b = ws.binders[ws.activeBinderId];
+    ws.binders[b.id] = { ...b, cellPlans: { [KEY]: { text: words, ink: 'pencil' } } };
+    return { ...ws, updatedAt: at };
+  };
+  const savedText = () => {
+    const ws = db.get(IDB_KEY) as PlannerWorkspace;
+    return ws.binders[ws.activeBinderId].cellPlans[KEY]?.text;
+  };
+
+  it('leaves locked plans alone while the lock screen shows', async () => {
+    const { encryptJSON } = await import('../../store/cryptoLock');
+    db.set(IDB_KEY, await encryptJSON(saved('Secret', '2026-12-01T00:00:00.000Z'), 'pw'));
+    usePlannerStore.setState({ hydrated: false });
+    await store().hydrate();
+    expect(store().locked).toBe(true);
+    await store().flushPersist();
+    expect(isEncryptedEnvelope(db.get(IDB_KEY))).toBe(true);
+    expect(await store().unlockWithPassphrase('pw')).toBe(true);
+    expect(text(KEY)).toBe('Secret');
+    store().updateCellPlan(D, P, { text: 'Secret 2' });
+    await store().flushPersist();
+    expect(isEncryptedEnvelope(db.get(IDB_KEY))).toBe(true);
+  });
+
+  it('writes nothing before the saved plans have loaded', async () => {
+    db.set(IDB_KEY, saved('Mine', '2026-12-01T00:00:00.000Z'));
+    usePlannerStore.setState({ hydrated: false });
+    await store().flushPersist();
+    expect(savedText()).toBe('Mine');
+  });
+
+  it('a tab with no edits never saves its older copy, and picks up the other tab’s', async () => {
+    db.set(IDB_KEY, saved('Old', '2026-12-01T00:00:00.000Z'));
+    await store().hydrate();
+    db.set(IDB_KEY, saved('New from tab 2', '2026-12-02T00:00:00.000Z'));
+    await store().flushPersist();
+    expect(savedText()).toBe('New from tab 2');
+    await store().checkOtherTabs();
+    expect(text(KEY)).toBe('New from tab 2');
+    store().updateCellPlan(D, P, { text: 'Edited here' });
+    await store().flushPersist();
+    expect(savedText()).toBe('Edited here');
+    expect(await listVersions()).toHaveLength(0);
+  });
+
+  it('keeps the other tab’s copy when both have edits', async () => {
+    db.set(IDB_KEY, saved('Old', '2026-12-01T00:00:00.000Z'));
+    await store().hydrate();
+    store().updateCellPlan(D, P, { text: 'Mine' });
+    db.set(IDB_KEY, saved('Theirs', '2026-12-02T00:00:00.000Z'));
+    await store().checkOtherTabs();
+    await store().flushPersist();
+    expect(savedText()).toBe('Mine');
+    const [v] = await listVersions();
+    const kept = v.data as PlannerWorkspace;
+    expect(kept.binders[kept.activeBinderId].cellPlans[KEY].text).toBe('Theirs');
+  });
+
+  it('locks this tab when the lock was turned on in another', async () => {
+    const { encryptJSON } = await import('../../store/cryptoLock');
+    db.set(IDB_KEY, saved('Open', '2026-12-01T00:00:00.000Z'));
+    await store().hydrate();
+    db.set(IDB_KEY, await encryptJSON(saved('Now locked', '2026-12-02T00:00:00.000Z'), 'pw'));
+    await store().checkOtherTabs();
+    expect(store().locked).toBe(true);
+    await store().flushPersist();
+    expect(isEncryptedEnvelope(db.get(IDB_KEY))).toBe(true);
+    expect(await store().unlockWithPassphrase('pw')).toBe(true);
+    expect(text(KEY)).toBe('Now locked');
   });
 });

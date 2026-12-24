@@ -10,6 +10,12 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.34.2] — 2026-12-24
+### Fixed
+- **Passphrase lock:** leaving or hiding the tab at the lock screen no longer replaces your saved plans with the demo.
+- **Two MVPlanner tabs:** open tabs now keep in step. An edit in one shows in the others, a tab with no edits never saves, and an old tab can no longer put its older copy back. If two tabs change at the same moment, the other copy is kept in Saved versions. Turning the passphrase lock on in one tab locks the others.
+- **Slow loading:** leaving the page before your plans have loaded no longer saves the demo over them.
+
 ## [1.34.1] — 2026-12-15
 ### Fixed
 - **Search** now finds notes written before the first week or after the last week of the school year.
