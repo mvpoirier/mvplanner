@@ -46,6 +46,7 @@ import {
   parseIcsExceptions,
   type ParsedExceptionCandidate,
 } from '../services/calendarExceptionImporter';
+import { newRowId } from '../periods/format';
 import { useModal } from '../hooks/useModal';
 import { CLASS_SWATCHES, CYCLE_PRESETS } from '../presets/cycles';
 
@@ -199,8 +200,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
   };
 
   const addPeriodRow = (kind: PeriodRow['kind']) => {
-    const num = draft.periods.filter((p) => p.kind === kind).length + 1;
-    const id = kind === 'divider' ? `DIV${num}` : kind === 'banner' ? `SLOT${num}` : `P${num}`;
+    const { id, num } = newRowId(draft.periods, kind);
     const row: PeriodRow = {
       id,
       label: kind === 'divider' ? `BREAK ${num}` : id,

@@ -674,10 +674,10 @@ body {
 .tt-hdr-corner .wk-n { display: block; font-size: 17px; font-weight: 800; color: #1d3f7a; }
 .tt-hdr-corner .wk-of { display: block; font-size: 7.5px; color: #94a3b8; }
 html[data-themed] .tt-hdr-corner .wk-k, html[data-themed] .tt-hdr-corner .wk-of { color: var(--th-muted); }
-html[data-themed] .tt-hdr-corner .wk-n { color: var(--th-title); }
+html[data-themed] .tt-hdr-corner .wk-n { color: var(--th-title-ink); }
 .tt-hdr-corner .wk-bar { display: block; width: 70%; height: 3px; margin: 2px auto 0; border-radius: 3px; background: rgba(100, 116, 139, 0.25); overflow: hidden; }
 .tt-hdr-corner .wk-bar > span { display: block; height: 100%; background: #1d3f7a; }
-html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
+html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title-ink); }
 .tt-hdr-corner .wk-k { white-space: normal; }
 .row-hdr-top  { height: 24px; }
 .row-hdr-date { height: 20px; }

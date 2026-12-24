@@ -1,5 +1,10 @@
 /* Events and break notes (v1.23.0) */
 
+/* Dark pages: event names take more of the page's light text colour, or they sink into the background */
+html[data-th-dark="1"] { --ev-ink: 32%; }
+/* A break note is read against the break row's own colour (black in some themes) */
+html[data-themed] .tt-divider-row td:not([data-cls]):not(.ev-band) .tt-break-note { color: var(--th-break-ink); }
+
 /* A chip on a lesson or free period: the lesson stays */
 .ev-chip {
   --ev: #7c3aed;
@@ -20,7 +25,7 @@
   cursor: pointer;
   box-shadow: inset 3px 0 0 var(--ev);
   background: color-mix(in srgb, var(--ev) 18%, var(--th-paper, #fff));
-  color: color-mix(in srgb, var(--ev) 72%, var(--th-text, #000));
+  color: color-mix(in srgb, var(--ev) var(--ev-ink, 72%), var(--th-text, #000));
   font-family: inherit;
   text-transform: none;
   letter-spacing: 0;
@@ -45,7 +50,7 @@
     color-mix(in srgb, var(--ev) 22%, var(--th-paper, #fff)) 0 7px,
     color-mix(in srgb, var(--ev) 11%, var(--th-paper, #fff)) 7px 14px
   );
-  color: color-mix(in srgb, var(--ev) 72%, var(--th-text, #000));
+  color: color-mix(in srgb, var(--ev) var(--ev-ink, 72%), var(--th-text, #000));
   box-shadow: inset 0 0 0 1.5px var(--ev);
   cursor: pointer;
 }
@@ -72,6 +77,8 @@
   color: inherit;
   cursor: pointer;
 }
+.cancelled-plan { margin-top: 2px; font-size: 9.5px; font-style: italic; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cancelled-move { --ev: #b45309; }
 .ev-move:hover { background: color-mix(in srgb, var(--ev) 10%, var(--th-paper, #fff)); }
 
 /* Break rows: a typed note, and events as a coloured band */
@@ -100,7 +107,7 @@
 .tt-divider-row td.ev-band {
   background: color-mix(in srgb, var(--ev) 30%, var(--th-paper, #fff)) !important;
   box-shadow: inset 0 0 0 1.5px var(--ev);
-  color: color-mix(in srgb, var(--ev) 70%, var(--th-text, #000)) !important;
+  color: color-mix(in srgb, var(--ev) var(--ev-ink, 72%), var(--th-text, #000)) !important;
   cursor: pointer;
 }
 .tt-divider-row td.ev-band.replace {
@@ -193,7 +200,7 @@
 .ph-break.ev {
   background: color-mix(in srgb, var(--ev) 26%, var(--th-paper, #fff)) !important;
   box-shadow: inset 0 0 0 1.5px var(--ev);
-  color: color-mix(in srgb, var(--ev) 70%, var(--th-text, #000)) !important;
+  color: color-mix(in srgb, var(--ev) var(--ev-ink, 72%), var(--th-text, #000)) !important;
 }
 .ph-break.ev.replace {
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ev) 28%, var(--th-paper, #fff)) 0 8px, color-mix(in srgb, var(--ev) 14%, var(--th-paper, #fff)) 8px 16px) !important;
@@ -206,7 +213,7 @@
   padding: 4px 8px;
   font-weight: 800;
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ev) 24%, var(--th-paper, #fff)) 0 8px, color-mix(in srgb, var(--ev) 12%, var(--th-paper, #fff)) 8px 16px);
-  color: color-mix(in srgb, var(--ev) 72%, var(--th-text, #000));
+  color: color-mix(in srgb, var(--ev) var(--ev-ink, 72%), var(--th-text, #000));
   box-shadow: inset 0 0 0 1.5px var(--ev);
 }
 .ph-sheet-events { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0 8px; }

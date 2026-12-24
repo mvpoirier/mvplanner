@@ -16,7 +16,7 @@ import {
   type ResolvedWeek,
 } from '../../engine/cycleEngine';
 import { plainText, richLineHtml } from '../../engine/richText';
-import { eventLabel } from '../../engine/events';
+import { eventLabel, topRowId } from '../../engine/events';
 import { printHtmlDocument, type PrintOutcome } from './printHtml';
 import { escHtml, safeColor } from '../../engine/html';
 import { unitTagText } from '../../engine/unitsAndSequences';
@@ -48,7 +48,7 @@ function getSlotBg(
   const empty = theme ? 'var(--th-empty)' : '#e2e4e8';
   const soft = (hex: string) => (theme ? softBg(hex, theme) : hex);
   if (slot.exceptionKind === 'full') {
-    return periodId === 'AM' ? { bg: '#f6df00' } : { bg: theme ? empty : '#e5e7eb' };
+    return periodId === topRowId(binder.periods) ? { bg: '#f6df00' } : { bg: theme ? empty : '#e5e7eb' };
   }
   if (slot.exceptionKind === 'cohort' || slot.exceptionKind === 'blocked') {
     return { bg: '#f8ecd0', striped: true };
@@ -178,10 +178,14 @@ function renderPrintTable(
             })
             .join('');
 
+          // A lesson that doesn't happen keeps its plan: its first line prints, as on screen
+          const kept = plainText(plan?.text ?? '').trim().split('\n')[0] ?? '';
+          const keptPlan = kept ? `<div style="font-size:7.5pt;font-style:italic;margin-top:2px">${esc(kept)}</div>` : '';
+
           let inner = '';
           if (slot.exceptionKind === 'full') {
             // No school: the holiday's name, and any events or notes on that day
-            inner = `${period.id === 'AM' ? `<div class="slot-center">${esc(slot.exceptionLabel ?? '')}</div>` : ''}${
+            inner = `${period.id === topRowId(binder.periods) ? `<div class="slot-center">${esc(slot.exceptionLabel ?? '')}</div>` : ''}${
               chips || notesHtml ? `<div class="slot-inner">${chips}<div>${notesHtml}</div></div>` : ''
             }`;
           } else if (slot.replacedBy && slot.exceptionKind === 'blocked') {
@@ -190,13 +194,15 @@ function renderPrintTable(
             inner = `<div class="slot-center pt-evrep" style="color:color-mix(in srgb, ${c} 72%, #000)">
               <div style="font-weight:800;font-size:9pt">${esc(eventLabel(ev))}</div>
               <div style="font-size:7.5pt;font-weight:600">${slot.course ? `Lesson cancelled · <s>${esc(slot.course.code)}</s>` : ''}${ev.place ? `${slot.course ? ' · ' : ''}${esc(ev.place)}` : ''}</div>
+              ${keptPlan}
             </div>`;
             const bg = `background:repeating-linear-gradient(135deg,color-mix(in srgb, ${c} 20%, #fff) 0 5px,color-mix(in srgb, ${c} 10%, #fff) 5px 10px);box-shadow:inset 0 0 0 1px ${c};`;
             return `<td class="slot-td pt-evcell" style="${bg}">${inner}</td>`;
           } else if (slot.exceptionKind === 'cohort' || slot.exceptionKind === 'blocked') {
-            inner = `<div class="slot-inner">
+            inner = `<div class="slot-inner">${chips}
               ${slot.course ? `<div class="course-tag" style="opacity:0.55;text-decoration:line-through">${esc(slot.course.code)}</div>` : ''}
               <div style="font-size:8.5pt;font-weight:700;color:#78350f;margin-top:2px">${esc(slot.exceptionLabel ?? '')}</div>
+              ${keptPlan}
             </div>`;
           } else {
             const unitTag = unitTagText(binder, plan);

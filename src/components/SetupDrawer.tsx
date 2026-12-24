@@ -4,10 +4,11 @@
 import React, { useState } from 'react';
 import { Calendar, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import type { AcademicYearBinder, CalendarException } from '../types/planner';
+import { longDate } from '../engine/dateUtils';
 import { BEHAVIOR_LABELS } from '../engine/exceptionResolver';
 import { openEventsList } from './EventEditor';
-import { usePlannerStore } from '../store/usePlannerStore';
 import { useModal } from '../hooks/useModal';
+import { useDayChange } from './DayChangeDialog';
 
 interface SetupDrawerProps {
   open: boolean;
@@ -16,8 +17,6 @@ interface SetupDrawerProps {
 }
 
 export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder }) => {
-  const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
-  const showToast = usePlannerStore((s) => s.showToast);
 
   const [tab, setTab] = useState<'exceptions' | 'recurring' | 'grid'>('exceptions');
   const [title, setTitle] = useState('');
@@ -28,18 +27,20 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
   const [periodId, setPeriodId] = useState('P1');
 
 
+  const yearGroups = [...new Set(Object.values(binder.courses).map((c) => c.yearGroup).filter((y): y is string => !!y))].sort();
+  const dayChange = useDayChange(binder);
   const panelRef = useModal<HTMLDivElement>(open, onClose);
   if (!open) return null;
 
   const handleAddException = () => {
-    if (!title.trim() || !start) return;
+    if (!title.trim() || !start || (behavior === 'cohort_override' && !yearGroups.length)) return;
     const ex: CalendarException = {
       id: `ex-${Date.now()}`,
       title: title.trim(),
       start,
       end: end >= start ? end : start,
       behavior,
-      yearGroups: behavior === 'cohort_override' ? [yearGroup] : undefined,
+      yearGroups: behavior === 'cohort_override' ? [yearGroups.includes(yearGroup) ? yearGroup : yearGroups[0]] : undefined,
       periodIds:
         behavior === 'partial_block'
           ? [periodId]
@@ -48,16 +49,15 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
             : undefined,
       bellLabel: behavior === 'custom_bell' ? title.trim() : undefined,
     };
-    updateActiveBinder((b) => {
-      b.exceptions.push(ex);
-      return b;
+    dayChange.propose([...binder.exceptions, ex], `Added “${ex.title}”.`, () => {
+      setTitle('');
+      setEnd(start); // so the next one doesn't start with this one's last day
     });
-    setTitle('');
-    showToast(`Added "${ex.title}" — cycle letters & teaching weeks recalculated automatically.`);
   };
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex justify-end">
+      {dayChange.dialog}
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Quick schedule setup" className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col">
         <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200">
           <div className="flex items-center gap-2">
@@ -125,15 +125,19 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       type="date"
+                      aria-label="First day"
                       value={start}
                       onChange={(e) => {
                         setStart(e.target.value);
-                        if (e.target.value > end) setEnd(e.target.value);
+                        // One day off stays one day off
+                        if (end === start || e.target.value > end) setEnd(e.target.value);
                       }}
                       className="rounded border border-slate-300 bg-white px-2 py-1"
                     />
                     <input
                       type="date"
+                      aria-label="Last day"
+                      min={start}
                       value={end}
                       onChange={(e) => setEnd(e.target.value)}
                       className="rounded border border-slate-300 bg-white px-2 py-1"
@@ -152,13 +156,23 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
                   </select>
 
                   {behavior === 'cohort_override' && (
-                    <input
-                      type="text"
-                      value={yearGroup}
-                      onChange={(e) => setYearGroup(e.target.value)}
-                      placeholder="Affected Year Group (e.g. Y13)"
-                      className="w-full rounded border border-slate-300 bg-white px-2 py-1"
-                    />
+                    // Only year groups your classes use: any other would change nothing
+                    yearGroups.length ? (
+                      <select
+                        value={yearGroups.includes(yearGroup) ? yearGroup : yearGroups[0]}
+                        onChange={(e) => setYearGroup(e.target.value)}
+                        aria-label="Year group with no lessons"
+                        className="w-full rounded border border-slate-300 bg-white px-2 py-1"
+                      >
+                        {yearGroups.map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <p className="text-slate-600">None of your classes has a year group yet. Add them in Edit schedule → Classes first.</p>
+                    )
                   )}
                   {behavior === 'partial_block' && (
                     <select
@@ -197,21 +211,20 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
                   >
                     <div>
                       <div className="font-semibold text-slate-900">{ex.title}</div>
-                      <div className="text-[10.5px] text-slate-500 font-mono">
-                        {ex.start}
-                        {ex.end !== ex.start ? ` → ${ex.end}` : ''} · {ex.behavior}
+                      <div className="text-[10.5px] text-slate-500">
+                        {longDate(ex.start)}
+                        {ex.end && ex.end !== ex.start ? ` to ${longDate(ex.end)}` : ''} · {BEHAVIOR_LABELS[ex.behavior]}
                       </div>
                     </div>
                     {!binder.archived && (
                       <button
                         type="button"
                         onClick={() =>
-                          updateActiveBinder((b) => {
-                            b.exceptions = b.exceptions.filter((x) => x.id !== ex.id);
-                            return b;
-                          })
+                          dayChange.propose(binder.exceptions.filter((x) => x.id !== ex.id), `Removed “${ex.title}”.`)
                         }
-                        className="text-slate-500 hover:text-red-600 cursor-pointer"
+                        aria-label={`Remove ${ex.title}`}
+                        title="Remove"
+                        className="p-1 text-slate-500 hover:text-red-600 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

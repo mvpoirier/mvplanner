@@ -234,6 +234,9 @@ export function themeVars(t: ThemeDef, chosenCoverHex: string): Record<string, s
     '--th-grid-outer': mix(c.grid, c.text, 0.45),
     '--th-title': c.title,
     '--th-title-text': readableOn(c.title, '#1f2937', '#ffffff'),
+    // The title colour used as writing on the page (the week number): some themes have a white title bar
+    '--th-title-ink': readable(c.title, c.paper),
+    '--th-break-ink': readable(c.inkBlue, c.breaks),
     '--th-ink': c.text,
     '--th-ink-blue': c.inkBlue,
     '--th-ink-red': c.inkRed,

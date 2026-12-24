@@ -85,6 +85,37 @@ export const ReplacedSlot: React.FC<{
   </div>
 );
 
+/** A lesson that doesn't happen (its year group is out, or part of the day is blocked): the plan kept, and a Move button. */
+export const CancelledLesson: React.FC<{
+  label: string | null;
+  code: string | null;
+  planLine: string;
+  canMove: boolean;
+  onMove: () => void;
+}> = ({ label, code, planLine, canMove, onMove }) => (
+  <>
+    {code && (
+      <div className="course-tag opacity-60 line-through">
+        <span>{code}</span>
+      </div>
+    )}
+    <div className="text-[9.5px] font-bold text-amber-950 mt-0.5 leading-tight">{label}</div>
+    {planLine && <div className="cancelled-plan">{planLine}</div>}
+    {canMove && (
+      <button
+        type="button"
+        className="ev-move cancelled-move"
+        onClick={(e) => {
+          e.stopPropagation();
+          onMove();
+        }}
+      >
+        ↪ Move plan to next {code} lesson
+      </button>
+    )}
+  </>
+);
+
 /** The box for typing a break note. Enter or clicking away saves, Esc cancels; 🔔 = remind me. */
 export const BreakNoteInput: React.FC<{
   initial: string;
@@ -288,7 +319,7 @@ export const CellMenu: React.FC<{
           )}
         </>
       )}
-      {writable && (
+      {!binder.archived && day.inBinderRange && (
         <button type="button" role="menuitem" onClick={act(() => openEventEditor({ date: day.iso, periodId: period.id }))}>
           📅 Add event here…
         </button>
@@ -298,7 +329,7 @@ export const CellMenu: React.FC<{
           ✏️ Edit “{eventLabel(ev)}”
         </button>
       ))}
-      {slot.replacedBy && slot.course && !binder.archived && (plan?.text.trim() || plan?.unit) && (
+      {slot.exceptionKind && slot.course && !binder.archived && (plan?.text.trim() || plan?.unit) && (
         <button type="button" role="menuitem" onClick={act(() => onMove(day.iso, period.id))}>
           ↪ Move plan to next {slot.course.code} lesson
         </button>

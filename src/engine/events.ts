@@ -11,7 +11,7 @@ import type {
   RecurringWeekdayRule,
 } from '../types/planner';
 import { addDays, diffDays, mondayOf, shortDate, weekdayOf } from './dateUtils';
-import { listValidCourseSlots, smartBumpForward } from './smartBumpEngine';
+import { followSequences, listValidCourseSlots, smartBumpForward } from './smartBumpEngine';
 
 /** The day facts an event needs (a ResolvedDay fits). */
 export interface EventDay {
@@ -135,6 +135,18 @@ export function rowForTime(periods: PeriodRow[], at: string): string | null {
   return best ?? periods[0].id;
 }
 
+/** The row for day-wide things (a holiday's name, a banner): the morning row, or the first lesson row if there is none. */
+export function topRowId(periods: PeriodRow[]): string | null {
+  return (periods.find((p) => p.id === 'AM') ?? periods.find((p) => p.kind !== 'divider') ?? periods[0])?.id ?? null;
+}
+
+/** Row ids that this timetable really has. When none of them exist here, the top row, so nothing goes missing. */
+export function rowsHere(ids: string[], periods: PeriodRow[]): string[] {
+  const known = ids.filter((id) => periods.some((p) => p.id === id));
+  const top = topRowId(periods);
+  return known.length || !top ? known : [top];
+}
+
 /** Which row ids the event covers on a day (for the given timetable rows). */
 export function rowsOf(ev: PlannerEvent, periods: PeriodRow[]): string[] {
   if (ev.wholeDay) {
@@ -146,7 +158,7 @@ export function rowsOf(ev: PlannerEvent, periods: PeriodRow[]): string[] {
     const r = rowForTime(periods, ev.at);
     return r ? [r] : [];
   }
-  return ev.rows;
+  return ev.rows.length ? rowsHere(ev.rows, periods) : [];
 }
 
 /** Events on this row of this day, Replace ones first. */
@@ -190,7 +202,7 @@ export function describeRepeat(ev: PlannerEvent): string {
 export function describeRows(ev: PlannerEvent, periods: PeriodRow[]): string {
   if (ev.wholeDay) return 'Whole day';
   if (ev.at) return `At ${ev.at}`;
-  return ev.rows.map((id) => periods.find((p) => p.id === id)?.label ?? id).join(', ');
+  return rowsOf(ev, periods).map((id) => periods.find((p) => p.id === id)?.label ?? id).join(', ');
 }
 
 /** The next day (from `fromIso`) the event happens, within the next ~400 days, or null. */
@@ -358,5 +370,5 @@ export function moveReplacedLesson(
     plans[next.key] = { ...plan };
     delete plans[key];
   }
-  return { cellPlans: plans, toKey: next.key, lessonMoves: [[key, next.key], ...lessonMoves], droppedPlan, droppedKey };
+  return { cellPlans: followSequences(plans, [[key, next.key]]), toKey: next.key, lessonMoves: [[key, next.key], ...lessonMoves], droppedPlan, droppedKey };
 }

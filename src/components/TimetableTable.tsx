@@ -15,9 +15,9 @@ import { resolveSlot, type ResolvedWeek } from '../engine/cycleEngine';
 import { todayISO } from '../engine/dateUtils';
 import { toggleReminderSkip, useReminderPrefs } from '../store/reminderPrefs';
 import { continueList, plainText, toggleWrap } from '../engine/richText';
-import { eventLabel } from '../engine/events';
+import { eventLabel, topRowId } from '../engine/events';
 import { openEventEditor } from './EventEditor';
-import { BreakNoteInput, CellMenu, EventChip, ReplacedSlot, type CellMenuState } from './EventBits';
+import { BreakNoteInput, CancelledLesson, CellMenu, EventChip, ReplacedSlot, type CellMenuState } from './EventBits';
 import { dropLesson } from './LessonClipboard';
 import { isPrivate, usePrivacy } from '../store/privacy';
 import { editActiveTextarea } from './FloatingEditBar';
@@ -159,18 +159,21 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
       const st = parseClock(p.start);
       if (st === null || st <= nowMin) continue;
       if (st - nowMin > 90) return null;
-      if (resolveSlot(binder, todayDay, p).course) return { periodId: p.id, inMin: Math.ceil(st - nowMin) };
+      const s = resolveSlot(binder, todayDay, p);
+      if (s.course && !s.exceptionKind) return { periodId: p.id, inMin: Math.ceil(st - nowMin) };
     }
     return null;
   })();
+  const topRow = topRowId(binder.periods);
   let labelIndex = -1;
   // Reserve ~7% for the header row; distribute the rest proportionally across periods
   const bodyBudgetPct = 93;
   // Period column: slim (one narrow column, times in the corners) or wide (name | times)
   const slim = look.column === 'slim';
   const labelSpan = slim ? 1 : 2;
-  // The slim period column keeps at least 66 px so break names and times aren't cut when the page is narrow
-  const labelPct = labels ? Math.min(30, Math.max(labelColPct(look), slim && tableW > 0 ? (66 / tableW) * 100 : 0)) : 0;
+  // The slim period column keeps enough width that names, times and clock faces aren't cut when the page is narrow
+  const minLabelPx = look.style === 'clock' ? 104 : look.style === 'digital' ? 82 : 66;
+  const labelPct = labels ? Math.min(30, Math.max(labelColPct(look), slim && tableW > 0 ? (minLabelPx / tableW) * 100 : 0)) : 0;
   const dayPct = (100 - labelPct) / Math.max(1, dayIndices.length);
   const colWidths = [
     ...(labels ? (slim ? [labelPct] : [labelPct * (8 / 19), labelPct * (11 / 19)]) : []),
@@ -404,7 +407,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                 let clsCell = false;
                 const empty = themed ? 'var(--th-empty)' : '#e2e4e8';
                 if (slot.exceptionKind === 'full') {
-                  bgStyle = { backgroundColor: period.id === 'AM' ? '#f6df00' : empty };
+                  bgStyle = { backgroundColor: period.id === topRow ? '#f6df00' : empty };
                 } else if (slot.exceptionKind === 'cohort' || slot.exceptionKind === 'blocked') {
                   extraClass = 'c-cohort';
                 } else if (period.kind === 'banner') {
@@ -507,7 +510,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                     {slot.exceptionKind === 'full' ? (
                       // No school: the holiday's name, and any events or notes on that day
                       <div className="slot-inner">
-                        {period.id === 'AM' && (
+                        {period.id === topRow && (
                           <div
                             className={`flex items-center justify-center text-center font-extrabold text-[9.5px] leading-tight text-[#1f2937] ${
                               slot.events.length || lines.length ? 'mb-0.5' : 'h-full'
@@ -542,14 +545,16 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                       />
                     ) : slot.exceptionKind === 'cohort' || slot.exceptionKind === 'blocked' ? (
                       <div className="slot-inner">
-                        {slot.course && (
-                          <div className="course-tag opacity-60 line-through">
-                            <span>{slot.course.code}</span>
-                          </div>
-                        )}
-                        <div className="text-[9.5px] font-bold text-amber-950 mt-0.5 leading-tight">
-                          {slot.exceptionLabel}
-                        </div>
+                        {slot.events.map((ev) => (
+                          <EventChip key={ev.id} ev={ev} onDay={day.iso} />
+                        ))}
+                        <CancelledLesson
+                          label={slot.exceptionLabel}
+                          code={slot.course?.code ?? null}
+                          planLine={plainText(plan?.text ?? '').trim().split('\n')[0] ?? ''}
+                          canMove={!binder.archived && !!slot.course && !!(plan?.text.trim() || plan?.unit)}
+                          onMove={() => moveReplaced(day.iso, period.id)}
+                        />
                       </div>
                     ) : (
                       <div className="slot-inner">

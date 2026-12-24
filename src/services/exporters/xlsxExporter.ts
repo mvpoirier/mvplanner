@@ -6,6 +6,7 @@ import { exportText } from '../../engine/richText';
 import { CSV_BOM } from './pacingSheet';
 import { extraNoteSections, notesInWeek } from '../../engine/tasks';
 import { localDayOf, longDate } from '../../engine/dateUtils';
+import { topRowId } from '../../engine/events';
 
 export function buildGridSheetRows(binder: AcademicYearBinder): string[][] {
   const rows: string[][] = [[binder.schoolLabel, '', ...binder.cycleLetters]];
@@ -59,7 +60,7 @@ export function buildFinalSheetRows(
         const plan = binder.cellPlans[cellKey(day.iso, period.id)];
         const parts: string[] = [];
         if (slot.exceptionKind === 'full') {
-          if (period.id === 'AM' && slot.exceptionLabel) parts.push(slot.exceptionLabel);
+          if (period.id === topRowId(binder.periods) && slot.exceptionLabel) parts.push(slot.exceptionLabel);
         } else if (slot.exceptionKind) parts.push(`[${slot.exceptionLabel}]`);
         else if (slot.course) parts.push(slot.course.code);
         const others = slot.banners.filter((b) => b !== slot.exceptionLabel);

@@ -346,7 +346,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
               {tab === 'classes' && (
                 <div className="flex flex-col gap-2 max-w-2xl">
                   {courseList.map((c) => (
-                    <div key={c.id} className="grid grid-cols-[36px_minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-[36px_110px_minmax(0,1fr)_100px_auto] gap-2 items-center px-2.5 py-2 border border-slate-200 rounded-xl">
+                    <div key={c.id} className="grid grid-cols-[36px_minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-[36px_110px_minmax(0,1fr)_64px_100px_auto] gap-2 items-center px-2.5 py-2 border border-slate-200 rounded-xl">
                       <input
                         type="color"
                         value={c.color}
@@ -356,6 +356,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                       />
                       <input value={c.code} onChange={(e) => patchCourse(c.id, { code: e.target.value })} aria-label="Code" className="h-8 border border-slate-300 rounded-lg px-2 font-bold" />
                       <input value={c.name ?? ''} onChange={(e) => patchCourse(c.id, { name: e.target.value })} aria-label="Name" placeholder="Full name" className="h-8 border border-slate-300 rounded-lg px-2" />
+                      <input value={c.yearGroup ?? ''} onChange={(e) => patchCourse(c.id, { yearGroup: e.target.value.trim() || undefined })} aria-label="Year group" title="Year group, such as Y12. Year-group overrides (mock exams, trips) use it." placeholder="Year" className="h-8 border border-slate-300 rounded-lg px-2" />
                       <select value={c.category} onChange={(e) => patchCourse(c.id, { category: e.target.value as CourseCategory })} aria-label="Kind" className="h-8 border border-slate-300 rounded-lg px-1.5">
                         {(Object.keys(CATEGORY_LABEL) as CourseCategory[]).map((k) => (
                           <option key={k} value={k}>{CATEGORY_LABEL[k]}</option>

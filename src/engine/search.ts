@@ -4,6 +4,7 @@ import { notesInWeek, notesOutsideYear } from './tasks';
 import { localDayOf, rangeLabel } from './dateUtils';
 import type { AcademicYearBinder } from '../types/planner';
 import { resolveSlot, type ResolvedSchedule } from './cycleEngine';
+import { eventLabel } from './events';
 import { plainText } from './richText';
 
 export type SearchHitKind = 'lesson' | 'note' | 'event' | 'holiday';
@@ -64,6 +65,7 @@ export function searchBinder(
         });
       }
 
+      const seenEvents = new Set<string>(); // an event over several rows is one hit that day
       for (const period of binder.periods) {
         const slot = resolveSlot(binder, day, period);
         const plan = binder.cellPlans[`${day.iso}__${period.id}`];
@@ -101,14 +103,20 @@ export function searchBinder(
           });
           continue;
         }
-        for (const banner of slot.banners) {
-          if (matches(banner, terms)) {
+        const events = [...(slot.replacedBy ? [slot.replacedBy] : []), ...slot.events];
+        const banners = [
+          ...events.map((ev) => ({ id: ev.id, title: eventLabel(ev), text: `${eventLabel(ev)} ${ev.place ?? ''}` })),
+          ...slot.notices.map((n) => ({ id: n, title: n, text: n })),
+        ];
+        for (const banner of banners) {
+          if (!seenEvents.has(banner.id) && matches(banner.text, terms)) {
+            seenEvents.add(banner.id);
             hits.push({
               kind: 'event',
               weekIndex: week.index,
               dayIso: day.iso,
               periodId: period.id,
-              title: banner,
+              title: banner.title,
               where,
               chipLabel: 'Event',
               chipColor: '#dbeafe',
