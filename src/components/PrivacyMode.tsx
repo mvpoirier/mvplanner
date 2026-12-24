@@ -95,7 +95,7 @@ export function usePrivacyMode(): boolean {
 }
 
 /** The pill at the bottom while plans are hidden. */
-export const PrivacyPill: React.FC<{ phone?: boolean }> = ({ phone }) => {
+export const PrivacyPill: React.FC<{ phone?: boolean; toolsOpen?: boolean }> = ({ phone, toolsOpen }) => {
   const { hidden, forced } = usePrivacy();
   if (!hidden) return null;
   if (!forced) {
@@ -103,7 +103,7 @@ export const PrivacyPill: React.FC<{ phone?: boolean }> = ({ phone }) => {
     return (
       <div className={`privacy-pill${phone ? ' phone' : ''}`} role="status">
         <EyeOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        <span>Private · hidden while the menu is open</span>
+        <span>Private · hidden while {toolsOpen ? 'Tools' : 'the menu'} is open</span>
       </div>
     );
   }

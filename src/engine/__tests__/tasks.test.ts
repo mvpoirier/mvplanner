@@ -149,6 +149,11 @@ describe('To-dos become notes (v1.31.0)', () => {
     expect(m.tasks![1].text).toBe('Job n (due Wed 9 Dec)');
   });
 
+  it('keeps the order you gave your to-dos', () => {
+    const m = todosToNotes({ ...fresh(), tasks: [todo('second', { order: 2 }), todo('first', { order: 1 })] });
+    expect(openNotes(m).map((t) => t.text)).toEqual(['Job first', 'Job second']);
+  });
+
   it('does nothing twice and leaves a list of plain notes alone', () => {
     const m = todosToNotes({ ...fresh(), tasks: [todo('a')] });
     expect(todosToNotes(m)).toBe(m);

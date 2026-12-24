@@ -227,6 +227,13 @@ html[data-th-own-sticky="1"] .sticky-note { background: var(--th-sticky) !import
 html[data-th-own-sticky="1"] .sticky-note,
 html[data-th-own-sticky="1"] .sticky-note .ink-pencil { color: var(--th-sticky-text) !important; }
 html[data-themed] .sticky-note .ink-pencil { color: #1f2937; }
+/* Notes on light paper (yellow, or the colour you pick) keep dark ink in every theme, dark ones too */
+html[data-themed] .note-modern.ink-pencil:not(.has-cls),
+html[data-themed]:not([data-th-own-sticky="1"]) .sticky-note.ink-pencil { color: #1f2937; }
+html[data-themed] .note-modern.ink-blue:not(.has-cls),
+html[data-themed]:not([data-th-own-sticky="1"]) .sticky-note.ink-blue { color: #1648a8; }
+html[data-themed] .note-modern.ink-red:not(.has-cls),
+html[data-themed]:not([data-th-own-sticky="1"]) .sticky-note.ink-red { color: #991b1b; }
 html[data-th-sticky="flat"] .sticky-note {
   border-radius: 10px;
   box-shadow: none;

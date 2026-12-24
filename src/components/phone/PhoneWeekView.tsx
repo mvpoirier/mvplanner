@@ -4,6 +4,7 @@
 import React, { useMemo, useRef } from 'react';
 import { cellKey, type AcademicYearBinder } from '../../types/planner';
 import { resolveSlot, type ResolvedWeek } from '../../engine/cycleEngine';
+import { eventLabel } from '../../engine/events';
 import { timesFor } from '../../engine/todayAgenda';
 import { nowInfo, swipeDirection } from '../../engine/phoneDay';
 import { todayISO } from '../../engine/dateUtils';
@@ -95,10 +96,12 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
                 const plan = binder.cellPlans[key];
                 const label = slot.course?.code ?? (slot.banners[0] || (slot.exceptionLabel ?? ''));
                 const now = look.now.on && d.iso === today ? nowInfo(start, end, nowMin) : null;
+                const cancelled = !!slot.course && !!slot.exceptionKind;
+                const reason = cancelled ? (slot.replacedBy ? eventLabel(slot.replacedBy) : slot.exceptionLabel ?? '') : '';
                 const clsCell = themed && slot.course && !slot.exceptionKind;
                 const style: React.CSSProperties = clsCell
                   ? (classVars(slot.course!.color, theme) as React.CSSProperties)
-                  : !themed && slot.course
+                  : !themed && slot.course && !cancelled
                     ? { backgroundColor: slot.course.color, color: slot.course.textColor ?? '#1e2022' }
                     : {};
                 return (
@@ -109,9 +112,16 @@ export const PhoneWeekView: React.FC<PhoneWeekViewProps> = ({
                     data-cls={clsCell ? '' : undefined}
                     style={style}
                     onClick={() => onOpenLesson(di, d.iso, p.id)}
-                    aria-label={`${d.dow} ${p.label}${label ? ` ${label}` : ''}`}
+                    aria-label={`${d.dow} ${p.label}${label ? ` ${label}` : ''}${cancelled ? `, cancelled: ${reason}` : ''}`}
                   >
-                    <span className="course-tag">{label}</span>
+                    {cancelled ? (
+                      <>
+                        {reason && <span className="ph-wreason">{reason}</span>}
+                        <s className="course-tag">{label}</s>
+                      </>
+                    ) : (
+                      <span className="course-tag">{label}</span>
+                    )}
                     {plan?.text.trim() && <i className="ph-wdot" title="Has a note" />}
                     {(slot.replacedBy ?? slot.events[0]) && (
                       <i className="ph-wev" style={{ background: (slot.replacedBy ?? slot.events[0]).color }} title={slot.banners.join(' · ')} />

@@ -834,7 +834,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         createdAt: now(),
       };
       get().addBinder(cloned, true);
-      get().showToast(`Cloned "${src.title}" → "${newTitle}" (lessons, tasks, notes and events cleared).`);
+      get().showToast(`Cloned "${src.title}" → "${newTitle}" (lessons, notes and events cleared).`);
       return id;
     },
 

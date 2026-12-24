@@ -10,6 +10,14 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.34.3] — 2026-12-24
+### Fixed
+- **Long note lists:** notes keep their full height and the list scrolls, instead of squashing and cutting off the words. In a narrow panel the class sits above the words.
+- **Dark themes (Midnight, Chalkboard, Retro Terminal):** yellow notes and sticky notes have dark ink, so they can be read.
+- **Phone Week tab:** a cancelled lesson shows the event with the class crossed out.
+- **Old to-dos** keep the order you gave them when they become notes.
+- **Wording:** "tasks" is gone from the clone message and the phone's Privacy row, and the privacy message says Tools when Tools is open.
+
 ## [1.34.2] — 2026-12-24
 ### Fixed
 - **Passphrase lock:** leaving or hiding the tab at the lock screen no longer replaces your saved plans with the demo.
