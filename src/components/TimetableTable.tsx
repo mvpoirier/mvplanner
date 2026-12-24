@@ -504,12 +504,33 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                     data-date={day.iso}
                     data-period={period.id}
                   >
-                    {slot.exceptionKind === 'full' && period.id === 'AM' ? (
-                      <div className="slot-inner items-center justify-center text-center font-extrabold text-[9.5px] leading-tight text-[#1f2937]">
-                        {slot.exceptionLabel}
+                    {slot.exceptionKind === 'full' ? (
+                      // No school: the holiday's name, and any events or notes on that day
+                      <div className="slot-inner">
+                        {period.id === 'AM' && (
+                          <div
+                            className={`flex items-center justify-center text-center font-extrabold text-[9.5px] leading-tight text-[#1f2937] ${
+                              slot.events.length || lines.length ? 'mb-0.5' : 'h-full'
+                            }`}
+                          >
+                            {slot.exceptionLabel}
+                          </div>
+                        )}
+                        {slot.events.map((ev) => (
+                          <EventChip key={ev.id} ev={ev} onDay={day.iso} />
+                        ))}
+                        {lines.length > 0 && (
+                          <div className="flex-1 overflow-hidden">
+                            {lines.map((line, i) => (
+                              <div key={i} className="my-0.5">
+                                <span className={`note-line ${inkClass}`}>
+                                  <RichLine line={line} />
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    ) : slot.exceptionKind === 'full' ? (
-                      <div className="slot-inner opacity-35" />
                     ) : slot.replacedBy && slot.exceptionKind === 'blocked' ? (
                       <ReplacedSlot
                         ev={slot.replacedBy}

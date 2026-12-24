@@ -41,8 +41,13 @@ body {
   position: relative;
 }
 
+/* The backup reminder sits above the desk and takes its height from it */
+.backup-bar { height: 44px; }
+:root:has(.backup-bar) { --top-bar: 44px; }
+
 .desk-stage.desk-fullscreen {
-  height: 100vh;
+  height: calc(100vh - var(--top-bar, 0px));
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -55,7 +60,7 @@ body {
 .binder-shell {
   width: 100%;
   max-width: 1420px;
-  height: calc(100vh - 24px);
+  height: calc(100vh - 24px - var(--top-bar, 0px));
   max-height: 880px;
   border-radius: 14px;
   padding: 12px 16px 14px 16px;

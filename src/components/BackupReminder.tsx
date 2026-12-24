@@ -1,4 +1,4 @@
-// "Your plans are only in this browser": a small card, shown when there is no sync file and no recent backup.
+// "Your plans are only in this browser": a slim bar above the timetable (it never covers a lesson), shown when there is no sync file and no recent backup.
 
 import React, { useState } from 'react';
 import { HardDriveDownload } from 'lucide-react';
@@ -24,25 +24,22 @@ export const BackupReminder: React.FC<Props> = ({ phone, syncReady, syncStatus, 
   const hasSyncFile = syncStatus !== 'unlinked' && syncStatus !== 'unsupported';
   if (closed || !ready || !syncReady || !backupReminderDue(workspace, hasSyncFile, readBackupReminder(), todayISO())) return null;
 
-  const button = 'h-8 px-2.5 rounded-lg font-semibold cursor-pointer';
+  const button = `h-7 rounded-lg font-semibold cursor-pointer whitespace-nowrap ${phone ? 'px-1.5 !text-[11px]' : 'px-2.5'}`;
   return (
     <section
       aria-label="Backup reminder"
-      className={`fixed z-[45] rounded-xl border border-slate-300 bg-white text-slate-800 text-xs px-3.5 py-3 shadow-xl flex flex-col gap-2 ${
-        phone ? 'bottom-[76px] left-3 right-3' : 'bottom-5 left-5 w-[340px]'
+      className={`border-b border-slate-300 bg-white text-slate-800 text-xs flex gap-2 ${
+        phone ? 'flex-none flex-col px-3 py-2' : 'backup-bar items-center justify-center px-14'
       }`}
     >
-      <div className="flex gap-2.5">
-        <HardDriveDownload className="w-4.5 h-4.5 shrink-0 text-blue-800 mt-0.5" aria-hidden />
-        <div className="leading-relaxed">
-          <strong className="text-slate-900">Your plans are only in this browser.</strong> Clearing its data would delete them.
-          {syncStatus === 'unlinked' ? ' Link a sync file, or download a backup now and then.' : ' Download a backup now and then.'}
-        </div>
+      <div className="flex items-center gap-2 min-w-0" title="Clearing the browser’s data would delete them.">
+        <HardDriveDownload className="w-4 h-4 shrink-0 text-blue-800" aria-hidden />
+        <strong className={`text-slate-900 ${phone ? '' : 'truncate'}`}>Your plans are only in this browser.</strong>
       </div>
-      <div className="flex flex-wrap gap-1.5">
+      <div className={`flex gap-1.5 ${phone ? 'flex-wrap justify-between' : 'shrink-0'}`}>
         <button
           type="button"
-          className={`${button} bg-blue-800 text-white hover:bg-blue-900`}
+          className={`${button} bg-blue-800 !text-white hover:bg-blue-900`}
           onClick={() => {
             void downloadBackup().then(
               (name) => {

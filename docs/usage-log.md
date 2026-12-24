@@ -34,4 +34,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-15 | Build group O paste, undo and phone fixes (v1.32.1) | Sonnet 5.5 | medium | not shown in session | not shown |
 | 2026-12-15 | Rearrange notes and tidy note cards (v1.34.0) | Sonnet 5.5 | medium | not shown in session | not shown |
 | 2026-12-15 | Build groups P (Notes) and Q (wording) fixes (v1.34.1) | Sonnet 5.5 | medium | not shown in session | not shown |
-| 2026-12-24 | Audit and polish MVPlanner (v1.34.2 to v1.35.1) | Opus 5.6 | not shown | not shown in session | not shown |
+| 2026-12-24 | Audit and polish MVPlanner (v1.34.2 to v1.35.2) | Opus 5.6 | not shown | not shown in session | not shown |

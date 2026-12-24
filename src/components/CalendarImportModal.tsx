@@ -85,6 +85,8 @@ export const CalendarImportModal: React.FC<Props> = ({ open, onClose, binder }) 
   const visible = rows.filter((r) => r.status !== 'outside');
   const outside = rows.length - visible.length;
   const chosen = visible.filter((r) => r.on);
+  const fresh = visible.filter((r) => r.status === 'new');
+  const allNewOn = fresh.length > 0 && fresh.every((r) => r.on);
 
   const apply = () => {
     const additions = chosen.map((r, i) => toException(r, i));
@@ -198,12 +200,14 @@ export const CalendarImportModal: React.FC<Props> = ({ open, onClose, binder }) 
               <div className="grid grid-cols-[28px_190px_minmax(0,1fr)_116px_78px] gap-2 px-3 py-1.5 bg-slate-100 text-[10px] font-bold tracking-wider text-slate-500">
                 <input
                   type="checkbox"
-                  checked={chosen.length === visible.length}
-                  onChange={(e) => {
-                    const on = e.target.checked;
-                    setRows((rs) => rs.map((r) => ({ ...r, on: on && r.status !== 'outside' })));
+                  ref={(el) => {
+                    if (el) el.indeterminate = !allNewOn && chosen.length > 0;
                   }}
-                  aria-label="Include every date"
+                  checked={allNewOn}
+                  disabled={fresh.length === 0 && chosen.length === 0}
+                  // Dates already in are only ever ticked one by one, so they can't be added twice by accident
+                  onChange={() => setRows((rs) => rs.map((r) => ({ ...r, on: !allNewOn && r.status === 'new' })))}
+                  aria-label="Include every new date"
                   className="w-3.5 h-3.5 accent-blue-800"
                 />
                 <span>DATES</span>

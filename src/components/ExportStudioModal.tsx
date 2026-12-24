@@ -32,6 +32,7 @@ import { inlineFontCss } from '../themes/fonts';
 import { useChosenCoverHex } from '../themes/useTheme';
 import type { PrintLook } from '../themes/types';
 import { mondayOf, todayISO } from '../engine/dateUtils';
+import { extraNoteSections } from '../engine/tasks';
 
 type ExportFormat = 'binder-pdf' | 'blank-pdf' | 'id-card' | 'pacing' | 'json' | 'xlsx' | 'ics-archive';
 
@@ -65,6 +66,10 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
   React.useEffect(() => {
     if (open && startOn) setFormat(startOn);
   }, [open, startOn, openKey]);
+  // Each opening starts from this week or the whole year again, not from weeks chosen days ago
+  React.useEffect(() => {
+    if (!open) setRange(null);
+  }, [open]);
   const [pacingCourse, setPacingCourse] = useState(() => {
     const first = Object.values(binder.courses).find((c) => c.category === 'class');
     return first?.id ?? Object.keys(binder.courses)[0] ?? '';
@@ -104,6 +109,8 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
   // The chosen class, or the first one if it was taken off the timetable.
   const pacingId = binder.courses[pacingCourse] ? pacingCourse : classCourses[0]?.id ?? '';
   const pacingCode = binder.courses[pacingId]?.code ?? pacingId;
+  // Notes from before or after the year go on pages of their own, as many as they need
+  const notesPages = format === 'binder-pdf' && extraNoteSections(binder, schedule.weeks, safeFrom, safeTo).length > 0;
   const weeksText = `${selectedWeeks} week${selectedWeeks === 1 ? '' : 's'}`;
   const cardsPerSheet = idCardsPerSheet(idCard.widthMm, idCard.heightMm, paperSize);
   const cardSheets = Math.ceil(idCard.copies / cardsPerSheet);
@@ -141,7 +148,7 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
         showToast('The print dialog could not open. Click the window and try again.');
         return;
       }
-      const pages = `${selectedWeeks * 2 + 1} ${paperSize} pages (starting with one blank front) for ${format === 'blank-pdf' ? 'blank' : 'filled'} two-sided printing`;
+      const pages = `${selectedWeeks * 2 + 1} ${paperSize} pages${notesPages ? ' plus notes pages' : ''} (starting with one blank front) for ${format === 'blank-pdf' ? 'blank' : 'filled'} two-sided printing`;
       showToast(
         outcome === 'browser'
           ? `Opened in your browser to print: ${pages} (saved in Downloads).`
@@ -326,57 +333,63 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
               })}
             </div>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label className="flex flex-col gap-1">
-              <span className="font-semibold text-slate-600">From week</span>
-              <select
-                value={fromSel}
-                onChange={(e) => setRange({ from: Number(e.target.value), to: toSel })}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
-              >
-                {schedule.weeks.map((w, i) => (
-                  <option key={w.mondayIso} value={i}>
-                    {formatWeekShortLabel(w)}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {format !== 'json' && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {format !== 'id-card' && (
+                <>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-semibold text-slate-600">From week</span>
+                    <select
+                      value={fromSel}
+                      onChange={(e) => setRange({ from: Number(e.target.value), to: toSel })}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
+                    >
+                      {schedule.weeks.map((w, i) => (
+                        <option key={w.mondayIso} value={i}>
+                          {formatWeekShortLabel(w)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-            <label className="flex flex-col gap-1">
-              <span className="font-semibold text-slate-600">To week</span>
-              <select
-                value={toSel}
-                onChange={(e) => setRange({ from: fromSel, to: Number(e.target.value) })}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
-              >
-                {schedule.weeks.map((w, i) => (
-                  <option key={w.mondayIso} value={i}>
-                    {formatWeekShortLabel(w)}
-                  </option>
-                ))}
-              </select>
-            </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-semibold text-slate-600">To week</span>
+                    <select
+                      value={toSel}
+                      onChange={(e) => setRange({ from: fromSel, to: Number(e.target.value) })}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
+                    >
+                      {schedule.weeks.map((w, i) => (
+                        <option key={w.mondayIso} value={i}>
+                          {formatWeekShortLabel(w)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
 
-            <div className="flex flex-col gap-1">
-              <span className="font-semibold text-slate-600">Paper size</span>
-              <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-                {(['A4', 'LETTER'] as PaperSize[]).map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() => setPaperSize(sz)}
-                    className={`flex-1 py-1 rounded-md font-semibold cursor-pointer ${
-                      paperSize === sz
-                        ? 'bg-blue-700 text-white'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {sz === 'A4' ? 'A4 Portrait' : 'US Letter'}
-                  </button>
-                ))}
+              <div className="flex flex-col gap-1">
+                <span className="font-semibold text-slate-600">Paper size</span>
+                <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                  {(['A4', 'LETTER'] as PaperSize[]).map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => setPaperSize(sz)}
+                      className={`flex-1 py-1 rounded-md font-semibold cursor-pointer ${
+                        paperSize === sz
+                          ? 'bg-blue-700 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {sz === 'A4' ? 'A4 Portrait' : 'US Letter'}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* 6 Export Formats */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -527,7 +540,8 @@ export const ExportStudioModal: React.FC<ExportStudioModalProps> = ({
                 <>
                   <div className="font-bold text-slate-900">
                     {selectedWeeks} week{selectedWeeks === 1 ? '' : 's'} selected → {selectedWeeks * 2 + 1}{' '}
-                    {paperSize} pages ({selectedWeeks + 1} two-sided sheets, the first front blank)
+                    {paperSize} pages{notesPages ? ', plus pages for notes from outside the year' : ''} ({selectedWeeks + 1} two-sided
+                    sheets{notesPages ? ' and the notes' : ''}, the first front blank)
                   </div>
                   <div className="text-slate-500">
                     Rows line up across both pages, with room for the hole punch.

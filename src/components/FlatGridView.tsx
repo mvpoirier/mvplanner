@@ -35,7 +35,7 @@ export const FlatGridView: React.FC<FlatGridViewProps> = ({
   onTabEdit,
 }) => {
   return (
-    <section className="paper-sheet rounded-xl shadow-md border border-slate-200 w-full max-w-[1420px] h-[calc(100vh-24px)] max-h-[880px]">
+    <section className="paper-sheet rounded-xl shadow-md border border-slate-200 w-full max-w-[1420px] h-[calc(100vh-24px-var(--top-bar,0px))] max-h-[880px]">
       <div className="page-meta-bar">
         <span className="font-bold text-slate-800">
           {formatWeekHeading(week)} · {week.dateRange}

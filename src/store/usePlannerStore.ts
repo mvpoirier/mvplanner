@@ -30,7 +30,7 @@ import { scheduleOn } from '../engine/scheduleChanges';
 import { todayISO } from '../engine/dateUtils';
 import { cloneForNewYear, hasStudentNames, type CloneYear } from '../engine/cloneBinder';
 import { addTask, mergeOldNotes, todosToNotes } from '../engine/tasks';
-import { modKey } from '../platform/keys';
+import { modKey, offersUndo } from '../platform/keys';
 import { nextCellPlan } from '../engine/clearLessons';
 import { sanitizeThemeList, MAX_CUSTOM_THEMES } from '../themes/engine';
 import { mergeTimerPresets, sanitizeTimerPresets, type TimerConfig } from '../engine/testTimer';
@@ -381,6 +381,8 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         : {}),
       ...(history ? { editGroup: opts.group ?? null } : {}),
       dirtyRevision: state.dirtyRevision + 1,
+      // A message's Undo button takes back the latest change, so it goes once there is a newer one
+      ...(history && offersUndo(state.toastMessage) ? { toastMessage: null } : {}),
       ...opts.extra,
     });
     schedulePersist();

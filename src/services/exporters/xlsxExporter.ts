@@ -57,17 +57,15 @@ export function buildFinalSheetRows(
       binder.periods.forEach((period, pIdx) => {
         const slot = resolveSlot(binder, day, period);
         const plan = binder.cellPlans[cellKey(day.iso, period.id)];
+        const parts: string[] = [];
         if (slot.exceptionKind === 'full') {
-          periodRows[pIdx].push(period.id === 'AM' ? slot.exceptionLabel ?? '' : '');
-        } else if (slot.exceptionKind === 'cohort' || slot.exceptionKind === 'blocked') {
-          periodRows[pIdx].push(`[${slot.exceptionLabel}]`);
-        } else {
-          const parts: string[] = [];
-          if (slot.course) parts.push(slot.course.code);
-          if (slot.banners.length > 0) parts.push(slot.banners.join(' · '));
-          if (plan?.text.trim()) parts.push(exportText(plan.text.trim()));
-          periodRows[pIdx].push(parts.join('\n'));
-        }
+          if (period.id === 'AM' && slot.exceptionLabel) parts.push(slot.exceptionLabel);
+        } else if (slot.exceptionKind) parts.push(`[${slot.exceptionLabel}]`);
+        else if (slot.course) parts.push(slot.course.code);
+        const others = slot.banners.filter((b) => b !== slot.exceptionLabel);
+        if (others.length > 0) parts.push(others.join(' · '));
+        if (plan?.text.trim()) parts.push(exportText(plan.text.trim()));
+        periodRows[pIdx].push(parts.join('\n'));
       });
     }
 
@@ -76,7 +74,7 @@ export function buildFinalSheetRows(
     dowRow.push('NOTES');
     dateRow.push(week.teachingWeekNumber ? `Wk ${week.teachingWeekNumber}` : 'Break');
     dayRow.push('');
-    const weekNotes = notesInWeek(binder, week.mondayIso).map((n) => `• ${n.text}`).join('\n');
+    const weekNotes = notesInWeek(binder, week.mondayIso).map((n) => `• ${exportText(n.text)}`).join('\n');
     binder.periods.forEach((_, pIdx) => {
       periodRows[pIdx].push(pIdx === 0 ? weekNotes : '');
     });

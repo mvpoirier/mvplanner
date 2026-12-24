@@ -45,17 +45,18 @@ export function generateMarkdownArchive(
       const tag = day.occurrenceTag ? `Day ${day.occurrenceTag}` : day.classification.pause?.title ?? 'Non-instructional';
       lines.push(`### ${day.dow} ${day.shortDate} — ${tag}`);
       if (day.classification.pause) {
-        lines.push(`- *${day.classification.pause.title} (Cycle Paused)*`, '');
-        continue;
+        lines.push(`- *${day.classification.pause.title} (Cycle Paused)*`);
       }
       for (const period of binder.periods) {
         const slot = resolveSlot(binder, day, period);
         const plan = binder.cellPlans[cellKey(day.iso, period.id)];
-        const label = slot.course?.code ?? (slot.banners.length > 0 ? slot.banners.join(' · ') : '');
+        // The class, then its events; what replaces the lesson, or the holiday above, isn't said twice
+        const override = slot.exceptionKind === 'full' ? null : slot.exceptionLabel;
+        const label = [slot.course?.code, ...slot.banners.filter((b) => b !== override)].filter(Boolean).join(' · ');
         const note = plan?.text.trim() ? plan.text.trim().replace(/\n/g, ' / ') : '';
-        if (label || note || slot.exceptionLabel) {
+        if (label || note || override) {
           const seq = plan?.seq ? ` \`[${plan.seq}]\`` : '';
-          const ex = slot.exceptionLabel ? ` *(Override: ${slot.exceptionLabel})*` : '';
+          const ex = override ? ` *(Override: ${override})*` : '';
           lines.push(`- **${period.label}**${label ? ` (${label})` : ''}${seq}${ex}${note ? `: ${note}` : ''}`);
         }
       }

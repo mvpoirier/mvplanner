@@ -46,6 +46,8 @@ function readTab(): PhoneTab {
 }
 
 interface PhoneAppProps {
+  /** A bar under the header, such as the backup reminder. */
+  notice?: React.ReactNode;
   binder: AcademicYearBinder;
   schedule: ResolvedSchedule;
   week: ResolvedWeek;
@@ -193,13 +195,25 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
       case 'day':
         return {
           title: phoneDayTitle(day),
-          sub: [
-            day.cycleLetter
-              ? `Day ${day.cycleLetter} (${day.occurrenceTag})`
-              : (day.classification.pause?.title ?? 'No lessons'),
-            // A line break goes between the parts, never inside "Week 19 of 44"
-            week.isTeachingWeek ? formatWeekHeading(week).replace(/ /g, '\u00a0') : formatWeekHeading(week),
-          ].join(' · '),
+          sub: (
+            <>
+              {day.cycleLetter ? (
+                <>
+                  Day&nbsp;{day.cycleLetter}
+                  <span className="ph-occ"> ({day.occurrenceTag})</span>
+                </>
+              ) : (
+                (day.classification.pause?.title ?? 'No lessons')
+              )}
+              {/* A line break goes between the parts, never inside "Week 19 of 44". A holiday week has only its name. */}
+              {week.isTeachingWeek && (
+                <>
+                  {' · '}
+                  <span className="ph-weekno">{formatWeekHeading(week)}</span>
+                </>
+              )}
+            </>
+          ),
           extra: (
             <div className="ph-daystrip">
               <button type="button" className="ph-arrow" onClick={() => swipeWeek('prev')} disabled={!canPrev} aria-label="Previous week">
@@ -228,7 +242,7 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
           ),
         };
       case 'week':
-        return { title: formatWeekHeading(week), sub: week.dateRange, extra: weekArrows };
+        return { title: week.isTeachingWeek ? formatWeekHeading(week) : (week.nonTeachingLabel ?? 'Break'), sub: week.dateRange, extra: weekArrows };
       case 'notes':
         return {
           title: 'Notes',
@@ -287,6 +301,7 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
           {header.extra}
         </header>
 
+        {p.notice}
         <main className="ph-body">
           {tab === 'day' && (
             <>

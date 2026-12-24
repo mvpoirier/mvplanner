@@ -512,7 +512,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
               {plan && plan.orphanedEvents.length > 0 && (
                 <div className="px-3.5 py-2.5 rounded-xl bg-orange-50 border border-orange-200 text-[13px] text-orange-900 leading-relaxed">
                   <strong>
-                    {plan.orphanedEvents.length} event{plan.orphanedEvents.length === 1 ? '' : 's'} use{plan.orphanedEvents.length === 1 ? 's' : ''} cycle days the new cycle does not have.
+                    {plan.orphanedEvents.length} event{plan.orphanedEvents.length === 1 ? '' : 's'} use{plan.orphanedEvents.length === 1 ? 's' : ''} cycle days that no longer come up.
                   </strong>{' '}
                   {[...new Set(plan.orphanedEvents)].join(', ')}: open Events afterwards and pick new days, or they will stop appearing.
                 </div>

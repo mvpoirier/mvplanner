@@ -4,6 +4,7 @@
 
 import type { AcademicYearBinder, CalendarException } from '../types/planner';
 import { addDays, diffDays } from '../engine/dateUtils';
+import { allEvents, occursOn } from '../engine/events';
 import { repeatDays } from './icsRepeat';
 
 export type ImportedKind = 'no-school' | 'event';
@@ -50,8 +51,8 @@ interface IcsDate {
   written: string;
   allDay: boolean;
   utc: boolean;
-  /** A timed value of exactly 00:00 on this computer's clock. */
-  midnight: boolean;
+  /** Minutes after midnight on this computer's clock (0 for a whole day). */
+  minutes: number;
 }
 
 /** DTSTART/DTEND value → its date (timed UTC values are converted to local dates). */
@@ -65,9 +66,17 @@ function icsDate(prop: string, value: string): IcsDate | null {
     const dt = new Date(Date.UTC(+y, +mo - 1, +d, +hh, +mi, +ss));
     const pad = (n: number) => String(n).padStart(2, '0');
     const iso = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
-    return { iso, written, allDay, utc: true, midnight: dt.getHours() === 0 && dt.getMinutes() === 0 };
+    return { iso, written, allDay, utc: true, minutes: dt.getHours() * 60 + dt.getMinutes() };
   }
-  return { iso: written, written, allDay, utc: false, midnight: !allDay && hh === '00' && mi === '00' };
+  return { iso: written, written, allDay, utc: false, minutes: allDay ? 0 : +hh * 60 + +mi };
+}
+
+/** DURATION value ("P5D", "P1W", "PT1H30M") → minutes. */
+function icsMinutes(value: string): number {
+  const m = value.match(/^\+?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:\d+S)?)?$/i);
+  if (!m) return 0;
+  const [w, d, h, min] = m.slice(1).map((n) => Number(n ?? 0));
+  return (w * 7 + d) * 1440 + h * 60 + min;
 }
 
 type IcsProps = Record<string, { prop: string; value: string }[]>;
@@ -118,7 +127,11 @@ export function readIcs(text: string, range?: { start: string; end: string }): C
     if (ev.DTEND) {
       const e = icsDate(ev.DTEND[0].prop, ev.DTEND[0].value);
       // All-day DTEND is exclusive, and an event that ends at 00:00 ends the day before
-      if (e) end = e.allDay || e.midnight ? addDays(e.iso, -1) : e.iso;
+      if (e) end = e.allDay || e.minutes === 0 ? addDays(e.iso, -1) : e.iso;
+    } else if (ev.DURATION) {
+      // A length instead of an end ("P5D"), up to but not including its last moment
+      const last = start.minutes + icsMinutes(ev.DURATION[0].value) - 1;
+      end = addDays(start.iso, Math.floor(last / 1440));
     }
     if (end < start.iso) end = start.iso;
     const label = unescapeIcs(ev.SUMMARY?.[0].value ?? 'Untitled');
@@ -250,7 +263,25 @@ export function parseCalendarFile(fileName: string, text: string): ImportedDate[
 
 // ---------- Preview & apply ----------
 
-const normTitle = (s: string) => s.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
+const letters = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+/** A title without its case, spaces and anything in brackets, in any alphabet. */
+const normTitle = (s: string) => letters(s.replace(/\(.*?\)/g, '')) || letters(s) || s.trim();
+
+/** Whether the timetable already has this date: the same title on the same day, or the same no-school days. */
+function alreadyIn(binder: AcademicYearBinder, d: ImportedDate): boolean {
+  const title = normTitle(d.label);
+  const day = { iso: d.start, isInstructional: true, cycleLetter: null };
+  return (
+    binder.exceptions.some(
+      (e) =>
+        e.start === d.start &&
+        (normTitle(e.title) === title || (e.end === d.end && e.behavior === 'pause_cycle' && d.kind === 'no-school')),
+    ) ||
+    allEvents(binder).some(
+      (ev) => normTitle(ev.title) === title && (ev.repeat === 'once' ? ev.start === d.start : d.start === d.end && occursOn(ev, day)),
+    )
+  );
+}
 
 /** Mark each entry as new, already in the binder, or outside the binder's school year. */
 export function buildPreview(binder: AcademicYearBinder, dates: ImportedDate[]): PreviewRow[] {
@@ -264,12 +295,7 @@ export function buildPreview(binder: AcademicYearBinder, dates: ImportedDate[]):
     })
     .map((d) => {
       if (d.end < binder.startDate || d.start > binder.endDate) return { ...d, status: 'outside' as const };
-      const dup = binder.exceptions.some(
-        (e) =>
-          (e.start === d.start && e.end === d.end) ||
-          (e.start === d.start && normTitle(e.title) === normTitle(d.label)),
-      );
-      return { ...d, status: dup ? ('duplicate' as const) : ('new' as const) };
+      return { ...d, status: alreadyIn(binder, d) ? ('duplicate' as const) : ('new' as const) };
     });
 }
 

@@ -50,7 +50,7 @@ export interface ScheduleChangePlan {
   /** Lessons that go to Not placed (also listed in each course's moves with nowKey null). */
   unplaced: UnplacedLesson[];
   changedSlots: number;
-  /** Titles of events that repeat on cycle days the new cycle no longer has (they would stop happening). */
+  /** Titles of events that repeat on cycle days that no longer come up from this date (they would stop happening). */
   orphanedEvents: string[];
   /** Schedule changes that start later: the new schedule takes over from them, so they go. */
   replacedChanges: ScheduleChange[];
@@ -192,10 +192,16 @@ export function planScheduleChange(binder: AcademicYearBinder, edit: ScheduleEdi
   }
 
   summaries.sort((a, b) => (next.courses[a.courseId]?.code ?? a.courseId).localeCompare(next.courses[b.courseId]?.code ?? b.courseId));
-  const orphanedEvents = cycleChanged
-    ? allEvents(binder)
-        .filter((ev) => ev.repeat === 'cycle' && (ev.cycleDays ?? []).some((d) => !edit.cycleLetters.includes(d)))
-        .map((ev) => ev.title)
-    : [];
+  // Compared day by day, because the cycle can also change when a later schedule change goes
+  const lettersFrom = (sched: ReturnType<typeof resolveSchedule>, from: string, to: string) =>
+    new Set(sched.weeks.flatMap((w) => w.days).filter((d) => d.iso >= from && d.iso <= to && d.isInstructional).map((d) => d.cycleLetter));
+  const lettersLeft = lettersFrom(newSched, edit.from, next.endDate);
+  const orphanedEvents = allEvents(binder)
+    .filter((ev) => {
+      if (ev.repeat !== 'cycle' || ev.end < edit.from) return false;
+      const had = lettersFrom(oldSched, ev.start > edit.from ? ev.start : edit.from, ev.end);
+      return (ev.cycleDays ?? []).some((d) => had.has(d) && !lettersLeft.has(d));
+    })
+    .map((ev) => ev.title);
   return { next, courses: summaries, unplaced, changedSlots, orphanedEvents, replacedChanges };
 }
