@@ -1,7 +1,7 @@
 # Report 33: Playtest of v1.34.4 to v1.35.1
 
 - **Brief:** [brief-33-playtest-v1351.md](brief-33-playtest-v1351.md)
-- **Model:** Claude Opus 5.6 · **Effort:** Low · **Date:** 2026-12-24
+- **Model:** Claude Opus 5.6 · **Effort:** Medium · **Date:** 2026-12-24
 - **Version reviewed:** v1.35.1 (`main` @ `a4b6b7a`, built and run locally)
 - **Not independent:** Claude also built these features.
 
