@@ -239,7 +239,7 @@ export function todosToNotes(binder: AcademicYearBinder): AcademicYearBinder {
     void _k;
     const d = due ? parseISO(due) : null;
     const when = due && d ? ` (due ${dowLabel(due)} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]})` : '';
-    return { ...rest, note: true as const, ink: t.ink ?? ('pencil' as InkTone), text: `${t.text}${when}`, order: 0 };
+    return { ...rest, note: true as const, ink: t.ink ?? ('pencil' as InkTone), text: `${t.text}${when}`, order: t.order || 0 };
   });
   return { ...binder, tasks };
 }

@@ -1238,7 +1238,7 @@ export default function App() {
         </div>
       )}
 
-      <PrivacyPill phone={viewMode === 'phone'} />
+      <PrivacyPill phone={viewMode === 'phone'} toolsOpen={tool === 'tools'} />
       <PrivacySettings />
 
       {/* Screen readers: a page heading, and a live region that stays mounted so every message is read out */}

@@ -1530,6 +1530,9 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title); }
   color: var(--th-text, #1e293b);
 }
 .tasks-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-left: 8px; margin-left: -8px; }
+.tasks-list > * { flex-shrink: 0; } /* a long list scrolls; notes never squash */
+.tasks-list { container-type: inline-size; }
+@container (max-width: 190px) { .note-modern.has-cls .note-tr { float: none; justify-content: flex-end; margin-bottom: 0; } } /* narrow panel: the class goes above the words */
 .tasks-empty { color: var(--th-muted, #94a3b8); font-size: 11px; padding: 6px 2px; }
 .tasks-bottom { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
 .task-filter-btn {

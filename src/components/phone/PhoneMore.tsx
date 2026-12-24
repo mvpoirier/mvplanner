@@ -74,7 +74,7 @@ export const PhoneMore: React.FC<PhoneMoreProps> = (p) => (
 
     <div className="ph-section">LOOK &amp; SYNC</div>
     <div className="ph-more-group">
-      <Row icon="🙈" title="Privacy mode" sub="Hide plans, notes and tasks; hide by itself" onClick={openPrivacySettings} />
+      <Row icon="🙈" title="Privacy mode" sub="Hide plans, notes and events; hide by itself" onClick={openPrivacySettings} />
       <Row icon="🎨" title="Theme" sub={p.themeName} onClick={p.onThemes} />
       <Row icon="🔗" title="Sync file" sub={<span className="ph-more-chip">{p.syncChip}</span>} onClick={p.onSync} />
       <label className="ph-more-row">
