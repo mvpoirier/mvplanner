@@ -37,10 +37,18 @@ export async function downloadBackup(fileName = backupFileName()): Promise<strin
 
 /** Downloads the saved data MVPlanner couldn't read at start (kept aside, never saved over). */
 export async function downloadRecoveredData(): Promise<boolean> {
-  const kept = (await idbGet(RECOVERY_IDB_KEY)) as { at: string; data: unknown } | undefined;
+  // With storage full it could not be put aside: it is still in memory (and where it was)
+  const { recovery } = usePlannerStore.getState();
+  const kept = recovery?.data !== undefined ? recovery : ((await idbGet(RECOVERY_IDB_KEY)) as { at: string; data: unknown } | undefined);
   if (!kept) return false;
   downloadJson(kept.data, `MVPlanner-unreadable-${kept.at.slice(0, 10)}.json`);
   return true;
+}
+
+/** Lock screen: the plans exactly as stored, still locked (the same kind of file as a locked full backup). */
+export function downloadLockedCopy(): void {
+  const { lockedEnvelope } = usePlannerStore.getState();
+  if (lockedEnvelope) downloadJson(lockedEnvelope, `MVPlanner-locked-${localDay()}.json`);
 }
 
 /**

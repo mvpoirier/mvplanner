@@ -53,7 +53,7 @@ export const SavedVersionsModal: React.FC<{ open: boolean; onClose: () => void }
     try {
       const ws = await readVersion(v, lockPassphrase);
       await saveVersion(workspace, 'before-restore', lockPassphrase);
-      replaceWorkspace(asRestored(ws));
+      replaceWorkspace(asRestored(ws, new Date(), workspace.updatedAt));
       showToast(`Restored the version from ${when(v)}.`);
       onClose();
     } catch (err) {

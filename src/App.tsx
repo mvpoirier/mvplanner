@@ -48,7 +48,7 @@ import { downloadWorkspaceJson } from './services/exporters/archiveExporter';
 import { TimerBig, TimerPill, useTimerTicker } from './components/TimerTool';
 import { YourDataModal } from './components/YourDataModal';
 import { StartupCheckModal, startupCheckEnabled } from './components/StartupCheckModal';
-import { downloadBackup, downloadRecoveredData } from './services/backup';
+import { downloadBackup, downloadLockedCopy, downloadRecoveredData } from './services/backup';
 import { useApplyTheme } from './themes/useTheme';
 import type { ThemeDef } from './themes/types';
 import { BackupReminder } from './components/BackupReminder';
@@ -337,6 +337,19 @@ export default function App() {
       window.removeEventListener('pagehide', onPageHide);
     };
   }, [flushPersist]);
+
+  // Closing with edits not saved yet (the last quarter of a second, or storage is full): save now, and the
+  // browser asks first. Not in the Mac app, where a window that can't ask would just refuse to close.
+  useEffect(() => {
+    if (fileSync.desktopMode || (localSaveStatus !== 'saving' && !saveError)) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!usePlannerStore.getState().hasUnsavedEdits()) return;
+      void flushPersist(true);
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [fileSync.desktopMode, localSaveStatus, saveError, flushPersist]);
 
   // Quick "Clear this lesson?" under a lesson (Backspace on a selected lesson, or its hover trash can)
   const askClear = useCallback(
@@ -685,7 +698,7 @@ export default function App() {
             onKeyDown={async (e) => {
               if (e.key === 'Enter') {
                 const ok = await unlockWithPassphrase(unlockInput);
-                if (!ok) setUnlockErr('Incorrect passphrase. Try again.');
+                if (!ok) setUnlockErr('That passphrase didn’t open your plans. Try again.');
               }
             }}
             placeholder="Passphrase…"
@@ -697,12 +710,21 @@ export default function App() {
             type="button"
             onClick={async () => {
               const ok = await unlockWithPassphrase(unlockInput);
-              if (!ok) setUnlockErr('Incorrect passphrase. Try again.');
+              if (!ok) setUnlockErr('That passphrase didn’t open your plans. Try again.');
             }}
             className="w-full py-2 rounded-lg bg-blue-700 text-white text-sm font-semibold hover:bg-blue-800 cursor-pointer"
           >
             Unlock Binder
           </button>
+          {unlockErr && (
+            <p className="text-xs text-slate-500">
+              Sure it is right? The saved copy may be damaged.{' '}
+              <button type="button" onClick={downloadLockedCopy} className="font-semibold text-blue-700 underline cursor-pointer">
+                Download the Locked Copy
+              </button>{' '}
+              to keep it safe.
+            </p>
+          )}
         </div>
       </div>
     );
@@ -1226,8 +1248,11 @@ export default function App() {
         >
           {recovery && (
             <div>
-              <b>MVPlanner couldn’t read the timetables saved in this browser.</b> They were kept aside, not
-              deleted. Download them and send the file to whoever helps you, or open your sync file or a backup.
+              <b>MVPlanner couldn’t read the timetables saved in this browser.</b>{' '}
+              {recovery.data === undefined
+                ? 'They were kept aside, not deleted.'
+                : 'They are still there, and nothing is saved over them.'}{' '}
+              Download them and send the file to whoever helps you, or open your sync file or a backup.
             </div>
           )}
           {saveError && (

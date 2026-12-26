@@ -2,8 +2,9 @@
 // made before a clear, restore, schedule change or delete (or by hand), kept in this device's
 // app storage (IndexedDB). Encrypted with the passphrase when the local lock is on.
 
-import { get as idbGet, set as idbSet } from 'idb-keyval';
+import { get as idbGet, update as idbUpdate } from 'idb-keyval';
 import { parseCellKey, type AcademicYearBinder, type PlannerWorkspace } from '../types/planner';
+import { editStamp } from '../engine/editStamp';
 import { allEvents } from '../engine/events';
 import { decryptJSON, encryptJSON, isEncryptedEnvelope, type EncryptedEnvelope } from '../store/cryptoLock';
 
@@ -122,7 +123,27 @@ export async function saveVersion(
     summary: summarise(copy),
     data: passphrase ? await encryptJSON(copy, passphrase) : copy,
   };
-  await idbSet(KEY, prune([v, ...(await listVersions())]));
+  // In one step, so two tabs saving a copy at the same moment both keep theirs
+  await idbUpdate<SavedVersion[]>(KEY, (list) => prune([v, ...(list ?? [])]));
+}
+
+/**
+ * The passphrase lock was turned on (`to`), removed (`from`) or has just been opened: saved copies
+ * follow it. Copies locked with some other passphrase stay as they are.
+ */
+export async function relockVersions(from: string | null, to: string | null): Promise<void> {
+  const redone = new Map<string, SavedVersion['data']>();
+  for (const v of await listVersions()) {
+    if (!isEncryptedEnvelope(v.data)) {
+      if (to) redone.set(v.id, await encryptJSON(v.data, to));
+    } else if (from && from !== to) {
+      const ws = await decryptJSON<PlannerWorkspace>(v.data, from).catch(() => null);
+      if (ws) redone.set(v.id, to ? await encryptJSON(ws, to) : ws);
+    }
+  }
+  if (!redone.size) return;
+  // Copies saved or removed meanwhile are left alone
+  await idbUpdate<SavedVersion[]>(KEY, (list) => (list ?? []).map((v) => ({ ...v, data: redone.get(v.id) ?? v.data })));
 }
 
 /** Saves today's daily copy if there isn't one yet. */
@@ -152,8 +173,9 @@ export async function readVersion(v: SavedVersion, passphrase: string | null): P
 
 /**
  * A saved copy ready to restore: stamped with the current time so the sync file and other
- * computers treat the restore as the newest edit instead of an old copy.
+ * computers treat the restore as the newest edit instead of an old copy. `replacing` is the stamp
+ * of the copy it replaces: the restore is always newer, even when this computer's clock is behind.
  */
-export function asRestored(ws: PlannerWorkspace, now = new Date()): PlannerWorkspace {
-  return { ...ws, updatedAt: now.toISOString() };
+export function asRestored(ws: PlannerWorkspace, now = new Date(), replacing?: string): PlannerWorkspace {
+  return { ...ws, updatedAt: editStamp(replacing, now.toISOString()) };
 }
