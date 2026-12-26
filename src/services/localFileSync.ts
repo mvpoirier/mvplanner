@@ -493,13 +493,15 @@ export function reconcileDecision(
 ): 'file' | 'local' | 'same' | 'conflict' {
   const newer = pickNewerCopy(local, file);
   if (!file || newer === 'same' || base === null) return newer;
+  // Only the Demo has no save stamp (the saved plans were missing or unreadable): it never replaces the file.
+  if (!local.updatedAt) return 'file';
   const localChanged = (local.updatedAt ?? '') !== base;
   const fileChanged = (file.updatedAt ?? '') !== base;
   if (localChanged && fileChanged) return 'conflict';
   // Only the file changed, but to an OLDER copy than this device's (e.g. a cloud app put back an
   // old version): never load it silently, ask which copy to keep.
   if (fileChanged) return newer === 'local' ? 'conflict' : 'file';
-  if (localChanged) return 'local';
+  if (localChanged) return newer === 'file' ? 'conflict' : 'local';
   return newer;
 }
 

@@ -23,7 +23,7 @@ import {
 } from '../../store/usePlannerStore';
 import { createInitialWorkspace, isUntouchedDemo } from '../../presets/demoBinder';
 import { listValidCourseSlots } from '../smartBumpEngine';
-import { ensureDailyVersion, listVersions, saveVersion } from '../../services/savedVersions';
+import { ensureDailyVersion, listVersions, readVersion, saveVersion } from '../../services/savedVersions';
 import { pickNewerCopy } from '../../services/localFileSync';
 import { backupPayload, backupToRestore } from '../../services/backup';
 import { decryptJSON, isEncryptedEnvelope } from '../../store/cryptoLock';
@@ -349,5 +349,117 @@ describe('never saves over plans it has not loaded', () => {
     expect(isEncryptedEnvelope(db.get(IDB_KEY))).toBe(true);
     expect(await store().unlockWithPassphrase('pw')).toBe(true);
     expect(text(KEY)).toBe('Now locked');
+  });
+});
+
+describe('v1.37.1 plan loss (review 32)', () => {
+  type Tab = typeof import('../../store/usePlannerStore');
+  /** A second MVPlanner tab: its own copy of the store, on the same browser storage. */
+  const openTab = async (passphrase?: string): Promise<Tab> => {
+    vi.resetModules();
+    const tab: Tab = await import('../../store/usePlannerStore');
+    await tab.usePlannerStore.getState().hydrate();
+    if (passphrase) expect(await tab.usePlannerStore.getState().unlockWithPassphrase(passphrase)).toBe(true);
+    return tab;
+  };
+  const on = (tab: Tab) => tab.usePlannerStore.getState();
+  const words = (ws: PlannerWorkspace, key = KEY) => ws.binders[ws.activeBinderId].cellPlans[key]?.text;
+  const versions = async (passphrase: string | null = null) =>
+    Promise.all((await listVersions()).map(async (v) => words(await readVersion(v, passphrase))));
+
+  /** Two tabs open on the same saved plans. */
+  const twoTabs = async (passphrase?: string) => {
+    store().updateCellPlan(D, P, { text: 'Start' });
+    await store().flushPersist();
+    if (passphrase) await store().enableLocalLock(passphrase);
+    return [await openTab(passphrase), await openTab(passphrase)] as const;
+  };
+
+  it('32.1: keeps the other tab’s copy even when its message never arrived', async () => {
+    const [one, two] = await twoTabs();
+    on(one).updateCellPlan(D, P, { text: 'From tab 1' });
+    on(two).updateCellPlan(D, P, { text: 'From tab 2' });
+    await on(one).flushPersist();
+    await on(two).flushPersist(); // checkOtherTabs never ran
+    expect(words(db.get(IDB_KEY) as PlannerWorkspace)).toBe('From tab 2');
+    expect(await versions()).toEqual(['From tab 1']);
+  });
+
+  it('32.1 and 32.3: never saves over a lock turned on in another tab, and keeps this tab’s edits until it is unlocked', async () => {
+    const [one, two] = await twoTabs();
+    on(two).updateCellPlan(D, P, { text: 'Unsaved in tab 2' });
+    await on(one).enableLocalLock('secret1');
+    await on(two).flushPersist();
+    expect(isEncryptedEnvelope(db.get(IDB_KEY))).toBe(true);
+    expect(on(two).locked).toBe(true);
+    expect(JSON.stringify(on(two).workspace)).not.toContain('Unsaved in tab 2');
+    expect(await on(two).unlockWithPassphrase('secret1')).toBe(true);
+    expect(words(on(two).workspace)).toBe('Start');
+    expect(await versions('secret1')).toEqual(['Unsaved in tab 2']);
+    expect(on(two).toastMessage).toContain('Saved versions');
+  });
+
+  it('32.4: follows a lock removed in another tab instead of locking everything again', async () => {
+    const [one, two] = await twoTabs('secret1');
+    on(two).updateCellPlan(D, P, { text: 'Unsaved in tab 2' });
+    await on(one).disableLocalLock();
+    await on(two).flushPersist();
+    expect(words(db.get(IDB_KEY) as PlannerWorkspace)).toBe('Unsaved in tab 2');
+    expect(on(two).lockPassphrase).toBeNull();
+    expect(await versions()).toEqual(['Start']); // opens without a passphrase
+  });
+
+  it('32.4: removing the lock just after another tab saved keeps that tab’s copy, and doesn’t lock this one', async () => {
+    const [one, two] = await twoTabs('secret1');
+    on(two).updateCellPlan(D, P, { text: 'Saved in tab 2' });
+    await on(two).flushPersist();
+    await on(one).disableLocalLock();
+    expect(on(one).locked).toBe(false);
+    expect(isEncryptedEnvelope(db.get(IDB_KEY))).toBe(false);
+    expect(await versions()).toEqual(['Saved in tab 2']);
+  });
+
+  const without = (patch: object) => (ws: PlannerWorkspace) => ({
+    ...ws,
+    binders: { [ws.activeBinderId]: { ...ws.binders[ws.activeBinderId], ...patch } },
+  });
+  const damages: [string, (ws: PlannerWorkspace) => unknown][] = [
+    ['a timetable is empty', (ws) => ({ ...ws, binders: { ...ws.binders, x: null } })],
+    ['there is no start date', without({ startDate: undefined })],
+    ['the start date is not a date', without({ startDate: 'soon' })],
+    ['there are no periods', without({ periods: undefined })],
+    ['there are no lessons', without({ cellPlans: undefined })],
+    ['the notes are not a list', without({ tasks: {} })],
+  ];
+  it.each(damages)('32.5: opens and keeps the data aside when %s', async (_name, damage) => {
+    const damaged = damage(structuredClone(store().workspace));
+    db.set(IDB_KEY, damaged);
+    usePlannerStore.setState({ hydrated: false });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await store().hydrate();
+    expect(store().hydrated).toBe(true);
+    expect(store().recovery).not.toBeNull();
+    expect((db.get(RECOVERY_IDB_KEY) as { data: unknown }).data).toEqual(damaged);
+    store().updateCellPlan(D, P, { text: 'Saving still works' });
+    await store().flushPersist();
+    expect(words(db.get(IDB_KEY) as PlannerWorkspace)).toBe('Saving still works');
+  });
+
+  it('32.6: only says the lock is on or off when that was saved', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    store().updateCellPlan(D, P, { text: 'Mine' });
+    await store().flushPersist();
+    failWrites = true;
+    await store().enableLocalLock('secret1');
+    expect(store().lockPassphrase).toBeNull();
+    expect(store().toastMessage).toContain('lock is not on');
+    failWrites = false;
+    await store().enableLocalLock('secret1');
+    expect(store().toastMessage).toContain('turned on');
+    failWrites = true;
+    await store().disableLocalLock();
+    expect(store().lockPassphrase).toBe('secret1');
+    expect(store().toastMessage).toContain('lock is still on');
+    expect(isEncryptedEnvelope(db.get(IDB_KEY))).toBe(true);
   });
 });

@@ -10,6 +10,13 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.37.1] — 2026-12-26
+### Fixed
+- **The Demo Timetable never replaces your sync file.** If this browser's saved plans were missing or unreadable, opening MVPlanner could save the empty Demo over a linked sync file. Your plans now load from the file instead. If the file is newer than this browser's copy, MVPlanner asks which to keep.
+- **MVPlanner opens even when the saved plans are damaged.** It used to stay on *Loading MVPlanner…* or show a blank page. The damaged data is kept aside for you to download.
+- **The passphrase lock only says it is on, or removed, once that is saved.** With the browser's storage full, it could say it was on while the saved copy was still unlocked.
+- **Two tabs open:** if both save at the same moment, the other tab's copy always goes to *Saved versions*. Turning the lock on in one tab no longer loses an edit just made in another, and removing it is no longer undone by the other tab.
+
 ## [1.37.0] — 2026-12-24
 ### Added
 - **The website opens without internet.** After one visit, MVPlanner opens in that browser even when the Wi-Fi is down or very slow. Online, you still get the newest version each time you open it. A tab left open while a new version comes out shows *A new version is ready* with an **Update** button, which saves your work first. The Settings menu says *opens without internet* beside the version number.
