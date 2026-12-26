@@ -10,6 +10,14 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.37.2] — 2026-12-26
+### Fixed
+- **The passphrase lock covers older Saved versions too.** Turning it on now locks the copies already in *Saved versions*, and removing it unlocks them. If the lock is already on, they are locked the next time you unlock MVPlanner. Copies locked with a different passphrase stay as they are.
+- **Your last words are saved when you close the tab.** Saving with the lock on is much quicker, and the browser asks before closing if an edit isn't saved yet.
+- **No more false *Conflict* with two tabs open.** Switching tabs just after an edit could ask which copy to keep, although both were the same.
+- **Restoring a copy always counts as the newest edit**, even on a computer whose clock is a little behind, so your other computers don't show an older copy.
+- **Clearer messages when something goes wrong.** *Download the kept data* works when the browser's storage is full. If a passphrase doesn't open your plans, you can download the locked copy. The right passphrase now opens MVPlanner even when the plans inside are damaged. Deleting a timetable only says a copy is in *Saved versions* when there is one.
+
 ## [1.37.1] — 2026-12-26
 ### Fixed
 - **The Demo Timetable never replaces your sync file.** If this browser's saved plans were missing or unreadable, opening MVPlanner could save the empty Demo over a linked sync file. Your plans now load from the file instead. If the file is newer than this browser's copy, MVPlanner asks which to keep.

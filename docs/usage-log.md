@@ -35,4 +35,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-15 | Rearrange notes and tidy note cards (v1.34.0) | Sonnet 5.5 | medium | not shown in session | not shown |
 | 2026-12-15 | Build groups P (Notes) and Q (wording) fixes (v1.34.1) | Sonnet 5.5 | medium | not shown in session | not shown |
 | 2026-12-24 | Audit and polish MVPlanner (v1.34.2 to v1.37.0) | Opus 5.6 | not shown | not shown in session | not shown |
-| 2026-12-26 | Verify MVPlanner and Science Lab must-fixes (v1.37.1; shared with science-lab) | Opus 5.6 | not shown | not shown in session | not shown |
+| 2026-12-26 | Verify MVPlanner and Science Lab must-fixes (v1.37.1, v1.37.2; shared with science-lab) | Opus 5.6 | not shown | not shown in session | not shown |

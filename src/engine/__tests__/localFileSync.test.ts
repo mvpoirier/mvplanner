@@ -16,6 +16,7 @@ import {
   assertSyncFileExists,
   readSyncFile,
   writeSyncFile,
+  fileIsThisCopy,
   fileUnchangedSince,
   type SyncFileHandle,
 } from '../../services/localFileSync';
@@ -252,6 +253,19 @@ describe('v1.22.1 file time moved but nobody else saved', () => {
     file.mtime += 5000;
     const snap = await readSyncFile(file, 'hunter2');
     expect(fileUnchangedSince(snap.workspace, mine.updatedAt!)).toBe(true);
+  });
+
+  it('32.7: sees that the file already holds this tab’s copy, locked or unlocked like here', async () => {
+    const file = driveFile();
+    const mine = at('2026-12-26T03:19:00Z');
+    await writeSyncFile(file, mine, null);
+    const plain = await readSyncFile(file, null);
+    expect(fileIsThisCopy(plain, mine.updatedAt, false)).toBe(true);
+    expect(fileIsThisCopy(plain, mine.updatedAt, true)).toBe(false); // the lock was just turned on: it still has to be written
+    expect(fileIsThisCopy(plain, '2026-12-26T03:18:00Z', false)).toBe(false);
+    expect(fileIsThisCopy(plain, undefined, false)).toBe(false);
+    await writeSyncFile(file, mine, 'hunter2');
+    expect(fileIsThisCopy(await readSyncFile(file, 'hunter2'), mine.updatedAt, true)).toBe(true);
   });
 });
 

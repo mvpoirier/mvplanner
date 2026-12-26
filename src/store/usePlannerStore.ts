@@ -28,18 +28,20 @@ import { locateToday, resolveSchedule, resolveSlot } from '../engine/cycleEngine
 import { moveReplacedLesson, withEventDaySkipped, withEventSaved, withoutEvent } from '../engine/events';
 import { scheduleOn } from '../engine/scheduleChanges';
 import { todayISO } from '../engine/dateUtils';
+import { editStamp } from '../engine/editStamp';
 import { cloneForNewYear, hasStudentNames, type CloneYear } from '../engine/cloneBinder';
 import { addTask, mergeOldNotes, todosToNotes } from '../engine/tasks';
 import { modKey, offersUndo } from '../platform/keys';
 import { nextCellPlan } from '../engine/clearLessons';
 import { sanitizeThemeList, MAX_CUSTOM_THEMES } from '../themes/engine';
 import { mergeTimerPresets, sanitizeTimerPresets, type TimerConfig } from '../engine/testTimer';
-import { saveVersion } from '../services/savedVersions';
+import { relockVersions, saveVersion } from '../services/savedVersions';
 import { DEFAULT_PRINT_LOOK, type PrintLook, type ThemeDef } from '../themes/types';
 import { withClassTools } from '../engine/classroomTools';
 import {
   decryptJSON,
   encryptJSON,
+  forgetKeys,
   isEncryptedEnvelope,
   type EncryptedEnvelope,
 } from './cryptoLock';
@@ -81,7 +83,7 @@ interface PlannerState {
   /** Set when saving in this browser fails (storage full, blocked…). Cleared by the next good save. */
   saveError: string | null;
   /** Set when the saved data couldn't be read at start. It is kept aside, never saved over. */
-  recovery: { at: string } | null;
+  recovery: { at: string; /** Only when storage refused to keep it aside. */ data?: unknown } | null;
 
   // Lifecycle & persistence
   hydrate: () => Promise<void>;
@@ -147,7 +149,8 @@ interface PlannerState {
   /** Tools: locks and own table sizes for one class. */
   setSeating: (courseId: string, seating: ClassSeating) => void;
   toggleArchiveBinder: (binderId: string) => void;
-  deleteBinder: (binderId: string) => void;
+  /** `copyKept` false: the copy for Saved versions could not be made first. */
+  deleteBinder: (binderId: string, copyKept?: boolean) => void;
   cloneBinderToNewYear: (sourceBinderId: string, year: CloneYear) => string;
   /** Opens a fresh Demo Timetable on this week (with its help notes) and makes it the active one. */
   openFreshDemo: () => void;
@@ -158,6 +161,8 @@ interface PlannerState {
   replaceWorkspace: (next: PlannerWorkspace) => void;
   localSaveStatus: 'idle' | 'saving' | 'saved';
   lastLocalSavedAt: string | null;
+  /** Edits are in memory only so far. */
+  hasUnsavedEdits: () => boolean;
   flushPersist: (closing?: boolean) => Promise<void>;
 
   // Undo / Redo
@@ -287,17 +292,6 @@ function todayNav(binder: AcademicYearBinder): { weekIndex: number; phoneDayInde
 const NAV_ZERO = { weekIndex: 0, phoneDayIndex: 0 };
 const now = () => new Date().toISOString();
 
-/**
- * The save stamp for a new edit: now, but never older than the copy it was made on. A computer
- * whose clock runs a little behind another's would otherwise stamp its edit "older" than the copy
- * it loaded, and the sync file would see a false "older copy".
- */
-export function editStamp(previous: string | undefined, at: string = now()): string {
-  const prev = previous ? Date.parse(previous) : NaN;
-  if (Number.isNaN(prev) || Date.parse(at) > prev) return at;
-  return new Date(prev + 1).toISOString();
-}
-
 const initialWorkspace = createInitialWorkspace();
 
 export const usePlannerStore = create<PlannerState>((set, get) => {
@@ -336,6 +330,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
 
   const lockThisTab = (envelope: EncryptedEnvelope) => {
     const workspace = createInitialWorkspace();
+    forgetKeys();
     myToken = storedToken(envelope);
     savedRev = get().dirtyRevision;
     set({ workspace, locked: true, lockedEnvelope: envelope, lockPassphrase: null, selectedCell: null, past: [], future: [], editGroup: null });
@@ -362,6 +357,30 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       future: [],
       editGroup: null,
       ...(samePage ? {} : { ...todayNav(active), selectedCell: null }),
+    });
+  };
+
+  /** Saved plans that can't be read: keeps them aside before anything can be saved over them, and opens the Demo. */
+  const openWithoutPlans = async (stored: unknown, passphrase: string | null) => {
+    const at = now();
+    let kept = false;
+    persistBlocked = true;
+    try {
+      await idbSet(RECOVERY_IDB_KEY, { at, data: stored });
+      persistBlocked = false;
+      kept = true;
+    } catch (err) {
+      console.error('Could not keep the unreadable data aside:', err);
+      set({ saveError: describeStorageError(err) });
+    }
+    set({
+      hydrated: true,
+      locked: false,
+      lockedEnvelope: null,
+      lockPassphrase: passphrase,
+      recovery: kept ? { at } : { at, data: stored },
+      // A linked sync file must win over the demo that opens instead.
+      workspace: { ...get().workspace, updatedAt: undefined },
     });
   };
 
@@ -506,19 +525,10 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         loadStored(ws, stored, null);
         return;
       }
-      // Unreadable: keep it aside before anything can be saved over it.
-      const at = now();
-      persistBlocked = true;
-      try {
-        await idbSet(RECOVERY_IDB_KEY, { at, data: stored });
-        persistBlocked = false;
-      } catch (err) {
-        console.error('Could not keep the unreadable data aside:', err);
-        set({ saveError: describeStorageError(err) });
-      }
-      // A linked sync file must win over the demo that opens instead.
-      set({ hydrated: true, recovery: { at }, workspace: { ...get().workspace, updatedAt: undefined } });
+      await openWithoutPlans(stored, null);
     },
+
+    hasUnsavedEdits: () => get().hydrated && !get().locked && get().dirtyRevision !== savedRev,
 
     dismissRecovery: () => set({ recovery: null }),
 
@@ -560,9 +570,12 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       const env = get().lockedEnvelope;
       if (!env) return false;
       try {
-        const ws = normaliseWorkspace(await decryptJSON<PlannerWorkspace>(env, passphrase));
-        if (!ws) return false;
-        loadStored(ws, env, passphrase);
+        const opened = await decryptJSON<unknown>(env, passphrase);
+        const ws = normaliseWorkspace(opened);
+        if (ws) loadStored(ws, env, passphrase);
+        else await openWithoutPlans(env, passphrase); // the right passphrase, but the plans inside are damaged
+        // Copies saved before the lock was on (or before v1.37.2) are locked now
+        void relockVersions(null, passphrase).catch((err: unknown) => console.error('Could not lock older Saved versions:', err));
         if (heldEdits) {
           const held = heldEdits;
           heldEdits = null;
@@ -592,7 +605,12 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         get().showToast('The passphrase lock is not on: this browser couldn’t save the locked copy.');
         return;
       }
-      get().showToast('Passphrase lock turned on for this browser.');
+      const older = await relockVersions(null, passphrase).then(() => true, () => false);
+      get().showToast(
+        older
+          ? 'Passphrase lock turned on for this browser.'
+          : 'Passphrase lock turned on, but older Saved versions couldn’t be locked. They are tried again each time you unlock.',
+      );
     },
 
     disableLocalLock: async () => {
@@ -613,7 +631,9 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         get().showToast('The passphrase lock is still on: this browser couldn’t save the unlocked copy.');
         return;
       }
-      get().showToast('Passphrase lock removed.');
+      const older = await relockVersions(before, null).then(() => true, () => false);
+      forgetKeys();
+      get().showToast(older ? 'Passphrase lock removed.' : 'Passphrase lock removed, but older Saved versions still need the old passphrase.');
     },
 
     setWeekIndex: (idx) => set({ weekIndex: idx, selectedCell: null, editGroup: null }),
@@ -857,7 +877,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       get().showToast(target.archived ? `Unarchived "${target.title}".` : `Archived "${target.title}" (read-only).`);
     },
 
-    deleteBinder: (binderId) => {
+    deleteBinder: (binderId, copyKept = true) => {
       const ws = get().workspace;
       if (binderId === DEMO_BINDER_ID) {
         get().showToast('The Demo Timetable always stays, so it can’t be deleted.');
@@ -872,7 +892,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       forgetTimetableNames([binderId]);
       const activeBinderId = ws.activeBinderId === binderId ? Object.keys(binders)[0] : ws.activeBinderId;
       commit({ ...ws, activeBinderId, binders }, { extra: { ...todayNav(binders[activeBinderId]), selectedCell: null } });
-      get().showToast(`Deleted “${ws.binders[binderId].title}”. A copy is in Saved versions. ${modKey()}Z to undo.`);
+      get().showToast(`Deleted “${ws.binders[binderId].title}”. ${copyKept ? 'A copy is in Saved versions. ' : 'No copy could be saved. '}${modKey()}Z to undo.`);
     },
 
     cloneBinderToNewYear: (sourceBinderId, year) => {

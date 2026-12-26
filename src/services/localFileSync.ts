@@ -514,6 +514,18 @@ export function fileUnchangedSince(file: PlannerWorkspace | null, syncedStamp: s
   return !!file && syncedStamp !== null && (file.updatedAt ?? '') === syncedStamp;
 }
 
+/**
+ * The file already holds this device's own copy, locked or unlocked like here (another tab of this
+ * browser saved it): nothing to load, save or ask about.
+ */
+export function fileIsThisCopy(
+  file: Pick<SyncFileSnapshot, 'workspace' | 'encrypted'>,
+  stamp: string | undefined,
+  lockedHere: boolean,
+): boolean {
+  return fileUnchangedSince(file.workspace, stamp ?? null) && !!file.encrypted === lockedHere;
+}
+
 const ts = (iso?: string) => (iso ? Date.parse(iso) || 0 : 0);
 
 /**

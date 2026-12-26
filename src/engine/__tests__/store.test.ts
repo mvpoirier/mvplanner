@@ -2,12 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // In-memory stand-in for IndexedDB
 const db = new Map<string, unknown>();
-let failWrites = false;
+let failWrites: boolean | string = false; // true: every key; a string: only that one
 vi.mock('idb-keyval', () => ({
   get: async (k: string) => db.get(k),
   set: async (k: string, v: unknown) => {
-    if (failWrites) throw new DOMException('full', 'QuotaExceededError');
+    if (failWrites === true || failWrites === k) throw new DOMException('full', 'QuotaExceededError');
     db.set(k, structuredClone(v));
+  },
+  update: async (k: string, change: (old: unknown) => unknown) => {
+    if (failWrites === true || failWrites === k) throw new DOMException('full', 'QuotaExceededError');
+    db.set(k, structuredClone(change(db.get(k))));
   },
   del: async (k: string) => void db.delete(k),
 }));
@@ -18,15 +22,15 @@ import {
   RECOVERY_IDB_KEY,
   __resetPersistForTests,
   normaliseWorkspace,
-  editStamp,
   usePlannerStore,
 } from '../../store/usePlannerStore';
 import { createInitialWorkspace, isUntouchedDemo } from '../../presets/demoBinder';
+import { editStamp } from '../editStamp';
 import { listValidCourseSlots } from '../smartBumpEngine';
-import { ensureDailyVersion, listVersions, readVersion, saveVersion } from '../../services/savedVersions';
+import { asRestored, ensureDailyVersion, listVersions, readVersion, saveVersion, type SavedVersion } from '../../services/savedVersions';
 import { pickNewerCopy } from '../../services/localFileSync';
 import { backupPayload, backupToRestore } from '../../services/backup';
-import { decryptJSON, isEncryptedEnvelope } from '../../store/cryptoLock';
+import { decryptJSON, encryptJSON, forgetKeys, isEncryptedEnvelope, type EncryptedEnvelope } from '../../store/cryptoLock';
 import type { PlannerWorkspace } from '../../types/planner';
 
 const initial = usePlannerStore.getState();
@@ -40,6 +44,7 @@ beforeEach(() => {
   db.clear();
   failWrites = false;
   __resetPersistForTests();
+  forgetKeys();
   // Start from an empty demo: it fills the week it opens on, which can be KEY's week.
   const workspace = createInitialWorkspace();
   const demo = workspace.binders[workspace.activeBinderId];
@@ -290,7 +295,6 @@ describe('never saves over plans it has not loaded', () => {
   };
 
   it('leaves locked plans alone while the lock screen shows', async () => {
-    const { encryptJSON } = await import('../../store/cryptoLock');
     db.set(IDB_KEY, await encryptJSON(saved('Secret', '2026-12-01T00:00:00.000Z'), 'pw'));
     usePlannerStore.setState({ hydrated: false });
     await store().hydrate();
@@ -339,7 +343,6 @@ describe('never saves over plans it has not loaded', () => {
   });
 
   it('locks this tab when the lock was turned on in another', async () => {
-    const { encryptJSON } = await import('../../store/cryptoLock');
     db.set(IDB_KEY, saved('Open', '2026-12-01T00:00:00.000Z'));
     await store().hydrate();
     db.set(IDB_KEY, await encryptJSON(saved('Now locked', '2026-12-02T00:00:00.000Z'), 'pw'));
@@ -461,5 +464,125 @@ describe('v1.37.1 plan loss (review 32)', () => {
     expect(store().lockPassphrase).toBe('secret1');
     expect(store().toastMessage).toContain('lock is still on');
     expect(isEncryptedEnvelope(db.get(IDB_KEY))).toBe(true);
+  });
+});
+
+describe('v1.37.2 lock, restore and closing (review 32)', () => {
+  const words = (ws: PlannerWorkspace, key = KEY) => ws.binders[ws.activeBinderId].cellPlans[key]?.text;
+  const VERSIONS = 'mvplanner-saved-versions';
+  const raw = () => db.get(VERSIONS) as SavedVersion[];
+  const write = async (text: string) => {
+    store().updateCellPlan(D, P, { text });
+    await store().flushPersist();
+  };
+
+  it('32.8: a restore is newer than the copy it replaces, even when this computer’s clock is behind', () => {
+    const slow = new Date('2026-12-26T08:00:00.000Z');
+    expect(asRestored(store().workspace, slow, '2026-12-26T08:05:00.000Z').updatedAt).toBe('2026-12-26T08:05:00.001Z');
+    expect(asRestored(store().workspace, slow, '2026-12-26T07:00:00.000Z').updatedAt).toBe(slow.toISOString());
+  });
+
+  it('32.9: unreadable plans that can’t be put aside stay where they are and can still be downloaded', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const damaged = { schemaVersion: 1, binders: {} };
+    db.set(IDB_KEY, damaged);
+    usePlannerStore.setState({ hydrated: false });
+    failWrites = true;
+    await store().hydrate();
+    failWrites = false;
+    expect(store().recovery?.data).toEqual(damaged);
+    await write('Not saved over them');
+    expect(db.get(IDB_KEY)).toEqual(damaged);
+  });
+
+  it('32.9: the right passphrase opens MVPlanner even when the locked plans are damaged, and keeps them aside', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const env = await encryptJSON({ schemaVersion: 1, binders: {} }, 'secret1');
+    db.set(IDB_KEY, env);
+    usePlannerStore.setState({ hydrated: false });
+    await store().hydrate();
+    expect(await store().unlockWithPassphrase('wrong-one')).toBe(false);
+    expect(store().locked).toBe(true);
+    expect(await store().unlockWithPassphrase('secret1')).toBe(true);
+    expect(store().locked).toBe(false);
+    expect((db.get(RECOVERY_IDB_KEY) as { data: unknown }).data).toEqual(env);
+    await write('Still locked when saved');
+    expect(isEncryptedEnvelope(db.get(IDB_KEY))).toBe(true);
+  });
+
+  it('32.10: only the first locked save makes the key, and every save is locked differently', async () => {
+    await write('One');
+    await store().enableLocalLock('secret1');
+    const first = db.get(IDB_KEY) as EncryptedEnvelope;
+    const slowStep = vi.spyOn(crypto.subtle, 'deriveKey');
+    await write('Two');
+    const second = db.get(IDB_KEY) as EncryptedEnvelope;
+    expect(slowStep).not.toHaveBeenCalled();
+    expect(second.iv).not.toBe(first.iv);
+    slowStep.mockRestore();
+    expect(words(await decryptJSON<PlannerWorkspace>(second, 'secret1'))).toBe('Two');
+  });
+
+  it('32.10: knows when an edit is not saved yet', async () => {
+    await write('Saved');
+    expect(store().hasUnsavedEdits()).toBe(false);
+    store().updateCellPlan(D, P, { text: 'Just typed' });
+    expect(store().hasUnsavedEdits()).toBe(true);
+    await store().flushPersist(true);
+    expect(store().hasUnsavedEdits()).toBe(false);
+  });
+
+  it('32.10: deleting a timetable only mentions Saved versions when a copy was kept', () => {
+    const id = store().cloneBinderToNewYear(store().workspace.activeBinderId, {
+      title: 'Next',
+      startDate: '2027-08-16',
+      endDate: '2028-06-10',
+      firstCycleDate: '2027-08-16',
+      keepStudents: false,
+    });
+    store().deleteBinder(id, false);
+    expect(store().toastMessage).toContain('No copy could be saved');
+    store().undo();
+    store().deleteBinder(id);
+    expect(store().toastMessage).toContain('A copy is in Saved versions');
+  });
+
+  it('32.11: older Saved versions are locked and unlocked with the plans', async () => {
+    await write('Before the lock');
+    await saveVersion(store().workspace, 'manual', null);
+    const other = await encryptJSON(store().workspace, 'an older one');
+    db.set(VERSIONS, [...raw(), { ...raw()[0], id: 'other', data: other }]);
+    await store().enableLocalLock('secret1');
+    expect(raw().every((v) => isEncryptedEnvelope(v.data))).toBe(true);
+    expect(JSON.stringify(raw())).not.toContain('Before the lock');
+    expect(words(await readVersion(raw()[0], 'secret1'))).toBe('Before the lock');
+    expect(raw()[1].data).toEqual(other); // a different passphrase: left as it is
+    await store().disableLocalLock();
+    expect(words(await readVersion(raw()[0], null))).toBe('Before the lock');
+    expect(raw()[1].data).toEqual(other);
+  });
+
+  it('32.11: copies left unlocked by an earlier version are locked at the next unlock', async () => {
+    await write('Mine');
+    await store().enableLocalLock('secret1');
+    await saveVersion(store().workspace, 'manual', null);
+    usePlannerStore.setState({ hydrated: false });
+    await store().hydrate();
+    await store().unlockWithPassphrase('secret1');
+    await vi.waitFor(() => expect(isEncryptedEnvelope(raw()[0].data)).toBe(true));
+  });
+
+  it('32.11: says so when older Saved versions could not be locked', async () => {
+    await write('Mine');
+    await saveVersion(store().workspace, 'manual', null);
+    failWrites = VERSIONS;
+    await store().enableLocalLock('secret1');
+    expect(store().lockPassphrase).toBe('secret1');
+    expect(store().toastMessage).toContain('couldn’t be locked');
+  });
+
+  it('32.1: two copies kept at the same moment both stay', async () => {
+    await Promise.all([saveVersion(store().workspace, 'manual', null), saveVersion(store().workspace, 'before-clear', null)]);
+    expect(raw()).toHaveLength(2);
   });
 });

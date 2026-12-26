@@ -103,7 +103,7 @@ export const FileSyncDrawer: React.FC<FileSyncDrawerProps> = ({ open, onClose, s
       showToast(err instanceof Error ? `Not opened: ${err.message}` : 'Not opened: could not keep a copy first.');
       return;
     }
-    replaceWorkspace(asRestored(pendingCopy.ws)); // newest edit, so an older copy can't undo it
+    replaceWorkspace(asRestored(pendingCopy.ws, new Date(), st.workspace.updatedAt)); // newest edit, so an older copy can't undo it
     showToast(`Loaded ${pendingCopy.name}. What you had is in Saved versions.`);
     setPendingCopy(null);
   };

@@ -26,6 +26,33 @@ function fromBase64(b64: string): Uint8Array {
   return out;
 }
 
+/**
+ * Making the key from a passphrase is slow on purpose (about 0.1 s). This tab keeps the keys it has
+ * made in memory, and locks with the same salt again, so a locked save is as quick as an unlocked
+ * one and still finishes when the tab closes just after an edit. Every save gets a new random iv.
+ */
+const keys = new Map<string, Promise<CryptoKey>>();
+const salts = new Map<string, string>();
+const MAX_KEYS = 50;
+
+/** Forgets the keys (when this tab locks, or the lock is removed). */
+export function forgetKeys(): void {
+  keys.clear();
+  salts.clear();
+}
+
+function keyFor(passphrase: string, salt: string, iterations: number): Promise<CryptoKey> {
+  const id = JSON.stringify([passphrase, salt, iterations]);
+  let key = keys.get(id);
+  if (!key) {
+    if (keys.size >= MAX_KEYS) keys.clear();
+    key = deriveKey(passphrase, fromBase64(salt), iterations);
+    keys.set(id, key);
+    key.catch(() => keys.delete(id));
+  }
+  return key;
+}
+
 async function deriveKey(passphrase: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey(
@@ -59,9 +86,10 @@ export function isEncryptedEnvelope(value: unknown): value is EncryptedEnvelope 
 }
 
 export async function encryptJSON(data: unknown, passphrase: string): Promise<EncryptedEnvelope> {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const salt = salts.get(passphrase) ?? toBase64(crypto.getRandomValues(new Uint8Array(16)));
+  salts.set(passphrase, salt);
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveKey(passphrase, salt, PBKDF2_ITERATIONS);
+  const key = await keyFor(passphrase, salt, PBKDF2_ITERATIONS);
   const plaintext = new TextEncoder().encode(JSON.stringify(data));
   const cipherBuf = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv: iv as BufferSource },
@@ -74,7 +102,7 @@ export async function encryptJSON(data: unknown, passphrase: string): Promise<En
     alg: 'AES-GCM',
     kdf: 'PBKDF2-SHA256',
     iterations: PBKDF2_ITERATIONS,
-    salt: toBase64(salt),
+    salt,
     iv: toBase64(iv),
     ciphertext: toBase64(new Uint8Array(cipherBuf)),
   };
@@ -84,15 +112,17 @@ export async function decryptJSON<T = unknown>(
   envelope: EncryptedEnvelope,
   passphrase: string,
 ): Promise<T> {
-  const salt = fromBase64(envelope.salt);
   const iv = fromBase64(envelope.iv);
   const ciphertext = fromBase64(envelope.ciphertext);
-  const key = await deriveKey(passphrase, salt, envelope.iterations || PBKDF2_ITERATIONS);
+  const iterations = envelope.iterations || PBKDF2_ITERATIONS;
+  const key = await keyFor(passphrase, envelope.salt, iterations);
   const plainBuf = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: iv as BufferSource },
     key,
     ciphertext as BufferSource,
   );
+  // The passphrase is right: lock with the same key from now on
+  if (iterations === PBKDF2_ITERATIONS && !salts.has(passphrase)) salts.set(passphrase, envelope.salt);
   const text = new TextDecoder().decode(plainBuf);
   return JSON.parse(text) as T;
 }

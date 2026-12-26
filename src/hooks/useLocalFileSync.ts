@@ -23,6 +23,7 @@ import {
   readSyncFile,
   reconcileDecision,
   rememberSyncBase,
+  fileIsThisCopy,
   fileUnchangedSince,
   rememberHandle,
   SyncFileLockedError,
@@ -300,7 +301,7 @@ export function useLocalFileSync(): FileSyncControls {
         const snap = await readSyncFile(handle, passphrase());
         noteSnap(snap);
         const { workspace: mine, dirtyRevision: rev } = usePlannerStore.getState();
-        if (!always && snap.workspace && fileUnchangedSince(snap.workspace, mine.updatedAt ?? null)) {
+        if (!always && fileIsThisCopy(snap, mine.updatedAt, !!passphrase())) {
           // Another tab already saved this same copy to the file
           knownModifiedRef.current = snap.lastModified;
           syncedRevRef.current = rev;
@@ -445,6 +446,14 @@ export function useLocalFileSync(): FileSyncControls {
         if (fileUnchangedSince(snap.workspace, syncedStampRef.current)) {
           // Same copy as last time, only its time moved: nothing to load, and any edits here just save.
           knownModifiedRef.current = snap.lastModified;
+          return;
+        }
+        const { workspace: mine, dirtyRevision: rev } = usePlannerStore.getState();
+        if (fileIsThisCopy(snap, mine.updatedAt, !!passphrase())) {
+          // Another tab already saved this same copy to the file
+          knownModifiedRef.current = snap.lastModified;
+          syncedRevRef.current = rev;
+          noteSynced(mine.updatedAt);
           return;
         }
         if (hasUnsavedChanges()) {

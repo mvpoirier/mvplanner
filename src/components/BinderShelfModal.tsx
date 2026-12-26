@@ -17,7 +17,7 @@ import {
 import { DEMO_BINDER_ID } from '../presets/demoBinder';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { backupToRestore } from '../services/backup';
-import { saveVersion } from '../services/savedVersions';
+import { asRestored, saveVersion } from '../services/savedVersions';
 import { hasStudentNames, nextYearOf, yearDatesProblem, type CloneYear } from '../engine/cloneBinder';
 import { resolveSchedule } from '../engine/cycleEngine';
 import { decryptJSON, isEncryptedEnvelope } from '../store/cryptoLock';
@@ -104,7 +104,7 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
       showToast(err instanceof Error ? `Not restored: ${err.message}` : 'Not restored: could not keep a copy first.');
       return;
     }
-    replaceWorkspace(pendingRestore);
+    replaceWorkspace(asRestored(pendingRestore, new Date(), workspace.updatedAt)); // newest edit, even if this computer's clock is behind
     setPendingRestore(null);
     showToast('Restored from the backup. What you had is in Saved versions.');
     onClose();
@@ -223,12 +223,11 @@ export const BinderShelfModal: React.FC<BinderShelfModalProps> = ({
                               setConfirmDeleteId(null);
                               // A Saved version first, so it can come back even after Undo is gone.
                               const st = usePlannerStore.getState();
-                              try {
-                                await saveVersion(st.workspace, 'before-delete', st.lockPassphrase);
-                              } catch {
-                                /* Undo still works */
-                              }
-                              deleteBinder(b.id);
+                              const kept = await saveVersion(st.workspace, 'before-delete', st.lockPassphrase).then(
+                                () => true,
+                                () => false, // Undo still works
+                              );
+                              deleteBinder(b.id, kept);
                             }}
                             className="px-2 py-1 rounded-md bg-red-700 text-white font-semibold cursor-pointer hover:bg-red-800"
                           >
