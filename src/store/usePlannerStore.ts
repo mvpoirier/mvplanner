@@ -158,11 +158,19 @@ interface PlannerState {
   replaceWorkspace: (next: PlannerWorkspace) => void;
   localSaveStatus: 'idle' | 'saving' | 'saved';
   lastLocalSavedAt: string | null;
-  flushPersist: () => Promise<void>;
+  flushPersist: (closing?: boolean) => Promise<void>;
 
   // Undo / Redo
   undo: () => void;
   redo: () => void;
+}
+
+/** The parts the timetable cannot open without. */
+function isUsableBinder(b: unknown): boolean {
+  const x = b as AcademicYearBinder | null;
+  if (!x || typeof x !== 'object' || !/^\d{4}-\d{2}-\d{2}/.test(String(x.startDate)) || !Array.isArray(x.periods)) return false;
+  if (!x.cellPlans || typeof x.cellPlans !== 'object') return false;
+  return x.tasks === undefined || Array.isArray(x.tasks);
 }
 
 /**
@@ -174,12 +182,19 @@ export function normaliseWorkspace(raw: unknown): PlannerWorkspace | null {
   if (!ws || typeof ws !== 'object' || ws.schemaVersion !== 1) return null;
   if (!ws.binders || typeof ws.binders !== 'object') return null;
   const ids = Object.keys(ws.binders);
-  if (ids.length === 0) return null;
+  if (ids.length === 0 || !ids.every((id) => isUsableBinder(ws.binders[id]))) return null;
   const activeBinderId = ws.binders[ws.activeBinderId] ? ws.activeBinderId : ids[0];
   const out: PlannerWorkspace = { ...ws, activeBinderId };
-  if (ws.customThemes !== undefined) out.customThemes = sanitizeThemeList(ws.customThemes);
-  if (ws.timerPresets !== undefined) out.timerPresets = sanitizeTimerPresets(ws.timerPresets);
-  return withDemoClassLists(withMergedNotes(out));
+  try {
+    if (ws.customThemes !== undefined) out.customThemes = sanitizeThemeList(ws.customThemes);
+    if (ws.timerPresets !== undefined) out.timerPresets = sanitizeTimerPresets(ws.timerPresets);
+    const ready = withDemoClassLists(withMergedNotes(out));
+    todayNav(ready.binders[activeBinderId]); // the timetable must be able to open
+    return ready;
+  } catch (err) {
+    console.error('Damaged workspace:', err);
+    return null;
+  }
 }
 
 /**
@@ -222,6 +237,27 @@ let savedRev = 0;
 let myToken: string | null = null;
 /** Another tab saved while this one had edits to save: keep that copy before saving over it. */
 let otherTabSaved = false;
+/** Edits this tab had not saved when another tab turned the lock on: kept until it is unlocked. */
+let heldEdits: PlannerWorkspace | null = null;
+/** While the lock is being removed: the passphrase another tab may just have saved with. */
+let removedPassphrase: string | null = null;
+
+/** One tab at a time checks for another tab's copy and saves. */
+async function oneTabAtATime(job: () => Promise<void>): Promise<void> {
+  let started = false;
+  const run = () => {
+    started = true;
+    return job();
+  };
+  try {
+    // Never wait long for another tab (a sleeping one could hold its turn)
+    if (globalThis.navigator?.locks) await navigator.locks.request('mvplanner-save', { signal: AbortSignal.timeout(2000) }, run);
+  } catch (err) {
+    if (started) throw err;
+  }
+  if (!started) await job();
+}
+
 /** Saves run one after another, so an older one can never finish last. */
 let saveQueue: Promise<void> = Promise.resolve();
 
@@ -272,16 +308,25 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     let theirs: PlannerWorkspace | null = null;
     if (isEncryptedEnvelope(stored)) {
       try {
-        theirs = passphrase ? await decryptJSON<PlannerWorkspace>(stored, passphrase) : null;
+        const key = passphrase ?? removedPassphrase;
+        theirs = key ? await decryptJSON<PlannerWorkspace>(stored, key) : null;
       } catch {
         /* a different passphrase */
       }
       if (!theirs) {
         // Locked in the other tab: never save an unlocked copy over it. Lock this tab too.
+        heldEdits = get().workspace;
         lockThisTab(stored);
         return false;
       }
-    } else theirs = normaliseWorkspace(stored);
+    } else {
+      theirs = normaliseWorkspace(stored);
+      // The lock was removed in the other tab (this tab last saw a locked copy): follow it, don't lock again.
+      if (passphrase && myToken?.startsWith('locked:')) {
+        passphrase = null;
+        set({ lockPassphrase: null });
+      }
+    }
     if (theirs) {
       await saveVersion(theirs, 'before-restore', passphrase);
       get().showToast('Another MVPlanner tab had changes too. That copy is in ⚙ Settings → Saved versions.');
@@ -321,8 +366,8 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
   };
 
   /** Saves to IndexedDB (encrypted when the passphrase lock is on), if there is anything to save. */
-  const persistNow = (): Promise<void> => {
-    const run = async () => {
+  const persistNow = (closing = false): Promise<void> => {
+    const save = async () => {
       // Before the saved plans are loaded, or while they are locked, what's in memory is only the demo.
       const ready = () => get().hydrated && !get().locked && !persistBlocked;
       if (!ready()) {
@@ -331,13 +376,11 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       }
       if (get().dirtyRevision === savedRev) return;
       try {
-        if (otherTabSaved) {
-          if (!(await keepOtherTabsCopy(get().lockPassphrase))) {
-            set({ localSaveStatus: 'idle' });
-            return;
-          }
-          otherTabSaved = false;
+        if ((!closing || otherTabSaved) && !(await keepOtherTabsCopy(get().lockPassphrase))) {
+          set({ localSaveStatus: 'idle' });
+          return;
         }
+        otherTabSaved = false;
         const { workspace, lockPassphrase, dirtyRevision } = get();
         const data = lockPassphrase ? await encryptJSON(workspace, lockPassphrase) : workspace;
         if (!ready()) return;
@@ -353,7 +396,8 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         if (first) get().showToast(`Not saved: ${describeStorageError(err)} Download a backup from ⚙ Settings → Sync & backup.`);
       }
     };
-    saveQueue = saveQueue.then(run);
+    // When the tab is closing there is no time to wait or look first, unless another tab is known to have saved.
+    saveQueue = saveQueue.then(() => (closing ? save() : oneTabAtATime(save)));
     return saveQueue;
   };
 
@@ -427,12 +471,12 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     localSaveStatus: 'idle',
     lastLocalSavedAt: null,
 
-    flushPersist: async () => {
+    flushPersist: async (closing = false) => {
       if (persistTimer) {
         clearTimeout(persistTimer);
         persistTimer = null;
       }
-      await persistNow();
+      await persistNow(closing);
     },
 
     hydrate: async () => {
@@ -519,6 +563,14 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         const ws = normaliseWorkspace(await decryptJSON<PlannerWorkspace>(env, passphrase));
         if (!ws) return false;
         loadStored(ws, env, passphrase);
+        if (heldEdits) {
+          const held = heldEdits;
+          heldEdits = null;
+          await saveVersion(held, 'before-restore', passphrase).then(
+            () => get().showToast('This tab had changes when another tab was locked. That copy is in ⚙ Settings → Saved versions.'),
+            () => get().showToast('This tab had changes when another tab was locked, and they could not be saved.'),
+          );
+        }
         return true;
       } catch {
         return false;
@@ -532,18 +584,35 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         // No new edit stamp: the timetable itself is unchanged, so another computer's newer copy still wins.
         dirtyRevision: st.dirtyRevision + 1,
       }));
+      const rev = get().dirtyRevision;
       await get().flushPersist();
+      if (get().locked) return; // another tab locked first, with its own passphrase
+      if (savedRev < rev) {
+        set({ lockPassphrase: null });
+        get().showToast('The passphrase lock is not on: this browser couldn’t save the locked copy.');
+        return;
+      }
       get().showToast('Passphrase lock turned on for this browser.');
     },
 
     disableLocalLock: async () => {
+      const before = get().lockPassphrase;
+      removedPassphrase = before;
       // Counts as a change, so a linked sync file is rewritten straight away (locked or unlocked to match).
       set((st) => ({
         lockPassphrase: null,
         // No new edit stamp: the timetable itself is unchanged, so another computer's newer copy still wins.
         dirtyRevision: st.dirtyRevision + 1,
       }));
+      const rev = get().dirtyRevision;
       await get().flushPersist();
+      removedPassphrase = null;
+      if (get().locked) return;
+      if (savedRev < rev) {
+        set({ lockPassphrase: before });
+        get().showToast('The passphrase lock is still on: this browser couldn’t save the unlocked copy.');
+        return;
+      }
       get().showToast('Passphrase lock removed.');
     },
 
@@ -919,6 +988,8 @@ export function __resetPersistForTests() {
   savedRev = 0;
   myToken = null;
   otherTabSaved = false;
+  heldEdits = null;
+  removedPassphrase = null;
   saveQueue = Promise.resolve();
   if (persistTimer) clearTimeout(persistTimer);
   persistTimer = null;

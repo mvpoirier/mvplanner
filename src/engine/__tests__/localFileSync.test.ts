@@ -56,6 +56,15 @@ describe('linked sync file', () => {
     expect(reconcileDecision(at('2026-11-02T10:00:00Z'), null, '2026-11-01T10:00:00Z')).toBe('local');
   });
 
+  it('32.2: the Demo (no save stamp) never replaces the sync file, and an older copy asks', () => {
+    const base = '2026-11-01T10:00:00Z';
+    const demo = createInitialWorkspace();
+    expect(demo.updatedAt).toBeUndefined();
+    expect(reconcileDecision(demo, at(base), base)).toBe('file');
+    expect(reconcileDecision(demo, at('2026-11-03T10:00:00Z'), base)).toBe('file');
+    expect(reconcileDecision(at('2026-10-30T10:00:00Z'), at(base), base)).toBe('conflict');
+  });
+
   it('keeps the local copy when the file is empty', () => {
     expect(pickNewerCopy(at('2026-11-01T10:00:00Z'), null)).toBe('local');
   });

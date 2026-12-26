@@ -325,10 +325,10 @@ export default function App() {
   // Flush pending local save if tab is hidden or closed
   useEffect(() => {
     const onHide = () => {
-      if (document.visibilityState === 'hidden') void flushPersist();
+      if (document.visibilityState === 'hidden') void flushPersist(true);
     };
     const onPageHide = () => {
-      void flushPersist();
+      void flushPersist(true);
     };
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', onPageHide);
