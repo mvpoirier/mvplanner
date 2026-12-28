@@ -8,7 +8,7 @@
 .phone-app {
   --ph-page: var(--th-paper, #eef2f7);
   --ph-text: var(--th-text, #0f172a);
-  --ph-muted: var(--th-muted, #64748b);
+  --ph-muted: var(--th-muted, #475569);
   --ph-line: var(--th-surface-line, #dbe2ea);
   --ph-surface: var(--th-surface, #ffffff);
   --ph-empty: var(--th-empty, #e2e8f0);
@@ -199,7 +199,7 @@ html[data-th-dark="1"] .ph-summary { background: color-mix(in srgb, var(--ph-acc
   color: var(--ph-muted);
   font-variant-numeric: tabular-nums;
 }
-.ph-time span { display: block; opacity: 0.65; }
+.ph-time span { display: block; opacity: 0.85; }
 .ph-time.now { color: var(--ph-accent); font-weight: 700; }
 .ph-card {
   position: relative;

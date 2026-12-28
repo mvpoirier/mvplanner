@@ -370,6 +370,36 @@ export function resolveSlot(
   };
 }
 
+/**
+ * The lesson before (-1) or after (1) a slot: down the day, then the next school day, across any
+ * holiday in between. The slot itself can be a free period or a row without a class.
+ */
+export function adjacentLessonKey(
+  binder: AcademicYearBinder,
+  schedule: ResolvedSchedule,
+  date: string,
+  periodId: string,
+  dir: 1 | -1,
+): { key: string; weekIndex: number } | null {
+  const rows = binder.periods;
+  const days = schedule.weeks.flatMap((w) => w.days.map((day) => ({ day, weekIndex: w.index })));
+  let d = days.findIndex((x) => x.day.iso === date);
+  let r = rows.findIndex((p) => p.id === periodId);
+  if (d < 0 || r < 0) return null;
+  for (;;) {
+    r += dir;
+    if (r < 0 || r >= rows.length) {
+      d += dir;
+      if (d < 0 || d >= days.length) return null;
+      r = dir === 1 ? 0 : rows.length - 1;
+    }
+    const { day, weekIndex } = days[d];
+    if (!day.inBinderRange || rows[r].kind !== 'period') continue;
+    const slot = resolveSlot(binder, day, rows[r]);
+    if (slot.course && slot.exceptionKind !== 'full') return { key: cellKey(day.iso, rows[r].id), weekIndex };
+  }
+}
+
 export interface TodayPosition {
   weekIndex: number;
   dayIndex: number; // 0 = Monday … 4 = Friday

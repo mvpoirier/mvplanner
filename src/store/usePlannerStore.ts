@@ -283,6 +283,9 @@ function describeStorageError(err: unknown): string {
   return 'This browser couldn’t save MVPlanner’s data.';
 }
 
+/** How long a message stays: time to read it (about 15 letters a second), at least 3.2 and at most 12 seconds. */
+export const toastMs = (msg: string): number => Math.min(12_000, Math.max(3200, 1500 + (msg.length / 15) * 1000));
+
 /** Open on the week (and phone-view weekday) containing today. */
 function todayNav(binder: AcademicYearBinder): { weekIndex: number; phoneDayIndex: number } {
   const pos = locateToday(resolveSchedule(binder), todayISO());
@@ -719,7 +722,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     showToast: (msg) => {
       if (toastTimer) clearTimeout(toastTimer);
       set({ toastMessage: msg });
-      toastTimer = setTimeout(() => set({ toastMessage: null }), 3200);
+      toastTimer = setTimeout(() => set({ toastMessage: null }), toastMs(msg));
     },
 
     updateCellPlan: (date, periodId, patch) => {

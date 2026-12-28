@@ -10,6 +10,16 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.37.3] — 2026-12-28
+### Fixed
+- **MVPlanner left open overnight keeps up with the date.** The *today* highlight stayed on the day you opened it, and the phone app came back on yesterday. The highlight now follows the date, and if today's page was on screen and nobody has touched MVPlanner for 10 minutes, it moves to the new day as well.
+- **Tab goes to the next lesson across long holidays.** After a break of two weeks or more it did nothing. From a row without a class (such as an empty *ECA*), it could go back to an earlier lesson of the same day.
+- **The toolbar's *Full backup* button** now does the same as the one in ⚙ Settings: it counts for the backup reminder, and stays locked when the passphrase lock is on.
+- **A full backup made before 7 am** in Bangkok (or early in any place ahead of London) from *Print / Export* no longer has yesterday's date in its name.
+### Changed
+- **Longer messages stay on screen longer**, so there is time to read them and press *Undo*.
+- **Phone:** times and day names are darker and easier to read, and screen readers hear each day's cycle letter.
+
 ## [1.37.2] — 2026-12-26
 ### Fixed
 - **The passphrase lock covers older Saved versions too.** Turning it on now locks the copies already in *Saved versions*, and removing it unlocks them. If the lock is already on, they are locked the next time you unlock MVPlanner. Copies locked with a different passphrase stay as they are.

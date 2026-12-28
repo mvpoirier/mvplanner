@@ -46,5 +46,9 @@ Evidence or reasoning.
 
 | Idea | Area | From · Date | Status |
 |---|---|---|---|
-| *(none yet)* | | | |
+| [Cover Sheet for a Day](2026-12-28-cover-sheet.md) | Print and export | Mike · 2026-12-28 | Checked |
+| [Homework and Due Dates](2026-12-28-due-dates.md) | Lessons | Mike · 2026-12-28 | Checked |
+| [Bring Last Year’s Lessons Across](2026-12-28-last-years-lessons.md) | Lessons | Mike · 2026-12-28 | Checked |
+| [What Still Needs Planning](2026-12-28-unplanned-lessons.md) | Lessons | Claude · 2026-12-28 | Checked |
+| [Change Passphrase in One Step](2026-12-28-change-passphrase.md) | Sync and backup | Review 32 · 2026-12-28 | Checked |
 
