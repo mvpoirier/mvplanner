@@ -36,6 +36,7 @@
   html.privacy-on .tt-break-note,
   html.privacy-on .tt-break-ev,
   html.privacy-on .cell-trash,
+  html.privacy-on .ly-tag,
   html.privacy-on .seq-remove { display: none !important; }
   /* the phone panel and summary are blurred but their tab still needs to scroll; taps are blocked in JS */
   html.privacy-on .ph-panel { pointer-events: auto; }

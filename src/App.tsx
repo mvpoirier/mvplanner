@@ -90,6 +90,7 @@ export default function App() {
   const lastLocalSavedAt = usePlannerStore((s) => s.lastLocalSavedAt);
   const saveError = usePlannerStore((s) => s.saveError);
   const recovery = usePlannerStore((s) => s.recovery);
+  const heldUnsaved = usePlannerStore((s) => s.heldUnsaved);
   const canUndo = usePlannerStore((s) => s.past.length > 0);
   const canRedo = usePlannerStore((s) => s.future.length > 0);
 
@@ -230,6 +231,7 @@ export default function App() {
     finishEditingCell();
     await flushPersist();
     await Promise.race([fileSyncSaveNow().catch(() => undefined), new Promise((r) => setTimeout(r, 5000))]);
+    if (usePlannerStore.getState().locked) return false; // another tab turned the lock on: the lock screen says what to do
     if (usePlannerStore.getState().saveError === null) return true;
     usePlannerStore.getState().showToast('Not updated: your latest changes aren’t saved in this browser yet. Download a backup first.');
     return false;
@@ -356,7 +358,7 @@ export default function App() {
   // Closing with edits not saved yet (the last quarter of a second, or storage is full): save now, and the
   // browser asks first. Not in the Mac app, where a window that can't ask would just refuse to close.
   useEffect(() => {
-    if (fileSync.desktopMode || (localSaveStatus !== 'saving' && !saveError)) return;
+    if (fileSync.desktopMode || (localSaveStatus !== 'saving' && !saveError && !heldUnsaved)) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (!usePlannerStore.getState().hasUnsavedEdits()) return;
       void flushPersist(true);
@@ -364,7 +366,7 @@ export default function App() {
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [fileSync.desktopMode, localSaveStatus, saveError, flushPersist]);
+  }, [fileSync.desktopMode, localSaveStatus, saveError, heldUnsaved, flushPersist]);
 
   // Quick "Clear this lesson?" under a lesson (Backspace on a selected lesson, or its hover trash can)
   const askClear = useCallback(
@@ -705,6 +707,12 @@ export default function App() {
               </p>
             </div>
           </div>
+          {heldUnsaved && (
+            <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
+              <b>This tab has changes that aren’t saved yet.</b> Unlock it here before you close or reload it, and they
+              go into Saved versions.
+            </p>
+          )}
           <input
             type="password"
             value={unlockInput}
@@ -1181,6 +1189,7 @@ export default function App() {
           const { date, periodId } = parseCellKey(key);
           const wk = schedule.weeks.findIndex((w) => w.days.some((d) => d.iso === date));
           if (wk >= 0) showLesson(wk, date, periodId);
+          if (viewMode === 'phone') window.dispatchEvent(new Event('mvp-phone-show-day'));
         }}
       />
       {!activeEdit && <LastYearBar binder={activeBinder} week={currentWeek} phone={viewMode === 'phone'} />}
@@ -1352,7 +1361,7 @@ export default function App() {
         {toastMessage ?? ''}
       </div>
       {toastMessage && (
-        <div className={`fixed z-[75] flex items-center gap-3 rounded-lg bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 shadow-xl max-w-md ${viewMode === 'phone' ? 'bottom-[76px] left-3 right-3' : 'bottom-5 right-5'}`}>
+        <div className={`app-toast fixed z-[75] flex items-center gap-3 rounded-lg bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 shadow-xl max-w-md ${viewMode === 'phone' ? 'bottom-[76px] left-3 right-3' : 'bottom-5 right-5'}`}>
           <span>{toastMessage}</span>
           {offersUndo(toastMessage) && (
             <button

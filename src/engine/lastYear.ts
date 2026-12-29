@@ -12,14 +12,20 @@ import { nextCellPlan } from './clearLessons';
 import { plainText } from './richText';
 import { parseClock } from '../periods/format';
 
-const codeOf = (text: string): string => {
+/** The v1.38 code. Two texts could share one (about 1 small edit in 4,400), so a second one was added. */
+const oldCodeOf = (text: string): string => {
   let h = 5381;
   for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
   return `${text.length}-${h.toString(36)}`;
 };
+const codeOf = (text: string): string => {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0;
+  return `${oldCodeOf(text)}-${h.toString(36)}`;
+};
 
 /** Brought across, with its words unchanged, and not kept yet. */
-export const isLastYear = (plan: CellPlan | undefined): boolean => !!plan?.lastYear && plan.lastYear === codeOf(plan.text);
+export const isLastYear = (plan: CellPlan | undefined): boolean => !!plan?.lastYear && (plan.lastYear === codeOf(plan.text) || plan.lastYear === oldCodeOf(plan.text));
 
 export interface SourceLesson {
   key: string;
@@ -131,6 +137,9 @@ export function applyBring(binder: AcademicYearBinder, courseId: string, moves: 
 /** Lessons still marked as last year's, as cell keys. */
 export const lastYearKeys = (binder: AcademicYearBinder): string[] =>
   Object.keys(binder.cellPlans).filter((k) => isLastYear(binder.cellPlans[k]));
+
+/** How many lessons waiting in Not placed are still marked. */
+export const lastYearWaiting = (binder: AcademicYearBinder): number => (binder.unplaced ?? []).filter((u) => isLastYear(u.plan)).length;
 
 /** Keeps the lessons (the mark goes); without `keys`, every marked lesson, Not placed ones too. */
 export function keepLastYear(binder: AcademicYearBinder, keys?: string[]): AcademicYearBinder {

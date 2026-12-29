@@ -106,10 +106,14 @@
 
 | # | Verdict | Reason |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
-| 7 | | |
+| 1 | Confirmed | Fixed in v1.38.2: Class View saves each keystroke. The note editor had the same fault and is fixed too |
+| 2 | Confirmed | Fixed in v1.38.2: Class View as above; a note being typed is saved when the page closes, and the browser asks |
+| 3 | Confirmed | Fixed in v1.38.2: lock screen message, the browser asks, and Update doesn't reload |
+| 4 | Confirmed | Fixed in v1.38.2: a second code, and the mark goes when words change. Old marks still work |
+| 5 | Confirmed | Fixed in v1.38.2 for Move Lessons: the note goes to Not placed and is counted in the question. Leave on Their Dates still leaves it |
+| 6 | Confirmed | Fixed in v1.38.2: single lessons, Not placed and look settings are repaired; missing classes open the recovery message; anything else shows a page with a download |
+| 7 | Confirmed | And more general: a closing page never finished the write. Fixed in v1.38.2 by finishing it at once: 0 of 8 lost with one tab and with two |
+
+Answers: Edit schedule now works the change out again at the moment of saving. *Remove all* taking a lesson whose ink colour alone changed is intended: the words are still last year's.
+
+Checked by Claude Opus 5.6 against v1.38.1, 29 Dec 2026. Fixes are built and tested, and go live after Mike's go.

@@ -8,6 +8,7 @@ import './components/phone/phone.css';
 import './components/events.css';
 import './components/privacy.css';
 import App from './App';
+import { CrashScreen } from './components/CrashScreen';
 import { applyWebIcons } from './platform/appIcon';
 import { startOfflineCopy } from './services/offlineCopy';
 
@@ -16,6 +17,8 @@ void startOfflineCopy();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <CrashScreen>
+      <App />
+    </CrashScreen>
   </StrictMode>,
 );

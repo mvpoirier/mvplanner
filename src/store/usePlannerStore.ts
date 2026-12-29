@@ -3,6 +3,7 @@
 
 import { forgetTimetableNames } from '../services/deviceNames';
 import { create } from 'zustand';
+import { closingStore, openClosingStore } from './closingStore';
 import { get as idbGet, set as idbSet } from 'idb-keyval';
 import {
   cellKey,
@@ -161,6 +162,8 @@ interface PlannerState {
   replaceWorkspace: (next: PlannerWorkspace) => void;
   localSaveStatus: 'idle' | 'saving' | 'saved';
   lastLocalSavedAt: string | null;
+  /** This tab holds edits it couldn't save because another tab turned the lock on: unlocking here keeps them. */
+  heldUnsaved: boolean;
   /** Edits are in memory only so far. */
   hasUnsavedEdits: () => boolean;
   flushPersist: (closing?: boolean) => Promise<void>;
@@ -170,11 +173,34 @@ interface PlannerState {
   redo: () => void;
 }
 
+const isObject = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const asText = (x: unknown): string => (typeof x === 'string' ? x : x === undefined || x === null ? '' : String(x));
+
+/** Damaged lessons: an empty one goes, one without words keeps the rest. Good ones are untouched. */
+function repairBinder(b: AcademicYearBinder): AcademicYearBinder {
+  const plans = Object.entries(b.cellPlans as Record<string, unknown>);
+  const badPlan = (p: unknown) => !isObject(p) || typeof p.text !== 'string';
+  const badUnplaced = (u: unknown) => !isObject(u) || badPlan(u.plan) || typeof u.wasKey !== 'string';
+  const waiting: unknown = b.unplaced;
+  const list: unknown[] = Array.isArray(waiting) ? waiting : isObject(waiting) ? Object.values(waiting) : [];
+  const fixPlans = plans.some(([, p]) => badPlan(p));
+  const fixWaiting = waiting !== undefined && (!Array.isArray(waiting) || list.some(badUnplaced));
+  if (!fixPlans && !fixWaiting) return b;
+  const out = { ...b };
+  if (fixPlans) {
+    out.cellPlans = Object.fromEntries(
+      plans.filter(([, p]) => isObject(p)).map(([k, p]) => [k, { ink: 'pencil', ...(p as object), text: asText((p as { text?: unknown }).text) } as CellPlan]),
+    );
+  }
+  if (fixWaiting) out.unplaced = list.filter((u) => !badUnplaced(u)) as AcademicYearBinder['unplaced'];
+  return out;
+}
+
 /** The parts the timetable cannot open without. */
 function isUsableBinder(b: unknown): boolean {
   const x = b as AcademicYearBinder | null;
   if (!x || typeof x !== 'object' || !/^\d{4}-\d{2}-\d{2}/.test(String(x.startDate)) || !Array.isArray(x.periods)) return false;
-  if (!x.cellPlans || typeof x.cellPlans !== 'object') return false;
+  if (!isObject(x.cellPlans) || !isObject(x.courses)) return false;
   return x.tasks === undefined || Array.isArray(x.tasks);
 }
 
@@ -189,7 +215,12 @@ export function normaliseWorkspace(raw: unknown): PlannerWorkspace | null {
   const ids = Object.keys(ws.binders);
   if (ids.length === 0 || !ids.every((id) => isUsableBinder(ws.binders[id]))) return null;
   const activeBinderId = ws.binders[ws.activeBinderId] ? ws.activeBinderId : ids[0];
-  const out: PlannerWorkspace = { ...ws, activeBinderId };
+  const out: PlannerWorkspace = {
+    ...ws,
+    activeBinderId,
+    binders: Object.fromEntries(ids.map((id) => [id, repairBinder(ws.binders[id])])),
+    uiPreferences: isObject(ws.uiPreferences) ? ws.uiPreferences : createInitialWorkspace().uiPreferences,
+  };
   try {
     if (ws.customThemes !== undefined) out.customThemes = sanitizeThemeList(ws.customThemes);
     if (ws.timerPresets !== undefined) out.timerPresets = sanitizeTimerPresets(ws.timerPresets);
@@ -314,6 +345,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         // Locked in the other tab: never save an unlocked copy over it. Lock this tab too.
         heldEdits = get().workspace;
         lockThisTab(stored);
+        set({ heldUnsaved: true });
         return false;
       }
     } else {
@@ -406,7 +438,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         const { workspace, lockPassphrase, dirtyRevision } = get();
         const data = lockPassphrase ? await encryptJSON(workspace, lockPassphrase) : workspace;
         if (!ready()) return;
-        await idbSet(IDB_KEY, data);
+        await idbSet(IDB_KEY, data, closing ? closingStore() : undefined);
         myToken = storedToken(data);
         savedRev = dirtyRevision;
         tabs?.postMessage(myToken);
@@ -490,6 +522,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     dirtyRevision: 0,
     saveError: null,
     recovery: null,
+    heldUnsaved: false,
     localSaveStatus: 'idle',
     lastLocalSavedAt: null,
 
@@ -507,6 +540,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       let stored: unknown;
       try {
         stored = await idbGet(IDB_KEY);
+        openClosingStore();
       } catch (err) {
         // Storage can't be read: don't write over it either. The sync file and backups still work.
         console.error('IndexedDB hydrate error:', err);
@@ -531,7 +565,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       await openWithoutPlans(stored, null);
     },
 
-    hasUnsavedEdits: () => get().hydrated && !get().locked && get().dirtyRevision !== savedRev,
+    hasUnsavedEdits: () => get().heldUnsaved || (get().hydrated && !get().locked && get().dirtyRevision !== savedRev),
 
     dismissRecovery: () => set({ recovery: null }),
 
@@ -586,6 +620,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
             () => get().showToast('This tab had changes when another tab was locked. That copy is in ⚙ Settings → Saved versions.'),
             () => get().showToast('This tab had changes when another tab was locked, and they could not be saved.'),
           );
+          set({ heldUnsaved: false });
         }
         return true;
       } catch {
@@ -730,7 +765,9 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       if (!binder) return;
       const key = cellKey(date, periodId);
       const existing = binder.cellPlans[key] ?? { text: '', ink: 'pencil' as InkTone };
-      const kept = nextCellPlan({ ...existing, ...patch, updatedAt: now() });
+      const updated: CellPlan = { ...existing, ...patch, updatedAt: now() };
+      if (updated.text !== existing.text) delete updated.lastYear; // changed words are yours
+      const kept = nextCellPlan(updated);
       const nextPlans = { ...binder.cellPlans };
       if (kept) nextPlans[key] = kept;
       else delete nextPlans[key];

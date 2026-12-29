@@ -126,13 +126,15 @@ None.
 
 | # | Verdict | Reason |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
-| 7 | | |
-| 8 | | |
-| 9 | | |
-| 10 | | |
+| 1 | Confirmed | Fixed in v1.38.2 |
+| 2 | Confirmed | Fixed in v1.38.2 |
+| 3 | Confirmed | Fixed in v1.38.2: very narrow columns show ✓ and ✕ |
+| 4 | Confirmed | Fixed in v1.38.2 |
+| 5 | Confirmed | Fixed in v1.38.2 |
+| 6 | Confirmed | Fixed in v1.38.2 |
+| 7 | Confirmed | Fixed in v1.38.2 |
+| 8 | Confirmed | Fixed in v1.38.2 |
+| 9 | Confirmed | Fixed in v1.38.2 |
+| 10 | Confirmed | Fixed in v1.38.2 |
+
+Checked by Claude Opus 5.6 against v1.38.1, 29 Dec 2026. Fixes are built and tested, and go live after Mike's go.

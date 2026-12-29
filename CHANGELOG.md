@@ -12,6 +12,21 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 ### Added
 - **Same course, two classes.** Put two classes side by side to see which lessons the second one is missing, and copy them across one at a time or all together. Copies go into that class's empty lessons, in course order; words already written are never changed. A copy still counts as the same lesson after you reword, bump or drag it. It is in ⚙ Settings → Timetable, Class View and phone → More.
 
+## [1.38.2] — 2026-12-29
+### Fixed
+- **Class View never puts old words back.** A lesson left open there could write its old words over newer ones from another tab or your sync file. The same is fixed for an open note.
+- **Class View saves as you type**, like the binder. Words were lost if the page closed before you left the lesson.
+- **A note you are still typing** is saved if the page closes or reloads.
+- **The last words typed** are now saved even when a tab closes at once, with several tabs open too.
+- **The passphrase lock turned on in another tab:** the lock screen now says when this tab has changes that aren't saved yet, the browser asks before closing it, and *Update* waits.
+- **Last year's lessons:** two different texts can no longer be taken for the same one, so *Remove all* never takes words you changed.
+- **A note in a free period** no longer turns into another class's lesson when you add or remove a day off and move the lessons. It goes to *Not placed* in Class View.
+- **Damaged plans** no longer give a blank page: single damaged lessons are repaired, and otherwise you can download your plans.
+- **Last year's lessons, checking them:** on a phone the bar no longer covers an open lesson; messages no longer cover the bar; *Keep* and ✕ fit on a tablet and are hidden in Privacy mode; with the keyboard you carry on at the next lesson; and the bar counts lessons in *Not placed*.
+### Changed
+- **To plan** no longer counts today once its lessons are over. On a phone, a lesson opened from it is ready to type in.
+- **Bring last year's lessons across** says when a class had no written lessons, and that lessons with a unit are left as they are. On a phone it then shows the first lesson.
+
 ## [1.38.1] — 2026-12-29
 ### Fixed
 - **Last year's lessons in a small window:** *Keep* and ✕ on each lesson are no longer cut off.

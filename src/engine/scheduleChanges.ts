@@ -81,9 +81,11 @@ function slotsFrom(binder: AcademicYearBinder, courseId: string, from: string, s
 /**
  * Puts each class's planned lessons from `from` onward back in order after its lesson times changed:
  * the 1st lesson it had goes into its 1st new slot, the 2nd into the 2nd, and so on.
+ * With `freeNotes`, a note in a free period that a class now has goes to Not placed, so it never
+ * passes for that class's lesson.
  * Changes `next` (a copy of `binder` that already has the new timetable or days off in it).
  */
-export function moveLessonsWithClasses(binder: AcademicYearBinder, next: AcademicYearBinder, from: string, now = new Date()) {
+export function moveLessonsWithClasses(binder: AcademicYearBinder, next: AcademicYearBinder, from: string, now = new Date(), freeNotes = false) {
   const oldSched = resolveSchedule(binder);
   const newSched = resolveSchedule(next);
   const courseIds = new Set([...Object.keys(binder.courses), ...Object.keys(next.courses)]);
@@ -112,7 +114,15 @@ export function moveLessonsWithClasses(binder: AcademicYearBinder, next: Academi
     const newDay = newSched.daysByIso[date];
     if (!row || !oldDay) continue;
     const was = resolveSlot(binder, oldDay, row);
-    if (!was.courseId || !was.exceptionKind) continue;
+    if (!was.courseId) {
+      const now = freeNotes && newDay && row.kind !== 'divider' ? resolveSlot(next, newDay, row) : null;
+      if (now?.courseId && now.course?.category === 'class') {
+        toUnplaced(now.courseId, plan, key);
+        delete plans[key];
+      }
+      continue;
+    }
+    if (!was.exceptionKind) continue;
     if (newDay && resolveSlot(next, newDay, row).courseId === was.courseId) continue;
     toUnplaced(was.courseId, plan, key);
     delete plans[key];

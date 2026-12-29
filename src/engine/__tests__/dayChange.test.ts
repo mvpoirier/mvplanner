@@ -50,6 +50,22 @@ describe('A day off added or removed part-way through the year', () => {
     expect(wrong.length).toBeGreaterThan(0);
   });
 
+  it('sends a note in a free period to Not placed when a class gets that time, and asks first', () => {
+    const b = base();
+    const off = snow('2027-01-14');
+    const after = { ...b, exceptions: [off] };
+    const key = Object.values(resolveSchedule(b).daysByIso)
+      .filter((d) => d.iso > '2027-01-14' && d.inBinderRange)
+      .flatMap((d) => b.periods.filter((p) => p.kind === 'period').map((p) => `${d.iso}__${p.id}`))
+      .find((k) => !slotAt(b, k).courseId && slotAt(after, k).course?.category === 'class')!;
+    b.cellPlans[key] = { text: 'Free note', ink: 'pencil' };
+    const { move, stay, noRoom } = planDayChange(b, [off]);
+    expect(noRoom).toBe(1);
+    expect(move.cellPlans[key]).toBeUndefined();
+    expect(move.unplaced?.map((u) => u.plan.text)).toEqual(['Free note']);
+    expect(stay.cellPlans[key].text).toBe('Free note');
+  });
+
   it('moves every lesson with its class, in order, and leaves earlier lessons alone', () => {
     const { b, off } = planned();
     const { move, noRoom } = planDayChange(b, [snow(off)]);

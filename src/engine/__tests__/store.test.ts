@@ -31,7 +31,7 @@ import { asRestored, ensureDailyVersion, listVersions, readVersion, saveVersion,
 import { pickNewerCopy } from '../../services/localFileSync';
 import { backupPayload, backupToRestore } from '../../services/backup';
 import { decryptJSON, encryptJSON, forgetKeys, isEncryptedEnvelope, type EncryptedEnvelope } from '../../store/cryptoLock';
-import type { PlannerWorkspace } from '../../types/planner';
+import type { AcademicYearBinder, PlannerWorkspace } from '../../types/planner';
 
 const initial = usePlannerStore.getState();
 const store = () => usePlannerStore.getState();
@@ -395,11 +395,13 @@ describe('v1.37.1 plan loss (review 32)', () => {
     await on(two).flushPersist();
     expect(isEncryptedEnvelope(db.get(IDB_KEY))).toBe(true);
     expect(on(two).locked).toBe(true);
+    expect(on(two).hasUnsavedEdits()).toBe(true); // so the browser asks before this tab closes
     expect(JSON.stringify(on(two).workspace)).not.toContain('Unsaved in tab 2');
     expect(await on(two).unlockWithPassphrase('secret1')).toBe(true);
     expect(words(on(two).workspace)).toBe('Start');
     expect(await versions('secret1')).toEqual(['Unsaved in tab 2']);
     expect(on(two).toastMessage).toContain('Saved versions');
+    expect(on(two).hasUnsavedEdits()).toBe(false);
   });
 
   it('32.4: follows a lock removed in another tab instead of locking everything again', async () => {
@@ -584,5 +586,53 @@ describe('v1.37.2 lock, restore and closing (review 32)', () => {
   it('32.1: two copies kept at the same moment both stay', async () => {
     await Promise.all([saveVersion(store().workspace, 'manual', null), saveVersion(store().workspace, 'before-clear', null)]);
     expect(raw()).toHaveLength(2);
+  });
+});
+
+describe('Report 34: last year’s mark', () => {
+  it('goes as soon as the words change, and stays for other changes', () => {
+    const [date, period] = KEY.split('__');
+    store().updateCellPlan(date, period, { text: 'Old words' });
+    store().updateActiveBinder((b) => ({ ...b, cellPlans: { ...b.cellPlans, [KEY]: { ...b.cellPlans[KEY], lastYear: 'x' } } }));
+    store().updateCellPlan(date, period, { ink: 'red' });
+    expect(binder().cellPlans[KEY].lastYear).toBe('x');
+    store().updateCellPlan(date, period, { text: 'Old words!' });
+    expect(binder().cellPlans[KEY].lastYear).toBeUndefined();
+  });
+});
+
+describe('Report 34: damaged plans', () => {
+  const workspace = () => structuredClone(createInitialWorkspace());
+  const parts = (ws: PlannerWorkspace) => ws.binders[ws.activeBinderId];
+
+  it('repairs single damaged lessons and keeps the good ones as they are', () => {
+    const ws = workspace();
+    const plans = parts(ws).cellPlans as Record<string, unknown>;
+    const [good, a, b] = Object.keys(plans);
+    const goodPlan = structuredClone(plans[good]);
+    plans[a] = null;
+    plans[b] = { ink: 'blue', star: true };
+    const out = parts(normaliseWorkspace(ws)!).cellPlans;
+    expect(out[good]).toEqual(goodPlan);
+    expect(out[a]).toBeUndefined();
+    expect(out[b]).toEqual({ ink: 'blue', star: true, text: '' });
+  });
+
+  it('repairs Not placed and missing look settings', () => {
+    const ws = workspace();
+    const ok = { id: 'u1', courseId: 'x', plan: { text: 'Kept', ink: 'pencil' }, wasKey: '2026-12-01__P1' };
+    (parts(ws) as unknown as { unplaced: unknown }).unplaced = { 0: ok, 1: null };
+    delete (ws as Partial<PlannerWorkspace>).uiPreferences;
+    const out = normaliseWorkspace(ws)!;
+    expect(parts(out).unplaced).toEqual([ok]);
+    expect(out.uiPreferences.coverTheme).toBeTruthy();
+  });
+
+  it('leaves an undamaged timetable untouched, and treats missing classes as unreadable', () => {
+    const ws = workspace();
+    const before = structuredClone(ws);
+    expect(parts(normaliseWorkspace(ws)!).cellPlans).toEqual(parts(before).cellPlans);
+    delete (parts(ws) as Partial<AcademicYearBinder>).courses;
+    expect(normaliseWorkspace(ws)).toBeNull();
   });
 });

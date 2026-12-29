@@ -42,12 +42,13 @@ export function lessonsToPlan(
     for (const day of week.days) {
       if (left === 0) return { lessons, until };
       if (day.iso < today || !day.inBinderRange || !day.isInstructional || !day.cycleLetter || day.classification.pause) continue;
-      left--;
+      const over = (end: number | null) => day.iso === today && end !== null && end <= nowMinutes;
+      // Once today's lessons are over it doesn't use up a day
+      if (day.iso !== today || binder.periods.some((p) => p.kind !== 'divider' && !over(parseClock(p.end)) && resolveSlot(binder, day, p).course?.category === 'class')) left--;
       until = day.iso;
       for (const p of binder.periods) {
         if (p.kind === 'divider') continue;
-        const end = parseClock(p.end);
-        if (day.iso === today && end !== null && end <= nowMinutes) continue; // already over
+        if (over(parseClock(p.end))) continue;
         const slot = resolveSlot(binder, day, p);
         if (!slot.course || slot.course.category !== 'class' || slot.exceptionKind) continue;
         const key = cellKey(day.iso, p.id);

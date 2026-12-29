@@ -118,6 +118,8 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
   const [tab, setTabState] = useState<PhoneTab>(readTab);
   const privacy = usePrivacy();
   const [sheet, setSheet] = useState<SelectedCell | null>(null);
+  /** Opened from To plan: ready to type. */
+  const [typing, setTyping] = useState(false);
   const [nowMin, setNowMin] = useState(() => minutesNow());
   const selectedCell = usePlannerStore((s) => s.selectedCell);
 
@@ -179,12 +181,20 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
       const cell = (e as CustomEvent<SelectedCell>).detail;
       setTab('day');
       openLesson(cell.date, cell.periodId);
+      setTyping(true);
     };
+    // Lessons just brought across from last year: show the first one's day
+    const onShow = () => setTab('day');
     window.addEventListener('mvp-phone-open-lesson', onOpen);
-    return () => window.removeEventListener('mvp-phone-open-lesson', onOpen);
+    window.addEventListener('mvp-phone-show-day', onShow);
+    return () => {
+      window.removeEventListener('mvp-phone-open-lesson', onOpen);
+      window.removeEventListener('mvp-phone-show-day', onShow);
+    };
   });
   const closeSheet = () => {
     setSheet(null);
+    setTyping(false);
     p.onFinishEdit();
     p.onSelectCell(null);
   };
@@ -411,6 +421,7 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
             binder={binder}
             schedule={schedule}
             cell={sheet}
+            typing={typing}
             onDone={closeSheet}
             onPlanUnit={p.onPlanUnit}
           />

@@ -29,6 +29,7 @@ interface RichEditorProps {
   placeholder?: string;
   className?: string;
   label: string;
+  autoFocus?: boolean;
 }
 
 type Style = Omit<Run, 'text'>;
@@ -123,7 +124,7 @@ function setSelection(root: HTMLElement, start: number, end: number): void {
 }
 
 export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function RichEditor(
-  { value, onChange, readOnly, placeholder, className, label },
+  { value, onChange, readOnly, placeholder, className, label, autoFocus },
   ref,
 ) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -139,6 +140,14 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
     root.innerHTML = runsToHtml(markupToRuns(value));
     shown.current = value;
   }, [value]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || !autoFocus || readOnly) return;
+    root.focus();
+    const end = (root.textContent ?? '').length;
+    setSelection(root, end, end);
+  }, [autoFocus, readOnly]);
 
   const emit = useCallback(() => {
     const root = rootRef.current;

@@ -61,6 +61,7 @@ export const ClassViewModal: React.FC<{
   const today = todayISO();
   const [termId, setTermId] = useState<string>(() => terms.find((t) => t.start <= today && today <= t.end)?.id ?? 'all');
   const [showEmpty, setShowEmpty] = useState(true);
+  const [editing, setEditing] = useState<string | null>(null);
 
   const { groups, total, planned } = useMemo(() => {
     const term = terms.find((t) => t.id === termId);
@@ -86,14 +87,14 @@ export const ClassViewModal: React.FC<{
           }
           total++;
           if (text) planned++;
-          if (!text && !showEmpty) continue;
+          if (!text && !showEmpty && editing !== cellKey(d.iso, p.id)) continue; // the one being typed in stays
           rows.push({ iso: d.iso, dow: d.dow, date: d.shortDate, periodId: p.id, periodLabel: p.label, text, raw: plan?.text ?? '', unitTag: unit ? `U${unit.number} L${plan!.unit!.lesson}` : null, lastYear: isLastYear(plan) });
         }
       }
       if (rows.length) out.push({ weekIndex: w.index, label: `${w.teachingWeekNumber ? `Week ${w.teachingWeekNumber} · ` : ''}${w.dateRange}`, rows });
     }
     return { groups: out, total, planned };
-  }, [schedule, binder, courseId, termId, showEmpty, terms]);
+  }, [schedule, binder, courseId, termId, showEmpty, terms, editing]);
 
   const units = useMemo(() => {
     return Object.values(binder.units ?? {})
@@ -122,28 +123,24 @@ export const ClassViewModal: React.FC<{
   const updateCellPlan = usePlannerStore((st) => st.updateCellPlan);
   const updateActiveBinder = usePlannerStore((st) => st.updateActiveBinder);
   const showToast = usePlannerStore((st) => st.showToast);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState('');
+  const endEditGroup = usePlannerStore((st) => st.endEditGroup);
+  // Every keystroke is saved, as in the binder: nothing is lost if the page closes, and an open
+  // lesson can never put old words back over newer ones from another tab or the sync file.
   const editingRef = useRef<string | null>(null);
   const order = useMemo(() => groups.flatMap((g) => g.rows.filter((r) => !r.skipped).map((r) => `${r.iso}__${r.periodId}`)), [groups]);
-  const rawOf = (key: string) => binder.cellPlans[key]?.text ?? '';
-  const commit = () => {
-    if (!editing) return;
-    if (draft !== rawOf(editing)) {
-      const [date, periodId] = editing.split('__');
-      updateCellPlan(date, periodId, { text: draft });
-    }
-  };
   const startEdit = (key: string) => {
     if (binder.archived) return;
-    commit();
+    endEditGroup();
     editingRef.current = key;
     setEditing(key);
-    setDraft(rawOf(key));
+  };
+  const type = (key: string, text: string) => {
+    const [date, periodId] = key.split('__');
+    updateCellPlan(date, periodId, { text });
   };
   const stopEdit = () => {
     const key = editingRef.current;
-    commit();
+    endEditGroup();
     editingRef.current = null;
     setEditing(null);
     // Keep focus in the dialog (so Esc closes it and Tab carries on from here)
@@ -186,9 +183,8 @@ export const ClassViewModal: React.FC<{
   const dropUnplaced = (id: string) =>
     updateActiveBinder((b) => ({ ...b, unplaced: (b.unplaced ?? []).filter((u) => u.id !== id) }));
 
-  // Closing in any way (✕, Esc, a click outside) saves the lesson being typed first.
   const closeWindow = () => {
-    commit();
+    endEditGroup();
     onClose();
   };
   const panelRef = useModal<HTMLDivElement>(open, closeWindow);
@@ -254,10 +250,7 @@ export const ClassViewModal: React.FC<{
             {!binder.archived && (
               <button
                 type="button"
-                onClick={() => {
-                  commit();
-                  onLastYear();
-                }}
+                onClick={onLastYear}
                 className="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-left cursor-pointer hover:bg-slate-50"
               >
                 Bring last year’s lessons across…
@@ -337,10 +330,10 @@ export const ClassViewModal: React.FC<{
                       ) : isEditing ? (
                         <textarea
                           data-edit={key}
-                          value={draft}
-                          rows={Math.max(1, draft.split('\n').length)}
+                          value={r.raw}
+                          rows={Math.max(1, r.raw.split('\n').length)}
                           aria-label={`Lesson ${r.dow} ${r.date} ${r.periodLabel}`}
-                          onChange={(e) => setDraft(e.target.value)}
+                          onChange={(e) => type(key, e.target.value)}
                           onBlur={() => {
                             if (editingRef.current === key) stopEdit();
                           }}
@@ -375,10 +368,7 @@ export const ClassViewModal: React.FC<{
                       {!r.skipped && (
                         <button
                           type="button"
-                          onClick={() => {
-                            commit();
-                            onOpenLesson(g.weekIndex, r.iso, r.periodId);
-                          }}
+                          onClick={() => onOpenLesson(g.weekIndex, r.iso, r.periodId)}
                           aria-label="Open in the binder"
                           title="Open in the binder"
                           className="w-7 h-7 flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
