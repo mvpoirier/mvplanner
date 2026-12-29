@@ -1,5 +1,5 @@
 # Idea: Change Passphrase in One Step
-Status: Checked
+Status: Later
 From: Review 32, written up by Claude · Date: 2026-12-28
 Area: Sync and backup
 
@@ -18,4 +18,4 @@ Safer, and what people expect to find.
 Fits the rules. Small to medium effort, but in the saving code, so it needs careful tests for two tabs and full storage. Another computer on the same sync file would ask for the new passphrase. Suggestion: **Later**, unless you use the lock.
 
 ## Decision
-(waiting for Mike)
+Later (Mike, 29 Dec 2026).

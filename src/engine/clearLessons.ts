@@ -80,8 +80,8 @@ export function applyClear(binder: AcademicYearBinder, plan: ClearPlan, o: Clear
  */
 export function nextCellPlan(updated: CellPlan): CellPlan | null {
   if (updated.text.trim() !== '') return updated;
-  const { seqFrom: _drop, lastYear: _mark, ...rest } = updated;
-  void [_drop, _mark];
+  const { seqFrom: _drop, lastYear: _mark, twin: _twin, ...rest } = updated;
+  void [_drop, _mark, _twin];
   if (!rest.unit && !rest.circled && !rest.star && !rest.strike && !rest.seq) return null;
   return rest;
 }

@@ -71,6 +71,7 @@ interface PhoneAppProps {
   onClassView: () => void;
   onToPlan: () => void;
   onLastYear: () => void;
+  onTwoClasses: () => void;
   onReminders: () => void;
   onSchedule: () => void;
   onExport: () => void;
@@ -377,6 +378,7 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
               onClassView={p.onClassView}
               onToPlan={p.onToPlan}
               onLastYear={p.onLastYear}
+              onTwoClasses={p.onTwoClasses}
               onReminders={p.onReminders}
               onSchedule={p.onSchedule}
               onExport={p.onExport}

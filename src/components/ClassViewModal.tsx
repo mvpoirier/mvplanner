@@ -46,8 +46,9 @@ export const ClassViewModal: React.FC<{
   schedule: ResolvedSchedule;
   initialCourseId?: string | null;
   onLastYear: () => void;
+  onTwoClasses: (courseId: string) => void;
   onOpenLesson: (weekIndex: number, date: string, periodId: string) => void;
-}> = ({ open, onClose, binder, schedule, initialCourseId, onLastYear, onOpenLesson }) => {
+}> = ({ open, onClose, binder, schedule, initialCourseId, onLastYear, onTwoClasses, onOpenLesson }) => {
   const classes = useMemo(
     () => Object.values(binder.courses).filter((c) => c.category === 'class').sort((a, b) => a.code.localeCompare(b.code)),
     [binder.courses],
@@ -260,6 +261,18 @@ export const ClassViewModal: React.FC<{
                 className="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-left cursor-pointer hover:bg-slate-50"
               >
                 Bring last year’s lessons across…
+              </button>
+            )}
+            {!binder.archived && classes.length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  commit();
+                  onTwoClasses(courseId);
+                }}
+                className="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-left cursor-pointer hover:bg-slate-50"
+              >
+                Same course, two classes…
               </button>
             )}
             <p className="mt-auto text-slate-500 leading-relaxed">

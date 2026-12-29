@@ -1,5 +1,5 @@
 # Idea: Lessons Left Before a Big Date
-Status: Checked
+Status: Later
 From: Claude · Date: 2026-12-29
 Area: Classes
 
@@ -18,4 +18,4 @@ Being one lesson short is easy to fix in December and hard to fix in the last we
 Fits the rules. Small to medium effort: the app already knows every lesson, holiday and cancelled day, and each unit's length. New to store: one date and name per class, which would sync with the timetable. Without units it still shows the lessons left, just not spare or short. Low risk, since it only reads the plans. Suggestion: **Accept**; the best value of this set.
 
 ## Decision
-(waiting for Mike)
+Later (Mike, 29 Dec 2026).
