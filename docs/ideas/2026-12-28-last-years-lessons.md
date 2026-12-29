@@ -1,5 +1,5 @@
 # Idea: Bring Last Year’s Lessons Across
-Status: Accepted (1.38.0)
+Status: Built (1.38.0)
 From: Mike (wish list, 2 Dec 2026), written up by Claude · Date: 2026-12-28
 Area: Lessons
 

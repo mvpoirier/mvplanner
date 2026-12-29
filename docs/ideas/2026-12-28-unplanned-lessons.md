@@ -1,5 +1,5 @@
 # Idea: What Still Needs Planning
-Status: Accepted (1.38.0)
+Status: Built (1.38.0)
 From: Claude · Date: 2026-12-28
 Area: Lessons
 
