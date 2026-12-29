@@ -9,6 +9,8 @@ Changing the passphrase means removing the lock and turning it on again, so for 
 ## The idea
 A *Change passphrase* button: type the current one, then the new one twice. Saved versions and the linked sync file change with it.
 
+Mock-ups (made-up data, nothing built) are in the project files, `features-mockup-2/`: `passphrase-desktop.png`, `passphrase-phone.png`, `passphrase-dark.png`.
+
 ## Why it should help
 Safer, and what people expect to find.
 
