@@ -48,6 +48,7 @@ import type { FileSyncStatus } from '../hooks/useLocalFileSync';
 import type { DesktopAppControls } from '../hooks/useDesktopApp';
 import { useReminderPrefs } from '../store/reminderPrefs';
 import { useModal } from '../hooks/useModal';
+import { setTextSize, useTextSize } from '../store/textSize';
 import { OpensOffline } from './UpdateBar';
 
 export type PhoneLayout = 'rotate' | 'binder' | 'phone';
@@ -126,6 +127,8 @@ interface SidePanelProps {
   viewMode: ViewMode;
   /** The binder has its own ⚙ button in the toolbar, so the floating ☰ isn't needed there. */
   hideCornerButton?: boolean;
+  /** The binder is chosen, but the window is too small for it. */
+  smallWindow?: boolean;
   isLockedEnabled: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -173,6 +176,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   noteFont,
   viewMode,
   hideCornerButton = false,
+  smallWindow = false,
   isLockedEnabled,
   canUndo,
   canRedo,
@@ -215,6 +219,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
     }
   }, []);
   const setTitleLook = usePlannerStore((s) => s.setTitleLook);
+  const textSize = useTextSize();
   const showToast = usePlannerStore((s) => s.showToast);
   const reminders = useReminderPrefs();
   const privacy = usePrivacy();
@@ -408,7 +413,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           </div>
 
           <div>
-          <MenuSection id="look" title="Look" hint="theme, view, cover, binding, font, title">
+          <MenuSection id="look" title="Look" hint="theme, view, text size, cover, font, title">
             {/* Themes */}
             <button
               type="button"
@@ -477,6 +482,31 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               )}
             </div>
 
+
+            {smallWindow && (
+              <p className="text-[10.5px] text-slate-600">This window is small, so it shows the Flat Grid. Make it wider to see the binder.</p>
+            )}
+            {viewMode !== 'phone' && (
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-slate-600">Text size</span>
+                <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="radiogroup" aria-label="Text size" title="For this computer only">
+                  {(['normal', 'large'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      role="radio"
+                      aria-checked={textSize === t}
+                      onClick={() => setTextSize(t)}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer ${
+                        textSize === t ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      {t === 'normal' ? 'Normal' : 'Large'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Cover Swatches & Font */}
             <div className="space-y-2.5">

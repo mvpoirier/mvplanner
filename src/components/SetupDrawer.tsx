@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { Calendar, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import type { AcademicYearBinder, CalendarException } from '../types/planner';
-import { longDate } from '../engine/dateUtils';
+import { clampDate, longDate, todayISO } from '../engine/dateUtils';
 import { BEHAVIOR_LABELS } from '../engine/exceptionResolver';
 import { openEventsList } from './EventEditor';
 import { useModal } from '../hooks/useModal';
@@ -20,8 +20,10 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
 
   const [tab, setTab] = useState<'exceptions' | 'recurring' | 'grid'>('exceptions');
   const [title, setTitle] = useState('');
-  const [start, setStart] = useState(binder.firstCycleDate);
-  const [end, setEnd] = useState(binder.firstCycleDate);
+  // Today, or the nearest day inside this school year
+  const startDay = () => clampDate(todayISO(), binder.startDate, binder.endDate);
+  const [start, setStart] = useState(startDay);
+  const [end, setEnd] = useState(startDay);
   const [behavior, setBehavior] = useState<CalendarException['behavior']>('pause_cycle');
   const [yearGroup, setYearGroup] = useState('Y13');
   const [periodId, setPeriodId] = useState('P1');
@@ -58,12 +60,12 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex justify-end">
       {dayChange.dialog}
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Quick schedule setup" className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Holidays and overrides" className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col">
         <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="w-4 h-4 text-blue-700" />
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Quick Schedule Setup</h2>
+              <h2 className="text-sm font-bold text-slate-900">Holidays & overrides</h2>
               <p className="text-[11px] text-slate-500">{binder.title}</p>
             </div>
           </div>
@@ -113,13 +115,14 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
                 <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
                   <div className="font-bold text-slate-800 flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5 text-blue-700" />
-                    Add Mid-Year Disruption / Override
+                    Add a day off or a change
                   </div>
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. Snow Day, Y13 Mock Exams, Early Dismissal"
+                    aria-label="Name"
+                    placeholder="e.g. Snow day, Y13 mock exams, early finish"
                     className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
                   />
                   <div className="grid grid-cols-2 gap-2">
@@ -144,6 +147,7 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
                     />
                   </div>
                   <select
+                    aria-label="What happens"
                     value={behavior}
                     onChange={(e) => setBehavior(e.target.value as CalendarException['behavior'])}
                     className="w-full rounded border border-slate-300 bg-white px-2 py-1.5"
@@ -176,6 +180,7 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
                   )}
                   {behavior === 'partial_block' && (
                     <select
+                      aria-label="Blocked period"
                       value={periodId}
                       onChange={(e) => setPeriodId(e.target.value)}
                       className="w-full rounded border border-slate-300 bg-white px-2 py-1"
@@ -184,7 +189,7 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
                         .filter((p) => p.kind === 'period')
                         .map((p) => (
                           <option key={p.id} value={p.id}>
-                            Block {p.label}
+                            {p.label} blocked
                           </option>
                         ))}
                     </select>
@@ -195,14 +200,14 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
                     onClick={handleAddException}
                     className="w-full inline-flex items-center justify-center gap-1 py-1.5 rounded-lg bg-blue-700 text-white font-semibold hover:bg-blue-800 cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" /> Add Exception
+                    <Plus className="w-3.5 h-3.5" /> Add
                   </button>
                 </div>
               )}
 
               <div className="space-y-1.5">
                 <div className="font-bold text-slate-700">
-                  Exceptions ({binder.exceptions.filter((ex) => ex.behavior !== 'event').length})
+                  Added so far ({binder.exceptions.filter((ex) => ex.behavior !== 'event').length})
                 </div>
                 {binder.exceptions.filter((ex) => ex.behavior !== 'event').map((ex) => (
                   <div
@@ -261,19 +266,19 @@ export const SetupDrawer: React.FC<SetupDrawerProps> = ({ open, onClose, binder 
                 <div>
                   <span className="text-slate-500">Span:</span>{' '}
                   <strong>
-                    {binder.startDate} → {binder.endDate}
+                    {longDate(binder.startDate)} to {longDate(binder.endDate)}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-slate-500">First Cycle Day:</span>{' '}
-                  <strong>{binder.firstCycleDate}</strong>
+                  <span className="text-slate-500">First cycle day:</span>{' '}
+                  <strong>{longDate(binder.firstCycleDate)}</strong>
                 </div>
                 <div>
                   <span className="text-slate-500">Cycle:</span>{' '}
                   <strong>{binder.cycleLetters.join(' · ')}</strong>
                 </div>
               </div>
-              <div className="font-bold text-slate-700 pt-1">Courses &amp; Palette</div>
+              <div className="font-bold text-slate-700 pt-1">Classes and colours</div>
               <div className="flex flex-wrap gap-1.5">
                 {Object.values(binder.courses).map((c) => (
                   <span

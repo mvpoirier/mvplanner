@@ -45,14 +45,19 @@ export function inRange(iso: string, start: string, end: string): boolean {
   return iso >= start && iso <= end;
 }
 
+/** The day itself, or the first or last day when it falls outside. */
+export function clampDate(iso: string, start: string, end: string): string {
+  return iso < start ? start : iso > end ? end : iso;
+}
+
 export function dowLabel(iso: string): string {
   return DOW[weekdayOf(iso)];
 }
 
-/** '19-Aug' (matches the printed binder / Google Sheet DATE row) */
+/** '19 Aug': how short dates are written everywhere on screen and in print. */
 export function shortDate(iso: string): string {
   const d = parseISO(iso);
-  return `${d.getUTCDate()}-${MONTHS[d.getUTCMonth()]}`;
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
 export function monthLabel(iso: string): string {
@@ -63,18 +68,18 @@ export function monthIndex(name: string): number {
   return MONTHS.findIndex((m) => m.toLowerCase() === name.slice(0, 3).toLowerCase());
 }
 
-/** 'Oct 19–23, 2026' or 'Dec 28, 2026 – Jan 1, 2027' */
+/** '19–23 Oct 2026', '30 Nov – 4 Dec 2026' or '28 Dec 2026 – 1 Jan 2027' */
 export function rangeLabel(startIso: string, endIso: string): string {
   const s = parseISO(startIso);
   const e = parseISO(endIso);
-  if (startIso === endIso) return `${MONTHS[s.getUTCMonth()]} ${s.getUTCDate()}, ${s.getUTCFullYear()}`;
+  if (startIso === endIso) return `${s.getUTCDate()} ${MONTHS[s.getUTCMonth()]} ${s.getUTCFullYear()}`;
   const sm = MONTHS[s.getUTCMonth()];
   const em = MONTHS[e.getUTCMonth()];
   if (s.getUTCFullYear() !== e.getUTCFullYear()) {
-    return `${sm} ${s.getUTCDate()}, ${s.getUTCFullYear()} – ${em} ${e.getUTCDate()}, ${e.getUTCFullYear()}`;
+    return `${s.getUTCDate()} ${sm} ${s.getUTCFullYear()} – ${e.getUTCDate()} ${em} ${e.getUTCFullYear()}`;
   }
-  if (sm !== em) return `${sm} ${s.getUTCDate()} – ${em} ${e.getUTCDate()}, ${e.getUTCFullYear()}`;
-  return `${sm} ${s.getUTCDate()}–${e.getUTCDate()}, ${e.getUTCFullYear()}`;
+  if (sm !== em) return `${s.getUTCDate()} ${sm} – ${e.getUTCDate()} ${em} ${e.getUTCFullYear()}`;
+  return `${s.getUTCDate()}–${e.getUTCDate()} ${sm} ${e.getUTCFullYear()}`;
 }
 
 export function longDate(iso: string): string {

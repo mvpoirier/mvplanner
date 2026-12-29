@@ -52,12 +52,12 @@ export function classifyDate(exs: CalendarException[]): DateClassification {
 }
 
 export const BEHAVIOR_LABELS: Record<CalendarException['behavior'], string> = {
-  pause_cycle: 'Pause Cycle (no school)',
-  skip_letter: 'Skip Letter',
-  partial_block: 'Partial-Day Block',
-  custom_bell: 'Alternate Bell',
-  cohort_override: 'Year-Group Cohort Override',
-  event: 'Event Banner (info only)',
+  pause_cycle: 'No school (cycle pauses)',
+  skip_letter: 'Skip a cycle day',
+  partial_block: 'One period blocked',
+  custom_bell: 'Different bell times',
+  cohort_override: 'One year group has no lessons',
+  event: 'Event (information only)',
 };
 
 export function normalizeBehavior(raw: string | undefined): CalendarException['behavior'] {

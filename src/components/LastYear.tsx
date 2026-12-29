@@ -25,7 +25,7 @@ import { parseISO, todayISO } from '../engine/dateUtils';
 import { DEMO_BINDER_ID } from '../presets/demoBinder';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { usePrivacy } from '../store/privacy';
-import { undoHint } from '../platform/keys';
+import { isTouch, undoHint } from '../platform/keys';
 import { useModal } from '../hooks/useModal';
 import './lastYear.css';
 
@@ -180,7 +180,7 @@ export const LastYearModal: React.FC<{
   const body = !src ? (
     <p className="px-5 py-8 text-[13px] leading-relaxed text-slate-600">
       There is no other timetable with written lessons here. If last year’s is in a Full backup file, open it from
-      ☰ → your timetables first. When you set up next year, this year’s timetable stays on the shelf, so its lessons
+      {isTouch() ? '☰' : '⚙ Settings'} → your timetables first. When you set up next year, this year’s timetable stays on the shelf, so its lessons
       will be here to bring across.
     </p>
   ) : (

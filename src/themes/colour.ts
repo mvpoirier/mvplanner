@@ -123,3 +123,15 @@ export function readable(fg: string, bg: string, min = 4.5): string {
   }
   return target;
 }
+
+/** One text colour that reads on every one of these backgrounds (a page, its cards and its rows). */
+export function readableOnAll(fg: string, bgs: string[], min = 4.5): string {
+  const ok = (c: string) => bgs.every((bg) => contrast(c, bg) >= min);
+  if (!isHex(fg) || ok(fg)) return fg;
+  const target = readableOn(bgs[0]);
+  for (let t = 0.1; t < 1; t += 0.1) {
+    const c = mix(fg, target, t);
+    if (ok(c)) return c;
+  }
+  return target;
+}

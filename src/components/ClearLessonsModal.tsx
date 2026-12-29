@@ -151,10 +151,10 @@ export const ClearLessonsModal: React.FC<{
 
         <div className="flex flex-col gap-1.5">
           <div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">What</div>
-          <label className="flex items-center gap-2 font-semibold text-slate-900"><input type="checkbox" checked disabled />Lesson text</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={units} onChange={(e) => setUnits(e.target.checked)} />Unit and sequence tags (U2 L3, 1/3)</label>
+          <label className="flex items-center gap-2 min-h-6 font-semibold text-slate-900"><input type="checkbox" className="w-4 h-4 shrink-0" checked disabled />Lesson text</label>
+          <label className="flex items-center gap-2 min-h-6"><input type="checkbox" className="w-4 h-4 shrink-0" checked={units} onChange={(e) => setUnits(e.target.checked)} />Unit and sequence tags (U2 L3, 1/3)</label>
           <label className={`flex items-center gap-2 ${courseId ? 'opacity-50' : ''}`}>
-            <input type="checkbox" checked={notes && !courseId} disabled={!!courseId} onChange={(e) => setNotes(e.target.checked)} />
+            <input type="checkbox" className="w-4 h-4 shrink-0" checked={notes && !courseId} disabled={!!courseId} onChange={(e) => setNotes(e.target.checked)} />
             Notes written in these dates{courseId ? ' (not when one class is chosen)' : ''}
           </label>
           <label className="flex items-center gap-2 mt-1">

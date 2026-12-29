@@ -178,7 +178,7 @@ export function eventLabel(ev: PlannerEvent): string {
 
 const WD = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 
-/** "Every Wed, every 2 weeks · until 17-Mar" and similar, for the Events list. */
+/** "Every Wed, every 2 weeks · until 17 Mar" and similar, for the Events list. */
 export function describeRepeat(ev: PlannerEvent): string {
   switch (ev.repeat) {
     case 'once':

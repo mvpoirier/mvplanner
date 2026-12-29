@@ -63,7 +63,7 @@ export const ToPlanDrawer: React.FC<{
   if (!open) return null;
 
   const n = list.lessons.length;
-  const dayName = (l: LessonToPlan) => `${l.dow} ${l.shortDate.replace('-', ' ')}`;
+  const dayName = (l: LessonToPlan) => `${l.dow} ${l.shortDate}`;
   const near = (iso: string) => (iso === today ? 'today' : iso === addDays(today, 1) ? 'tomorrow' : '');
   const chip = (l: LessonToPlan) => (
     <span

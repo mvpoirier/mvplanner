@@ -7,6 +7,8 @@
   --text-muted: #475569;
   --border-subtle: #cbd5e1;
   --primary: #1d4ed8;
+  /* The keyboard focus ring: blue, or yellow on dark themes */
+  --focus: #1d4ed8;
 }
 
 * {
@@ -424,6 +426,10 @@ body {
   display: flex;
 }
 
+/* Only while the binder measures its rows (useEvenRows.ts): each row as tall as its own words */
+.tt-measure, .tt-measure tr:not(.row-hdr-one) { height: auto !important; }
+.tt-measure { align-self: flex-start; }
+
 .right-page-grid {
   flex: 1;
   min-height: 0;
@@ -670,9 +676,9 @@ body {
 .tt-hdr-one { line-height: 1.15; padding: 2px 3px !important; }
 .tt-hdr-dd { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-hdr-corner { background: transparent; text-align: center; vertical-align: middle !important; padding: 0 !important; line-height: 1; }
-.tt-hdr-corner .wk-k { display: block; font-size: 7.5px; font-weight: 700; letter-spacing: 0.1em; color: #64748b; }
-.tt-hdr-corner .wk-n { display: block; font-size: 17px; font-weight: 800; color: #1d3f7a; }
-.tt-hdr-corner .wk-of { display: block; font-size: 7.5px; color: #94a3b8; }
+.tt-hdr-corner .wk-k { display: block; padding-top: 2px; font-size: 7.5px; font-weight: 700; letter-spacing: 0.1em; color: #64748b; }
+.tt-hdr-corner .wk-n { display: block; font-size: 15px; font-weight: 800; color: #1d3f7a; }
+.tt-hdr-corner .wk-of { display: block; font-size: 7.5px; color: #64748b; }
 html[data-themed] .tt-hdr-corner .wk-k, html[data-themed] .tt-hdr-corner .wk-of { color: var(--th-muted); }
 html[data-themed] .tt-hdr-corner .wk-n { color: var(--th-title-ink); }
 .tt-hdr-corner .wk-bar { display: block; width: 70%; height: 3px; margin: 2px auto 0; border-radius: 3px; background: rgba(100, 116, 139, 0.25); overflow: hidden; }
@@ -1102,7 +1108,7 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title-ink
   transform: rotate(-1.2deg);
   box-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
 }
-.binder-title-btn:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.binder-title-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .title-menu {
   position: absolute;
@@ -1395,7 +1401,7 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title-ink
   cursor: pointer;
 }
 .binder-toolbar-btn:hover,
-.binder-toolbar-btn:focus-visible { background: #eef3fb; border-color: #1d3f7a; color: #1d3f7a; outline: 2px solid #1d4ed8; outline-offset: 1px; }
+.binder-toolbar-btn:focus-visible { background: #eef3fb; border-color: #1d3f7a; color: #1d3f7a; outline: 2px solid var(--focus); outline-offset: 1px; }
 .binder-toolbar-btn:disabled,
 .binder-toolbar-btn:disabled:hover { background: #ffffff; border-color: #e2e8f0; color: #cbd5e1; outline: none; cursor: default; }
 .binder-toolbar-btn .binder-tip { display: none; top: calc(100% + 6px); right: 0; left: auto; bottom: auto; }
@@ -1504,9 +1510,10 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title-ink
 
 /* ---- Note card: class pill + X (Archive / Delete) top right, ⠿ grip to drag ---- */
 .note-card { position: relative; min-height: 54px; }
-.note-card .note-tr { float: right; display: flex; align-items: center; gap: 3px; margin: -2px -26px 2px 6px; position: relative; }
-.note-modern.note-card, .note-list-item.note-card { padding-left: 18px; }
-.sticky-note.note-card { padding-left: 18px; }
+.note-card .note-tr { float: right; display: flex; align-items: center; gap: 3px; margin: -2px 0 2px 6px; position: relative; }
+/* The grip and the ✕ sit in the edges, so the words get the rest of the card */
+.note-modern.note-card, .note-list-item.note-card { padding-left: 15px; padding-right: 6px; }
+.sticky-note.note-card { padding-left: 15px; padding-right: 6px; }
 .note-class-pill { font: 600 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; border-radius: 99px; padding: 1px 7px; background: rgba(255, 255, 255, 0.65); border: 1px solid rgba(0, 0, 0, 0.08); color: #475569; white-space: nowrap; }
 .note-x { padding: 2px; border: 0; background: none; border-radius: 99px; color: rgba(15, 23, 42, 0.5); cursor: pointer; line-height: 0; opacity: 0; }
 .note-card:hover .note-x, .note-card:focus-within .note-x, .note-x[aria-expanded="true"] { opacity: 1; }
@@ -1515,7 +1522,7 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title-ink
 .note-x-menu button { text-align: left; padding: 5px 8px; border: 0; background: none; border-radius: 6px; cursor: pointer; color: inherit; }
 .note-x-menu button:hover { background: #f1f5f9; }
 .note-x-menu .del { color: #b91c1c; }
-.note-grip { position: absolute; left: 3px; top: 50%; transform: translateY(-50%); line-height: 0; color: rgba(15, 23, 42, 0.4); cursor: grab; opacity: 0; touch-action: none; padding: 4px 0; }
+.note-grip { position: absolute; left: 1px; top: 50%; transform: translateY(-50%); line-height: 0; color: rgba(15, 23, 42, 0.4); cursor: grab; opacity: 0; touch-action: none; padding: 4px 0; }
 .note-card:hover .note-grip, .note-card:focus-within .note-grip { opacity: 1; }
 .note-dragging { opacity: 0.45; box-shadow: 0 8px 18px rgba(15, 23, 42, 0.3); }
 .note-drop-line { height: 4px; margin: -2px 0 4px; border-radius: 4px; background: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); }
@@ -1623,6 +1630,7 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title-ink
 .task-edit { width: 100%; font: inherit; border: 1px solid #3b82f6; border-radius: 4px; padding: 0 3px; color: #0f172a; background: #fff; }
 .task-editor { display: flex; flex-direction: column; gap: 3px; width: 100%; }
 .task-edit-row { display: flex; gap: 4px; align-items: center; }
+.ink-pick { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; cursor: pointer; }
 .task-edit-row select, .task-edit-row input { font: 500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 5px; padding: 1px 3px; background: #fff; min-width: 0; }
 .task-edit-row select { flex: 1; }
 .task-edit-clear { border: none; background: none; color: #64748b; font-size: 14px; line-height: 1; cursor: pointer; padding: 0 2px; }
@@ -1663,13 +1671,13 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title-ink
   border-left: 4px solid var(--cls, #cbd5e1);
   border-radius: 4px 7px 7px 4px;
   background: var(--note-bg, #fff59d);
-  color: #1e293b;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
   cursor: default;
 }
+.note-modern.ink-pencil, .note-modern:not([class*="ink-"]) { color: #1e293b; }
 .note-modern.has-cls { background: color-mix(in srgb, var(--cls) 38%, var(--th-paper, #fff)); }
 .note-modern:hover { filter: brightness(0.97); }
-.note-modern:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+.note-modern:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .note-modern .note-pinned-since { display: block; opacity: 0.7; font-size: 10px; }
 .note-modern .note-pin { top: 4px; }
 .note-modern .note-trash { bottom: 4px; }
@@ -1695,13 +1703,13 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title-ink
   padding: 4px 0;
   border: 1px solid #86efac;
   border-radius: 7px;
-  background: color-mix(in srgb, #f0fdf4 85%, transparent);
-  color: #15803d;
+  background: #f0fdf4;
+  color: #15803d !important;
   font: 700 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
   cursor: pointer;
 }
 .task-add-btn:hover { background: #dcfce7; }
-.task-add-plus { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: #16a34a; color: #fff; }
+.task-add-plus { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: #15803d; color: #fff; }
 .task-add-card {
   display: flex;
   flex-direction: column;
@@ -1796,10 +1804,77 @@ html[data-themed] .tt-hdr-corner .wk-bar > span { background: var(--th-title-ink
 @media (prefers-reduced-motion: reduce) { .random-coin-flip, .random-die-wobble { animation: none; } }
 
 /* Keyboard focus: a clear ring on anything you can Tab to (mouse clicks don't show it) */
-:where(button, a, [tabindex], select, summary, [role="button"]):focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
-.tt-slot:focus-visible, .tt-divider-row td:focus-visible { outline: 3px solid #1d4ed8; outline-offset: -3px; }
-.sticky-note:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+:where(button, a, [tabindex], select, summary, [role="button"]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tt-slot:focus-visible, .tt-divider-row td:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.sticky-note:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+html[data-th-dark="1"] { --focus: #ffd43b; }
 
 /* Dark themes (v1.30.3): late dates and the week number stay readable on dark paper */
 html[data-th-dark="1"] .tt-hdr-corner .wk-n { color: var(--th-text); }
 .note-card:has(.note-x-menu) { z-index: 20; }
+
+/* ---- Text size (Settings → Look, v1.40.0) and big screens ----
+   The timetable and the notes are zoomed as a whole, so every size inside them grows together. */
+:root { --tt-text: 1; --tt-screen: 1; --notes-text: 1; --notes-screen: 1; }
+html[data-text="large"] { --tt-text: 1.28; --notes-text: 1.12; }
+@media screen {
+  .desk-stage .tt-table { zoom: calc(var(--tt-text) * var(--tt-screen)); }
+  .desk-stage .notes-panel { zoom: calc(var(--notes-text) * var(--notes-screen)); }
+}
+/* The binder fills a big monitor (the margins leave room for the month tabs), and its words grow with it */
+@media screen and (min-width: 1600px) and (min-height: 820px) {
+  :root { --tt-screen: 1.12; --notes-screen: 1.08; }
+  .binder-shell, .flat-sheet { max-width: min(calc(100vw - 110px), 2600px); max-height: 1500px; }
+}
+@media screen and (min-width: 1800px) and (min-height: 900px) { :root { --tt-screen: 1.25; --notes-screen: 1.18; } }
+@media screen and (min-width: 2300px) and (min-height: 1150px) { :root { --tt-screen: 1.5; --notes-screen: 1.4; } }
+
+/* ---- Flat Grid page, and the Flat Grid in a small window ---- */
+.flat-sheet {
+  width: 100%;
+  max-width: 1420px;
+  height: calc(100vh - 24px - var(--top-bar, 0px));
+  max-height: 880px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+}
+.flat-sheet .page-meta-bar { padding-left: 40px; gap: 10px; } /* clear of the menu button in the corner */
+.flat-notes { min-height: 0; min-width: 0; display: flex; }
+.flat-notes .notes-panel { flex: 1; min-width: 0; }
+.flat-nav {
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #1d3f7a;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.flat-nav:hover { background: #eef3fb; }
+.flat-nav:disabled { opacity: 0.4; cursor: default; }
+html[data-themed] .flat-nav { background: var(--th-surface); color: var(--th-text); border-color: var(--th-surface-line); }
+.flat-sheet.small { min-height: 600px; }
+.flat-sheet.small .flat-page-grid { position: relative; grid-template-columns: 100%; }
+.flat-sheet.small .flat-notes {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  width: min(300px, 100%);
+  background: var(--th-paper, #fffefb);
+  border: 1px solid var(--th-surface-line, #cbd5e1);
+  border-radius: 10px;
+  box-shadow: -8px 8px 24px rgba(15, 23, 42, 0.22);
+}
+.flat-sheet.small .binder-search { flex: 0 99 170px; min-width: 30px; } /* gives way to the week's name first */
+.flat-sheet.small .page-meta-bar > span:last-child { flex: 0 99 auto; min-width: 0; }
+.desk-stage.desk-fullscreen:has(.flat-sheet.small) { height: auto; min-height: 100vh; overflow: visible; align-items: flex-start; }
+/* The page scrolls here, so the menu button scrolls with it instead of covering the timetable */
+body:has(.flat-sheet.small) .corner-menu-btn { position: absolute; }

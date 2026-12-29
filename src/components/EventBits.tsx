@@ -2,6 +2,7 @@
 // event replaced, the break-note box, and the right-click menu on a lesson or break.
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { AcademicYearBinder, PlannerEvent } from '../types/planner';
 import { cellKey } from '../types/planner';
 import { resolveSlot, type ResolvedWeek } from '../engine/cycleEngine';
@@ -259,7 +260,8 @@ export const CellMenu: React.FC<{
     });
   const pasteLabel = clip?.kind === 'day' ? 'Paste day here' : clip?.kind === 'week' ? 'Paste week here' : 'Paste';
 
-  return (
+  // Drawn on the page itself: the desk behind the binder has its own scroll and depth, which would shift the menu
+  return createPortal(
     <div ref={ref} className="cell-menu" role="menu" aria-label={where} style={pos}>
       <div className="head">{where}</div>
       {lesson && (
@@ -365,6 +367,7 @@ export const CellMenu: React.FC<{
           🗑 Clear this lesson{!compact && k('⌫')}
         </button>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 };

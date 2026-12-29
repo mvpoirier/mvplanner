@@ -6,6 +6,7 @@ import type { AcademicYearBinder } from '../types/planner';
 import type { ResolvedSchedule } from '../engine/cycleEngine';
 import { agendaFor } from '../engine/todayAgenda';
 import { todayISO } from '../engine/dateUtils';
+import { isTouch } from '../platform/keys';
 import { updateReminderPrefs, useReminderPrefs, type ReminderKind } from '../store/reminderPrefs';
 import type { DesktopAppControls } from '../hooks/useDesktopApp';
 import { useModal } from '../hooks/useModal';
@@ -185,7 +186,7 @@ export const RemindersDrawer: React.FC<Props> = ({ open, onClose, binder, schedu
                 <span className="font-semibold text-slate-900">Include the first line of my lesson note</span>
               </label>
               <p className="text-[11px] text-slate-500 leading-relaxed mt-1">
-                Never on holidays or no-school days. Right-click any lesson → <strong>No reminder</strong> to skip just
+                Never on holidays or no-school days. {isTouch() ? 'Hold' : 'Right-click'} any lesson → <strong>No reminder</strong> to skip just
                 that one.
               </p>
             </div>

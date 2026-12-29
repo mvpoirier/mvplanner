@@ -14,6 +14,10 @@ import { BinderShelfModal } from './components/BinderShelfModal';
 import { SetupDrawer } from './components/SetupDrawer';
 import { FileSyncDrawer } from './components/FileSyncDrawer';
 import { SearchBox } from './components/SearchBox';
+import { useSmallWindow } from './hooks/useSmallWindow';
+import { cellFromKeys, moveCell } from './components/cellKeys';
+import { isMoveKey } from './engine/cellMove';
+import './store/textSize';
 import { RemindersDrawer } from './components/RemindersDrawer';
 import { EventEditor, EventsList } from './components/EventEditor';
 import { PastePrompt, copyCell, copyWeekOf, pasteAt } from './components/LessonClipboard';
@@ -155,6 +159,7 @@ export default function App() {
 
   // Phones only: landscape shows the binder, portrait the phone view (unless locked in ☰).
   // Computers, browsers and the Mac app never switch to the phone view by themselves.
+  const small = useSmallWindow();
   const readPhone = () =>
     typeof window !== 'undefined' &&
     window.matchMedia('(pointer: coarse)').matches &&
@@ -213,6 +218,10 @@ export default function App() {
   const safeWeekIdx = Math.min(Math.max(0, weekIndex), Math.max(0, schedule.weeks.length - 1));
   const currentWeek = schedule.weeks[safeWeekIdx];
   const activeTheme = useApplyTheme(currentWeek?.mondayIso);
+
+  // Small windows show the Flat Grid; the view you chose comes back when the window is wide enough
+  const crowded = small && !isPhone && viewMode === 'binder';
+  const shownView = crowded ? 'flat' : viewMode;
 
   const [showSaveBadge, setShowSaveBadge] = useState(false);
 
@@ -382,7 +391,7 @@ export default function App() {
         periodId,
         top: Math.min(r.bottom + 6, window.innerHeight - 120),
         left: Math.max(8, Math.min(r.right - 256, window.innerWidth - 264)),
-        label: [course?.code, day ? `${day.dow} ${day.shortDate.replace('-', ' ')}` : '', period?.label].filter(Boolean).join(' · '),
+        label: [course?.code, day ? `${day.dow} ${day.shortDate}` : '', period?.label].filter(Boolean).join(' · '),
       });
     },
     [schedule],
@@ -527,12 +536,20 @@ export default function App() {
       if (k === 'e') return setEventsOpen(true);
       if (k === 'p' && viewMode !== 'phone') return setExportOpen(true);
       if (k === 'd') return goToToday();
+      // A lesson reached with Tab: the arrows walk between lessons. After a click they turn the page.
+      const cell = isMoveKey(e.key) ? cellFromKeys() : null;
+      if (cell && isMoveKey(e.key)) {
+        e.preventDefault();
+        const turn = moveCell(cell, e.key, activeBinder.periods.map((p) => p.id));
+        if (turn) goToWeek(safeWeekIdx + turn);
+        return;
+      }
       if (e.key === 'ArrowLeft') goToWeek(safeWeekIdx - 1);
       if (e.key === 'ArrowRight') goToWeek(safeWeekIdx + 1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, activeEdit, confirmClear, askClear, schedule, showToast, viewMode, activeBinder.archived, finishEditingCell]);
+  }, [goToWeek, goToToday, safeWeekIdx, undo, redo, activeEdit, confirmClear, askClear, schedule, showToast, viewMode, activeBinder.archived, activeBinder.periods, finishEditingCell]);
 
   // ⌘V / Ctrl+V on a selected lesson pastes the copied lesson, day or week (or text from another app)
   useEffect(() => {
@@ -840,7 +857,8 @@ export default function App() {
         coverTheme={workspace.uiPreferences.coverTheme}
         noteFont={workspace.uiPreferences.noteFont}
         viewMode={viewMode}
-        hideCornerButton={viewMode === 'binder'}
+        hideCornerButton={shownView === 'binder'}
+        smallWindow={crowded}
         isLockedEnabled={Boolean(lockPassphrase)}
         canUndo={canUndo}
         canRedo={canRedo}
@@ -935,7 +953,7 @@ export default function App() {
       {viewMode !== 'phone' && backupReminder}
       {viewMode !== 'phone' && (
       <main className="desk-stage desk-fullscreen">
-        {viewMode === 'binder' && (
+        {shownView === 'binder' && (
           <BinderSpread
             binder={activeBinder}
             schedule={schedule}
@@ -1002,8 +1020,15 @@ export default function App() {
           />
         )}
 
-        {viewMode === 'flat' && (
+        {shownView === 'flat' && (
           <FlatGridView
+            small={small}
+            canPrev={safeWeekIdx > 0}
+            canNext={safeWeekIdx < schedule.weeks.length - 1}
+            onPrevWeek={() => goToWeek(safeWeekIdx - 1)}
+            onNextWeek={() => goToWeek(safeWeekIdx + 1)}
+            onJumpToday={goToToday}
+            searchSlot={<SearchBox binder={activeBinder} schedule={schedule} onPick={openSearchHit} />}
             binder={activeBinder}
             schedule={schedule}
             week={currentWeek}
@@ -1290,7 +1315,7 @@ export default function App() {
       <TimerBig />
 
       {/* Subtle Auto-Save Status Pill (fades away cleanly when idle) */}
-      {showSaveBadge && viewMode === 'flat' && (
+      {showSaveBadge && shownView === 'flat' && (
         <div className="fixed bottom-4 left-4 z-40 rounded-full px-3 py-1 text-[11px] font-semibold shadow-md border backdrop-blur transition-opacity bg-white/90 border-slate-200 text-slate-700">
           {localSaveStatus === 'saving'
             ? 'Saving…'

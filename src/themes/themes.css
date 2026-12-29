@@ -234,6 +234,8 @@ html[data-themed] .note-modern.ink-blue:not(.has-cls),
 html[data-themed]:not([data-th-own-sticky="1"]) .sticky-note.ink-blue { color: #1648a8; }
 html[data-themed] .note-modern.ink-red:not(.has-cls),
 html[data-themed]:not([data-th-own-sticky="1"]) .sticky-note.ink-red { color: #991b1b; }
+/* Dark themes: less of the class colour, so the light words read on it */
+html[data-th-dark="1"] .note-modern.has-cls { background: color-mix(in srgb, var(--cls) 16%, var(--th-paper)); }
 html[data-th-sticky="flat"] .sticky-note {
   border-radius: 10px;
   box-shadow: none;
@@ -404,6 +406,8 @@ html[data-th-id="contrast"] .tt-hdr-top.is-today { background: #ffe600; color: #
 
 /* Writing inside a coloured lesson stays readable on the theme's class colour. */
 html[data-themed] [data-cls] .ink-pencil { color: var(--cls-text); }
+html[data-themed] [data-cls] .ink-blue { color: var(--cls-ink-blue); }
+html[data-themed] [data-cls] .ink-red { color: var(--cls-ink-red); }
 html[data-th-dark="1"] .c-cohort .text-amber-950 { color: #fcd34d; }
 /* Sticky notes keep their own pastel colours unless the theme sets one, so keep the writing dark. */
 html[data-th-own-sticky="0"] .sticky-note,
