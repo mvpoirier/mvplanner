@@ -157,9 +157,14 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
     } catch {
       /* Undo still works */
     }
-    updateActiveBinder(() => plan.next);
+    // Worked out again from the timetable as it is now, in case another tab or the sync file changed it meanwhile
+    let lost = 0;
+    updateActiveBinder((b) => {
+      const now = planScheduleChange(b, edit);
+      lost = now.unplaced.length;
+      return now.next;
+    });
     const undoKey = `${modKey()}Z`;
-    const lost = plan.unplaced.length;
     showToast(
       `New schedule from ${fmt(from)}.${lost ? ` ${lost} lesson${lost === 1 ? '' : 's'} moved to Not placed in Class View.` : ''} Press ${undoKey} to undo.`,
     );

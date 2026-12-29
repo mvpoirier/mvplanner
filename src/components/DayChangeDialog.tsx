@@ -118,7 +118,7 @@ const DayChangeDialog: React.FC<{
             {plan.noRoom} {plan.noRoom === 1 ? 'plan can’t' : 'plans can’t'} be placed (no lesson left for it, or another class now has that time) and would go to “Not placed” in Class View.
           </p>
         )}
-        <p className="text-slate-500">Break notes, events and the Notes list don’t move. You can undo either choice.</p>
+        <p className="text-slate-500">A note in a free period stays there, unless a class now has that time. Break notes, events and the Notes list don’t move. You can undo either choice.</p>
         <div className="flex flex-wrap justify-end gap-2 pt-1">
           <button type="button" onClick={onCancel} className="h-9 px-3 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
             Cancel

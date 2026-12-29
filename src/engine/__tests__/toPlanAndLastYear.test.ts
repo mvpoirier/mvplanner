@@ -50,6 +50,13 @@ describe('To plan', () => {
     expect(lessons.every((l) => l.date === '2026-12-07' || l.date === until)).toBe(true);
   });
 
+  it('does not use up a day on today once its lessons are over', () => {
+    const b = blank();
+    const until = (h: number) => lessonsToPlan(b, resolveSchedule(b), '2026-12-07', h * 60, 1).until;
+    expect(until(8)).toBe('2026-12-07');
+    expect(until(18)).toBe('2026-12-08');
+  });
+
   it('says when no school days are left', () => {
     const b = blank();
     expect(lessonsToPlan(b, resolveSchedule(b), '2030-01-01', 0)).toEqual({ lessons: [], until: null });
@@ -73,6 +80,17 @@ describe('Last year’s lessons', () => {
     const b = bring(put(now, s[1], 'Mine'), lessons);
     expect([0, 1, 2, 3].map((i) => b.cellPlans[s[i]].text)).toEqual(['Old 1', 'Mine', 'Old 2', 'Old 3']);
     expect(lastYearKeys(b)).toEqual([s[0], s[2], s[3]]);
+  });
+
+  it('never takes two different texts for the same one, and still reads marks from v1.38', () => {
+    const { now } = setup(1);
+    const [k] = slots(now);
+    const marked = (text: string, lastYear: string) => ({ ...now, cellPlans: { [k]: { text, ink: 'pencil' as const, lastYear } } });
+    const code = (text: string) => applyBring({ ...now, cellPlans: {} }, 'PHY10', [{ lesson: { key: k, text, ink: 'pencil' }, toKey: k }]).cellPlans[k].lastYear!;
+    expect(isLastYear(marked('Test 2B', code('Test 2B')).cellPlans[k])).toBe(true);
+    expect(isLastYear(marked('Test 3c', code('Test 2B')).cellPlans[k])).toBe(false);
+    const old = code('Test 2B').split('-').slice(0, 2).join('-');
+    expect(isLastYear(marked('Test 2B', old).cellPlans[k])).toBe(true);
   });
 
   it('leaves out lessons that are already over today', () => {

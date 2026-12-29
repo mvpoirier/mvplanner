@@ -2,7 +2,7 @@
 // (every timetable, note and setting) as one .json file. Locked workspaces stay encrypted.
 
 import { get as idbGet } from 'idb-keyval';
-import { normaliseWorkspace, RECOVERY_IDB_KEY, usePlannerStore } from '../store/usePlannerStore';
+import { IDB_KEY, normaliseWorkspace, RECOVERY_IDB_KEY, usePlannerStore } from '../store/usePlannerStore';
 import { encryptJSON, type EncryptedEnvelope } from '../store/cryptoLock';
 import { asRestored, localDay } from './savedVersions';
 import { noteBackup } from './backupReminder';
@@ -42,6 +42,14 @@ export async function downloadRecoveredData(): Promise<boolean> {
   const kept = recovery?.data !== undefined ? recovery : ((await idbGet(RECOVERY_IDB_KEY)) as { at: string; data: unknown } | undefined);
   if (!kept) return false;
   downloadJson(kept.data, `MVPlanner-unreadable-${kept.at.slice(0, 10)}.json`);
+  return true;
+}
+
+/** The plans exactly as stored in this browser (still locked when the lock is on). False = nothing stored. */
+export async function downloadStoredCopy(): Promise<boolean> {
+  const stored: unknown = await idbGet(IDB_KEY);
+  if (!stored) return false;
+  downloadJson(stored, `MVPlanner-stored-${localDay()}.json`);
   return true;
 }
 
