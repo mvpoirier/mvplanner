@@ -63,6 +63,8 @@ interface TimetableTableProps {
   labels?: boolean;
   /** Shown in the top-left corner above the period column (the week number). */
   corner?: React.ReactNode;
+  /** Row heights (%) shared by the binder's two pages, so their rows line up. */
+  rowPct?: number[] | null;
 }
 
 /** The lesson being dragged (v1.29.0). Shared by the left and right pages, which are two tables. */
@@ -80,7 +82,7 @@ export const refocusCell = (key: string): void => {
 /** What a screen reader says for a timetable cell: "Mon 9 Dec, Period 2, Y10 PHY: forces lab". */
 const cellLabel = (dow: string, date: string, period: string, what: string | undefined, text: string | undefined): string => {
   const note = plainText(text ?? '').trim().replace(/\s+/g, ' ').slice(0, 120);
-  return `${dow} ${date.replace('-', ' ')}, ${period}${what ? `, ${what}` : ''}${note ? `: ${note}` : ', empty'}. Enter to edit.`;
+  return `${dow} ${date}, ${period}${what ? `, ${what}` : ''}${note ? `: ${note}` : ', empty'}. Enter to edit.`;
 };
 
 export const TimetableTable: React.FC<TimetableTableProps> = ({
@@ -95,6 +97,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   onTabEdit,
   labels = true,
   corner,
+  rowPct,
 }) => {
   const updateCellPlan = usePlannerStore((s) => s.updateCellPlan);
   const updateActiveBinder = usePlannerStore((s) => s.updateActiveBinder);
@@ -104,7 +107,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
   useEffect(() => {
     const el = tableRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => setTableW(Math.round(el.getBoundingClientRect().width)));
+    const ro = new ResizeObserver(() => setTableW(Math.round(el.getBoundingClientRect().width / ((el as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom ?? 1))));
     ro.observe(el);
     return () => ro.disconnect();
   }, [labels]);
@@ -225,7 +228,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
             return (
               <th key={d.iso} className={`tt-hdr-top tt-hdr-one${d.iso === today ? ' is-today today-col today-col-first' : ''}`}>
                 <div className="tt-hdr-dd">
-                  {d.dow} {d.shortDate.replace('-', ' ')}
+                  {d.dow} {d.shortDate}
                   {d.classification.bellLabel && (
                     <span title={d.classification.bellLabel} className="text-[9px] ml-0.5">
                       ⏱
@@ -245,7 +248,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
         </tr>
 
         {binder.periods.map((period, pi) => {
-          const pct = ((weights[pi] / totalWeight) * bodyBudgetPct).toFixed(3);
+          const pct = (rowPct?.length === binder.periods.length ? rowPct[pi] : (weights[pi] / totalWeight) * bodyBudgetPct).toFixed(3);
           const times = rowTimes(binder.periods, pi);
           const nowHere = nowRows[pi];
 
@@ -257,7 +260,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                 </span>
               ) : null;
             return (
-              <tr key={period.id} className="tt-divider-row" style={{ height: `${pct}%` }}>
+              <tr key={period.id} className="tt-divider-row" data-weight={weights[pi]} style={{ height: `${pct}%` }}>
                 {labels && <td colSpan={labelSpan} title={period.label} dangerouslySetInnerHTML={{ __html: breakLabelHtml(period, times, look, clock) }} />}
                 {dayIndices.map((di) => {
                   const d = week.days[di];
@@ -378,7 +381,7 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
             ) : null;
           const labelCls = `tt-time-col text-[10px] ${lc.cls}${nowHere && look.now.highlightLabel ? ' pt-now-hl' : ''}`;
           return (
-            <tr key={period.id} style={{ height: `${pct}%` }}>
+            <tr key={period.id} data-weight={weights[pi]} style={{ height: `${pct}%` }}>
               {!labels ? null : lc.merged ? (
                 <td colSpan={labelSpan} className={labelCls} style={labelStyle}>
                   <div dangerouslySetInnerHTML={{ __html: lc.html }} />

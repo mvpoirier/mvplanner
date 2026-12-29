@@ -18,7 +18,7 @@ html[data-th-dark="1"] :is(.tt-slot, .ph-card).last-year { --ly-stripe: rgb(255 
 @container (max-width: 80px) { .ly-keep i { display: none; } }
 .ly-keep i { font-style: normal; }
 .ly-tag > .ly-keep { background: #166534; border-color: #166534; color: #fff; }
-.ly-tag > button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }
+.ly-tag > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .ph-card .ly-tag { gap: 8px; margin-top: 8px; font-size: 13px; }
 .ph-card .ly-tag > * { padding: 5px 12px; border-radius: 8px; }
 

@@ -1,7 +1,7 @@
 // Pixel-locked Full-Screen 3D 2-Ring Binder Spread with bottom-corner page turning,
 // 3D page-flip animation, double-click inline editing, and right-edge monthly tabs.
 
-import React from 'react';
+import React, { useRef } from 'react';
 import type { AcademicYearBinder, BinderCoverTheme } from '../types/planner';
 import { locateToday, formatWeekHeading, formatWeekCompact, type ResolvedSchedule, type ResolvedWeek } from '../engine/cycleEngine';
 import { usePlannerStore, type SelectedCell } from '../store/usePlannerStore';
@@ -10,6 +10,7 @@ import { PageTurn } from './PageTurn';
 import { useActiveTheme, useChosenCoverHex } from '../themes/useTheme';
 import { isPlainDefault, monthTabColor } from '../themes/engine';
 import { TimetableTable } from './TimetableTable';
+import { useEvenRows } from './useEvenRows';
 import { NotesPanel } from './NotesPanel';
 import { monthLabel } from '../engine/dateUtils';
 import { usePeriodLook } from '../periods/usePeriodLook';
@@ -97,7 +98,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
     const wk = w?.teachingWeekNumber ? ` (Week ${w.teachingWeekNumber})` : '';
     if (!w) return 'Go to today';
     return d
-      ? `Go to today · ${d.dow} ${d.shortDate.replace('-', ' ')}${wk}`
+      ? `Go to today · ${d.dow} ${d.shortDate}${wk}`
       : `Go to this week · ${w.dateRange}${wk}`;
   })();
   const totalTeaching = schedule.summary.totalTeachingWeeks;
@@ -110,6 +111,9 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
   const { look } = usePeriodLook(week.mondayIso);
   const dayShare = (2 * (100 - labelColPct(look))) / 3;
   const rightCols = { gridTemplateColumns: `${dayShare.toFixed(2)}% ${(100 - dayShare).toFixed(2)}%` } as React.CSSProperties;
+  const leftFit = useRef<HTMLDivElement>(null);
+  const rightFit = useRef<HTMLDivElement>(null);
+  const rowPct = useEvenRows([leftFit, rightFit]);
   const weekCorner = (
     <span title={formatWeekHeading(week)}>
       {week.isTeachingWeek && week.teachingWeekNumber ? (
@@ -215,7 +219,7 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
             <div className="demo-week-card" role="note">
               <div className="font-bold text-[15px] text-slate-900">This is the Demo Timetable</div>
               <p className="text-slate-600 leading-relaxed">
-                Only the week of {schedule.weeks[demoWeekIdx].dateRange.split(',')[0]} is filled in, so you can see how
+                Only the week of {schedule.weeks[demoWeekIdx].dateRange.replace(/ \d{4}$/, '')} is filled in, so you can see how
                 MVPlanner works. Ready to plan for real?
               </p>
               {onStartWizard && (
@@ -234,8 +238,9 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
             </div>
           )}
 
-          <div className="table-fit">
+          <div className="table-fit" ref={leftFit}>
             <TimetableTable
+              rowPct={rowPct}
               binder={binder}
               week={week}
               dayIndices={[0, 1, 2]}
@@ -273,8 +278,9 @@ export const BinderSpread: React.FC<BinderSpreadProps> = ({
             {toolbarSlot ?? <span />}
           </div>
           <div className="right-page-grid" style={rightCols}>
-            <div className="table-fit">
+            <div className="table-fit" ref={rightFit}>
               <TimetableTable
+                rowPct={rowPct}
                 binder={binder}
                 week={week}
                 dayIndices={[3, 4]}

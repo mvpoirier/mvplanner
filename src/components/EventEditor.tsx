@@ -18,6 +18,7 @@ import {
   nextOccurrence,
 } from '../engine/events';
 import { longDate, shortDate, todayISO } from '../engine/dateUtils';
+import { isTouch } from '../platform/keys';
 import { useModal } from '../hooks/useModal';
 import { usePlannerStore } from '../store/usePlannerStore';
 
@@ -415,7 +416,7 @@ export const EventsList: React.FC<{
             <h2 id="events-list-title" className="text-[15px] font-extrabold">
               📅 Events
             </h2>
-            <p className="text-[12px] text-slate-500">One-off and repeating events. Right-click any lesson or break to add one there.</p>
+            <p className="text-[12px] text-slate-500">One-off and repeating events. {isTouch() ? 'Hold' : 'Right-click'} any lesson or break to add one there.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer">
             <X className="w-4 h-4" />

@@ -178,7 +178,7 @@ describe('Saving and deleting events', () => {
     expect(c.start).toBe('2026-11-24');
     expect(c.weekdays).toBeUndefined();
     expect(describeRepeat(ev({ repeat: 'weekly', weekdays: [3], everyWeeks: 2, end: '2027-03-17' }))).toBe(
-      'Every Wed, every 2 weeks · until 17-Mar',
+      'Every Wed, every 2 weeks · until 17 Mar',
     );
   });
 });

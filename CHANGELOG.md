@@ -10,6 +10,26 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.40.0] — 2026-12-29
+### Added
+- **Text size** in ⚙ Settings → Look: *Normal* or *Large*. Large makes the timetable's words about a quarter bigger, and the notes a little bigger. It is kept on each computer, not synced.
+- **Big monitors:** the binder (and the Flat Grid) now grows to fill a large screen, and its words grow with it. Laptops look the same as before.
+- **Small windows and 200% zoom:** a window too narrow for the binder shows the Flat Grid, with the notes behind a **Notes** button and search beside it. The binder comes back when the window is wide enough. The Flat Grid also has buttons for the previous week, today and the next week.
+- **Arrow keys between lessons:** after reaching a lesson with Tab, the arrow keys move from lesson to lesson, and on to the next or previous week. After a mouse click they still turn the page.
+### Changed
+- **Dates are written one way** everywhere: *30 Nov*, *30 Nov – 4 Dec 2026*. The Excel export keeps *30-Nov*, like the Google Sheet.
+- **Plainer words** in Holidays & overrides, the set-up window and the Events and Reminders windows. A new day off starts on today's date instead of August. On a phone the help says *Hold* instead of *Right-click*.
+- **Notes** use the full width of their card.
+### Fixed
+- **Phone lesson editor in dark themes:** its words were pale on white. It now follows the theme, and so does the *Add* button in Notes.
+- **The two binder pages stay in line** when one page has long lessons.
+- **Keyboard focus** shows as a yellow outline on dark themes. The blue one could not be seen.
+- **Faint words** are darker (or lighter on dark themes) in every theme: small grey words, event names, red and blue ink on class colours, and the Day A, B, C labels.
+- **Blue and red ink on notes** shows in the Default look.
+- **Phone:** Class View's ✕ stays at the top right, *Not placed* shows each lesson's words, and event names in the Week tab keep their first letters.
+- **Screen readers** hear a name for every list and the whole of each note. The ink dots and tick boxes are easier to hit.
+- **The right-click menu** stays beside the lesson in a page that scrolls.
+
 ## [1.39.1] — 2026-12-29
 ### Fixed
 - **Last words typed in Safari** (and any iPhone browser) are no longer lost when the page closes at once. Safari drops a save that has only just started, so MVPlanner keeps those words another way and puts them back when it opens. With the passphrase lock on, up to a second of typing can still be lost there.

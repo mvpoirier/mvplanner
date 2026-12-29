@@ -46,7 +46,7 @@ export function searchBinder(
 
     for (const day of week.days) {
       if (!day.inBinderRange) continue;
-      const dayLabel = `${day.dow} ${day.shortDate.replace('-', ' ')}`;
+      const dayLabel = `${day.dow} ${day.shortDate}`;
 
       // Holidays / no-school days: one hit per run of the same label
       const pause = day.classification.pause;

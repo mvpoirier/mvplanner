@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dayNumber, nowInfo, phoneDayTitle, stepDay, swipeDirection } from '../phoneDay';
 import type { ResolvedDay } from '../cycleEngine';
 
-const day = { dow: 'Tue', shortDate: '8-Dec' } as ResolvedDay;
+const day = { dow: 'Tue', shortDate: '8 Dec' } as ResolvedDay;
 
 describe('phone view helpers', () => {
   it('finds the lesson happening now and the time left', () => {

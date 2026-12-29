@@ -74,16 +74,18 @@ const INKS: { tone: InkTone; hex: string }[] = [
 ];
 
 const InkPicker: React.FC<{ value: InkTone; onChange: (t: InkTone) => void }> = ({ value, onChange }) => (
-  <span className="flex items-center gap-1">
+  <span className="flex items-center">
     {INKS.map((i) => (
       <button
         key={i.tone}
         type="button"
         onClick={() => onChange(i.tone)}
-        className={`w-3.5 h-3.5 rounded-full border cursor-pointer ${value === i.tone ? 'ring-2 ring-offset-1 ring-blue-500' : ''}`}
-        style={{ background: i.hex }}
-        aria-label={`${i.tone} ink`}
-      />
+        className="ink-pick"
+        aria-label={`${i.tone === 'pencil' ? 'black' : i.tone} ink`}
+        aria-pressed={value === i.tone}
+      >
+        <span className={`w-3.5 h-3.5 rounded-full border ${value === i.tone ? 'ring-2 ring-offset-1 ring-blue-500' : ''}`} style={{ background: i.hex }} />
+      </button>
     ))}
   </span>
 );
@@ -492,8 +494,8 @@ const NoteCard: React.FC<{
       }}
       title={touchEdit ? undefined : 'Double-click to edit'}
       tabIndex={readOnly ? undefined : 0}
-      role={readOnly ? undefined : 'button'}
-      aria-label={readOnly ? undefined : `Note: ${task.text.slice(0, 120)}. Enter to edit.`}
+      role={readOnly ? undefined : 'group'}
+      aria-label={readOnly ? undefined : `Note${meta ? `, ${meta}` : ''}: ${task.text}. Press Enter to edit.`}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget || readOnly || e.key !== 'Enter') return;
         e.preventDefault();

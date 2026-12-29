@@ -2,7 +2,7 @@
 // CSS variables and data attributes. Pure functions (tested in themes.test.ts).
 
 import { BUILT_IN_THEMES, DEFAULT_THEME, SEASON_COLORS, builtInTheme, schoolColors, seasonOf } from './builtins';
-import { brighten, contrast, deepen, isDark, mix, normHex, readable, readableOn, vivid } from './colour';
+import { brighten, contrast, deepen, isDark, mix, normHex, readable, readableOn, readableOnAll, vivid } from './colour';
 import { fontChoice, isFontId } from './fonts';
 import { DEFAULT_PERIOD_LOOK, sanitizePeriodLook, type PeriodLook } from '../periods/look';
 import { periodFontIds } from '../periods/render';
@@ -210,6 +210,9 @@ export function themeVars(t: ThemeDef, chosenCoverHex: string): Record<string, s
   const head = fontChoice(t.fontHeading);
   const labels = fontChoice(t.fontLabels);
   const notes = fontChoice(t.fontNotes);
+  const surface = mix(c.paper, dark ? '#ffffff' : '#000000', dark ? 0.08 : 0.03);
+  const accent = dark ? brighten(c.today) : deepen(c.title === c.paper ? c.text : c.title);
+  const muted = mix(c.text, c.paper, 0.4);
   const vars: Record<string, string> = {
     '--th-desk': c.desk,
     '--th-cover': cover,
@@ -217,7 +220,9 @@ export function themeVars(t: ThemeDef, chosenCoverHex: string): Record<string, s
     '--th-paper': c.paper,
     '--th-paper-2': mix(c.paper, dark ? '#ffffff' : '#000000', 0.035),
     '--th-text': c.text,
-    '--th-muted': mix(c.text, c.paper, 0.4),
+    // Small grey text: readable on the page, on cards, and (its own shade) on break rows
+    '--th-muted': readableOnAll(muted, [c.paper, surface]),
+    '--th-breaks-muted': readable(muted, mix(surface, c.breaks, 0.45)),
     '--th-head-top': c.headTop,
     '--th-head-top-text': readable(c.headTopText, c.headTop),
     '--th-date': c.dateRow,
@@ -238,16 +243,18 @@ export function themeVars(t: ThemeDef, chosenCoverHex: string): Record<string, s
     '--th-title-ink': readable(c.title, c.paper),
     '--th-break-ink': readable(c.inkBlue, c.breaks),
     '--th-ink': c.text,
-    '--th-ink-blue': c.inkBlue,
-    '--th-ink-red': c.inkRed,
+    '--th-ink-blue': readableOnAll(c.inkBlue, [c.paper, c.empty]),
+    '--th-ink-red': readableOnAll(c.inkRed, [c.paper, c.empty]),
     '--th-today': c.today,
     // Today's day name and date, readable on their own header rows (13.5)
     '--th-today-top': todayOn(c.today, c.headTop),
     '--th-today-date': todayOn(c.today, c.dateRow),
     '--th-today-line': `color-mix(in srgb, ${c.today} 60%, transparent)`,
-    '--th-surface': mix(c.paper, dark ? '#ffffff' : '#000000', dark ? 0.08 : 0.03),
+    '--th-surface': surface,
     '--th-surface-line': mix(c.paper, c.text, dark ? 0.28 : 0.2),
-    '--th-accent': dark ? brighten(c.today) : deepen(c.title === c.paper ? c.text : c.title),
+    '--th-accent': accent,
+    // The accent as lettering (the tab you are on, today's time)
+    '--th-accent-ink': readableOnAll(accent, [c.paper, surface]),
     // Windows and menus (windows.css): the main button and blue links, readable on the paper
     '--th-btn': dark ? brighten(c.today) : deepen(c.title === c.paper ? c.text : c.title),
     '--th-btn-text': readableOn(dark ? brighten(c.today) : deepen(c.title === c.paper ? c.text : c.title)),
@@ -326,6 +333,8 @@ export function classVars(color: string, t: ThemeDef): Record<string, string> {
     default:
       bg = 'transparent';
   }
+  // Dark themes: a pale class colour is taken a little deeper until the light writing reads on it
+  if (dark && bg !== 'transparent') for (let i = 0; i < 8 && contrast(t.colors.text, bg) < 4.8; i++) bg = mix(bg, mix(paper, '#000000', 0.3), 0.12);
   const textBg = bg === 'transparent' ? paper : bg;
   const text = dark ? t.colors.text : readableOn(textBg, mix(t.colors.text, '#000000', 0.2), '#ffffff');
   // Lettering in the class colour (tint style): deepen it until it reads on its own background
@@ -338,6 +347,9 @@ export function classVars(color: string, t: ThemeDef): Record<string, string> {
     '--cls-ink': ink,
     '--cls-wash': dark ? mix(base, paper, 0.4) : base,
     '--cls-text': text,
+    // Blue and red ink on this class's colour
+    '--cls-ink-blue': readable(t.colors.inkBlue, textBg),
+    '--cls-ink-red': readable(t.colors.inkRed, textBg),
   };
 }
 

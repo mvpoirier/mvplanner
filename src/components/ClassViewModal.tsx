@@ -201,8 +201,8 @@ export const ClassViewModal: React.FC<{
         className="w-full max-w-5xl h-[88vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs text-slate-700"
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex flex-wrap items-center gap-2.5 px-5 py-3.5 border-b border-slate-200">
-          <h2 id="classview-title" className="text-base font-bold text-slate-900 mr-1">Class View</h2>
+        <div className="flex flex-wrap items-center gap-2.5 px-5 py-3.5 border-b border-slate-200 max-sm:[&>select]:order-2 max-sm:[&>label]:order-2 max-sm:[&>span]:order-2">
+          <h2 id="classview-title" className="max-sm:basis-[calc(100%-48px)] text-base font-bold text-slate-900 mr-1">Class View</h2>
           <select
             value={courseId}
             onChange={(e) => setCourseId(e.target.value)}
@@ -227,7 +227,7 @@ export const ClassViewModal: React.FC<{
             Show empty lessons
           </label>
           <span className="ml-auto font-semibold text-slate-500">{total} lessons · {planned} planned</span>
-          <button type="button" onClick={closeWindow} aria-label="Close" className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 cursor-pointer">
+          <button type="button" onClick={closeWindow} aria-label="Close" className="max-sm:order-1 p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -289,8 +289,8 @@ export const ClassViewModal: React.FC<{
                   Not placed · {unplaced.length} lesson{unplaced.length === 1 ? '' : 's'} with no room this year
                 </div>
                 {unplaced.map((u) => (
-                  <div key={u.id} className="flex items-center gap-2 px-3 py-1.5 border-b border-orange-100 last:border-0">
-                    <span className="flex-1 min-w-0 truncate text-slate-800">{plainText(u.plan.text) || 'Unit lesson'}</span>
+                  <div key={u.id} className="flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1 px-3 py-1.5 border-b border-orange-100 last:border-0">
+                    <span className="flex-1 max-sm:basis-full min-w-0 sm:truncate text-slate-800">{plainText(u.plan.text) || 'Unit lesson'}</span>
                     <span className="text-[11px] text-slate-500 whitespace-nowrap">{u.wasKey && (isLastYear(u.plan) ? 'last year, ' : 'was ') + fmtKey(u.wasKey)}</span>
                     {!binder.archived && (
                       <>
@@ -316,9 +316,9 @@ export const ClassViewModal: React.FC<{
                   return (
                     <div
                       key={key}
-                      className={`grid grid-cols-[64px_40px_minmax(0,1fr)_28px] sm:grid-cols-[110px_48px_64px_minmax(0,1fr)_32px] gap-2 sm:gap-3 items-start px-2 sm:px-4 py-1.5 border-b border-slate-100 ${r.iso === today ? 'bg-orange-50' : ''}`}
+                      className={`grid grid-cols-[74px_36px_minmax(0,1fr)_28px] sm:grid-cols-[110px_48px_64px_minmax(0,1fr)_32px] gap-2 sm:gap-3 items-start px-2 sm:px-4 py-1.5 border-b border-slate-100 ${r.iso === today ? 'bg-orange-50' : ''}`}
                     >
-                      <span className={`pt-1 ${r.iso === today ? 'font-bold text-orange-700' : ''}`}>{r.dow} {r.date}</span>
+                      <span className={`pt-1 whitespace-nowrap ${r.iso === today ? 'font-bold text-orange-700' : ''}`}>{r.dow} {r.date}</span>
                       <b className="pt-1 break-words">
                         {r.skipped ? '—' : r.periodLabel}
                         {/* Phones: the unit tag sits under the period to leave room for the lesson */}

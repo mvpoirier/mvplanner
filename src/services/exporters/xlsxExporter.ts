@@ -52,7 +52,7 @@ export function buildFinalSheetRows(
     for (const day of week.days) {
       occRow.push(day.occurrenceTag ?? (day.classification.pause ? day.classification.pause.title : ''));
       dowRow.push(day.dow);
-      dateRow.push(day.shortDate);
+      dateRow.push(day.shortDate.replace(' ', '-')); // '19-Aug', like the Google Sheet's DATE row (the importer reads it back)
       dayRow.push(day.cycleLetter ?? (day.classification.pause ? day.classification.pause.title : ''));
 
       binder.periods.forEach((period, pIdx) => {

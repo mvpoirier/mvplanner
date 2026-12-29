@@ -101,7 +101,7 @@ function renderPrintTable(
       const pill = d.cycleLetter
         ? `<span class="tt-daypill" style="--pill:${cycleColour(d.cycleLetter)}">Day ${esc(d.cycleLetter)}</span>`
         : '<span class="tt-daypill none">—</span>';
-      return `<th class="hdr-top hdr-one"><div class="hdr-dd">${esc(d.dow)} ${esc(d.shortDate.replace('-', ' '))}${bell}</div>${pill}</th>`;
+      return `<th class="hdr-top hdr-one"><div class="hdr-dd">${esc(d.dow)} ${esc(d.shortDate)}${bell}</div>${pill}</th>`;
     })
     .join('')}</tr>`;
 

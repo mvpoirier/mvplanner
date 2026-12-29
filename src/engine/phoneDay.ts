@@ -24,14 +24,14 @@ export function minutesNow(d: Date = new Date()): number {
   return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
 }
 
-/** "Tue 8 Dec" from a resolved day ("8-Dec"). */
+/** "Tue 8 Dec" from a resolved day ("8 Dec"). */
 export function phoneDayTitle(day: ResolvedDay): string {
-  return `${day.dow} ${day.shortDate.replace('-', ' ')}`;
+  return `${day.dow} ${day.shortDate}`;
 }
 
-/** "8" from "8-Dec". */
+/** "8" from "8 Dec". */
 export function dayNumber(day: ResolvedDay): string {
-  return day.shortDate.split('-')[0];
+  return day.shortDate.split(' ')[0];
 }
 
 /**

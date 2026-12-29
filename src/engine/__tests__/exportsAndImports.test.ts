@@ -192,6 +192,6 @@ describe('small fixes from review 31', () => {
     b.weeklyNotes = {};
     b.pinnedNotes = [];
     expect(summarise(ws).notes).toBe(n);
-    expect(rangeLabel('2026-07-01', '2026-07-01')).toBe('Jul 1, 2026');
+    expect(rangeLabel('2026-07-01', '2026-07-01')).toBe('1 Jul 2026');
   });
 });

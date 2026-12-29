@@ -13,7 +13,7 @@ import type { SearchHit } from '../../engine/search';
 import { usePlannerStore, type SelectedCell } from '../../store/usePlannerStore';
 import type { FileSyncStatus } from '../../hooks/useLocalFileSync';
 import { coverOf, isPlainDefault } from '../../themes/engine';
-import { readableOn } from '../../themes/colour';
+import { contrast, mix, readableOn } from '../../themes/colour';
 import { useActiveTheme, useChosenCoverHex } from '../../themes/useTheme';
 import { NotesPanel } from '../NotesPanel';
 import type { PhoneLayout } from '../SidePanel';
@@ -143,6 +143,9 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
   const chosenCover = useChosenCoverHex();
   const bar = isPlainDefault(theme) ? chosenCover : coverOf(theme, chosenCover);
   const barText = readableOn(bar, '#111827', '#ffffff');
+  // Header buttons: a shade of the bar. On a mid-tone bar the shade goes the other way, so the words still read.
+  const shade = mix(bar, barText, 0.13);
+  const chip = contrast(barText, shade) >= 4.5 ? shade : mix(bar, barText === '#ffffff' ? '#000000' : '#ffffff', 0.13);
   useEffect(() => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) return;
@@ -249,7 +252,7 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
                   className={`ph-daypill${di === safeDay ? ' on' : ''}`}
                   onClick={() => p.onSelectDay(di)}
                   aria-pressed={di === safeDay}
-                  aria-label={`${phoneDayTitle(d)}${d.cycleLetter ? `, Day ${d.cycleLetter}` : ''}${d.iso === today ? ' (today)' : ''}`}
+                  aria-label={`${d.dow} ${dayNumber(d)} ${d.cycleLetter ?? '★'}, ${phoneDayTitle(d)}${d.cycleLetter ? `, Day ${d.cycleLetter}` : ''}${d.iso === today ? ' (today)' : ''}`}
                 >
                   <span className="n">
                     {d.dow} {dayNumber(d)}
@@ -282,7 +285,7 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
     <TouchEditContext.Provider value={true}>
       <div
         className="phone-app"
-        style={{ '--ph-bar': bar, '--ph-bar-text': barText } as React.CSSProperties}
+        style={{ '--ph-bar': bar, '--ph-bar-text': barText, '--ph-chip': chip } as React.CSSProperties}
       >
         <header className="ph-header">
           <div className="ph-header-row">

@@ -4,7 +4,7 @@
 // Step 3: Courses, Duties & Pastel Palette
 // Step 4: Visual Cycle Grid Painter with live Load Counters
 // Step 5: Holidays (.ics / CSV / quick-add), Disruptions & Recurring Rules
-// + Live Calendar Verification Bar (Teaching Weeks · Instructional Days · Last Day Letter)
+// + Live Calendar Verification Bar (teaching weeks · Instructional Days · Last Day Letter)
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -37,6 +37,7 @@ import {
 } from '../presets/schoolYears';
 import { resolveSchedule } from '../engine/cycleEngine';
 import { BEHAVIOR_LABELS } from '../engine/exceptionResolver';
+import { longDate } from '../engine/dateUtils';
 import { cloneForNewYear, hasStudentNames, nextYearOf } from '../engine/cloneBinder';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { importWorkbookFile } from '../services/xlsxImporter';
@@ -341,7 +342,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
             <div className="space-y-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  New Academic Year Binder — Step 1 of 5
+                  Set up a new year: step 1 of 5
                 </h3>
                 <p className="text-slate-500">Choose your school timetable structure to get started</p>
               </div>
@@ -1196,12 +1197,12 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({ open, onClos
         <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
           <div className="text-[11px] text-slate-700">
             <span className="font-bold text-slate-900">
-              {liveSchedule.summary.totalTeachingWeeks} Teaching Weeks ·{' '}
-              {liveSchedule.summary.totalInstructionalDays} Instructional Days
+              {liveSchedule.summary.totalTeachingWeeks} teaching weeks ·{' '}
+              {liveSchedule.summary.totalInstructionalDays} school days
             </span>
             {liveSchedule.summary.lastInstructionalDay && (
               <span className="ml-2 text-slate-600">
-                Last Day: <strong>{liveSchedule.summary.lastInstructionalDay.iso}</strong> (
+                Last day: <strong>{longDate(liveSchedule.summary.lastInstructionalDay.iso)}</strong> (
                 {liveSchedule.summary.lastInstructionalDay.occurrenceTag})
               </span>
             )}

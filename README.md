@@ -25,7 +25,8 @@ Live deployment: **https://mvpoirier.github.io/mvplanner/**
 - **Saved versions** (⚙ Settings): one copy a day for the last 30 days on this device, plus the last 10 copies made before clearing lessons, changing the schedule, deleting or restoring. Restoring a copy replaces all timetables, after saving the current state as a version.
 - **Opens without internet**: after one visit the website keeps a copy of itself in the browser (the app's own files, never your plans) and uses it when the site can't be reached. A tab left open on an older version offers an **Update** button.
 - **Privacy mode** (v1.28.0): press **H** or the 👁 eye button to blur lesson plans, notes and events while a tool is on the projector; class names, colours and times stay. Off by default; hides by itself while Tools or the ☰ App menu is open (then returns), and optionally after no use (Off/1/2/5/10 min, default Off); right-click the eye for settings (kept on this device). Printing, exports and Full backup are not affected.
-- **Keyboard**: Tab to any lesson, break or sticky note and press Enter to edit it (Esc puts you back on the lesson). Every window takes the cursor when it opens, Esc closes it and Tab stays inside it. Page shortcuts (← → D T C R P S E, H for privacy mode, Backspace, ⌘K / Ctrl+K) pause while a window or the menu is open. Everything you can Tab to shows a blue focus ring, and screen readers hear each lesson's day, period, class and plan.
+- **Fits your screen**: ⚙ Settings → Look → Text size (Normal or Large, kept on each computer); the binder grows to fill a big monitor, and a small window or 200% zoom shows the Flat Grid with Notes behind a button.
+- **Keyboard**: Tab to any lesson, break or sticky note and press Enter to edit it (Esc puts you back on the lesson). Every window takes the cursor when it opens, Esc closes it and Tab stays inside it. Page shortcuts (← → D T C R P S E, H for privacy mode, Backspace, ⌘K / Ctrl+K) pause while a window or the menu is open. After Tab reaches a lesson, the arrow keys move between lessons. Everything you can Tab to shows a focus ring (blue, or yellow on dark themes), and screen readers hear each lesson's day, period, class and plan.
 - **Print / Export (7 formats)**, with quick picks for This Week, This Month, Rest of Year or Whole Year:
   1. Binder pages, filled in: two-sided A4 / US Letter with mirrored `18mm` 2-ring punch margins
   2. Binder pages, blank (empty boxes to write in by hand)
@@ -81,7 +82,7 @@ Build it with `npm run build:app` (relative asset paths, output in `dist-app/`).
 
 ### Versions and roadmap
 
-Current version: **1.39.0** (shown at the bottom of the ⚙ Settings menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Current version: **1.40.0** (shown at the bottom of the ⚙ Settings menu). See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 **Next milestone, v2.0:** native, unsigned **macOS (.dmg)** and **Android (.apk)** apps from this codebase, downloadable from GitHub Releases (no app stores), plus optional **Google Drive sync** that only reaches MVPlanner's own file, never the rest of your Drive.
 

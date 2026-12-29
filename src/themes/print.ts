@@ -63,6 +63,8 @@ export const PRINT_THEME_CSS = `
   [data-themed][data-th-fonts*="n"] .note-line, [data-themed][data-th-fonts*="n"] .callout { font-family: var(--th-font-notes); }
   [data-themed] [data-cls] { background: var(--cls-bg); color: var(--cls-text); }
   [data-themed] [data-cls] .ink-pencil { color: var(--cls-text); }
+  [data-themed] [data-cls] .ink-blue { color: var(--cls-ink-blue); }
+  [data-themed] [data-cls] .ink-red { color: var(--cls-ink-red); }
   [data-themed][data-th-class="bar"] [data-cls] { box-shadow: inset 3px 0 0 var(--cls-accent); }
   [data-themed][data-th-class="outline"] [data-cls] { box-shadow: inset 0 0 0 1.6px var(--cls-accent); }
   [data-themed][data-th-class="tint"] [data-cls] .course-tag, [data-themed][data-th-class="tint"] .div-cell[data-cls] { color: var(--cls-accent); }
