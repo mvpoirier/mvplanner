@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Archive, ChevronDown, ChevronUp, GripVertical, Plus, Trash2, Undo2, X } from 'lucide-react';
 import { DEFAULT_NOTES_DISPLAY, type AcademicYearBinder, type InkTone, type TaskItem } from '../types/planner';
 import { usePlannerStore } from '../store/usePlannerStore';
+import { useSaveOnClose } from '../hooks/useSaveOnClose';
 import { undoHint } from '../platform/keys';
 import { dowLabel, localDayOf, parseISO, todayISO } from '../engine/dateUtils';
 import {
@@ -93,18 +94,21 @@ const TaskEditor: React.FC<{ task: TaskItem; binder: AcademicYearBinder; onClose
   const [ink, setInk] = useState<InkTone>(task.ink ?? 'pencil');
   const [cat, setCat] = useState(groupIdFor(binder, task.cat));
   const done = useRef(false);
+  /** The note as it was when opened: only what you changed is saved, never old words over newer ones. */
+  const [was] = useState({ text: task.text, ink: task.ink ?? 'pencil', cat });
   const targets = taskTargets(binder);
   const save = () => {
     if (done.current) return;
     done.current = true;
     edit((b) => {
-      let next = text.trim() && text.trim() !== task.text ? updateTask(b, task.id, { text }) : b;
-      if (ink !== (task.ink ?? 'pencil')) next = updateTask(next, task.id, { ink });
-      if (cat !== groupIdFor(b, task.cat)) next = updateTask(next, task.id, { cat });
+      let next = text.trim() && text !== was.text && text.trim() !== was.text ? updateTask(b, task.id, { text }) : b;
+      if (ink !== was.ink) next = updateTask(next, task.id, { ink });
+      if (cat !== was.cat) next = updateTask(next, task.id, { cat });
       return next;
     });
     onClose();
   };
+  useSaveOnClose(text !== was.text, save);
   const cancel = () => {
     done.current = true;
     onClose();
@@ -158,12 +162,15 @@ export const AddTaskForm: React.FC<{ binder: AcademicYearBinder; defaultCat: str
   const [text, setText] = useState('');
   const [ink, setInk] = useState<InkTone>('pencil');
   const [cat, setCat] = useState(defaultCat);
+  const added = useRef(false);
 
   const save = () => {
-    if (!text.trim()) return;
+    if (!text.trim() || added.current) return;
+    added.current = true;
     edit((b) => addTask(b, { text, cat, ink }));
     onDone();
   };
+  useSaveOnClose(!!text.trim(), save);
 
   return (
     <div className="task-add-card" onKeyDown={(e) => e.key === 'Escape' && onDone()}>

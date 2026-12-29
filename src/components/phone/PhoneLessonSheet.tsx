@@ -21,6 +21,8 @@ interface PhoneLessonSheetProps {
   binder: AcademicYearBinder;
   schedule: ResolvedSchedule;
   cell: SelectedCell;
+  /** Put the cursor in the text box when it opens. */
+  typing?: boolean;
   onDone: () => void;
   onPlanUnit: (courseId: string, key: string) => void;
 }
@@ -31,7 +33,7 @@ const INKS: [InkTone, string, string][] = [
   ['red', 'Red ink', '#c02323'],
 ];
 
-export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, schedule, cell, onDone, onPlanUnit }) => {
+export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, schedule, cell, typing, onDone, onPlanUnit }) => {
   const clock = useClockFormat();
   const updateCellPlan = usePlannerStore((s) => s.updateCellPlan);
   const bumpCourseForward = usePlannerStore((s) => s.bumpCourseForward);
@@ -152,6 +154,7 @@ export const PhoneLessonSheet: React.FC<PhoneLessonSheetProps> = ({ binder, sche
           readOnly={readOnly}
           placeholder={readOnly ? '' : period.kind === 'divider' ? 'Quick note, e.g. Meet Sam re: coursework' : 'Lesson note…'}
           label="Lesson note"
+          autoFocus={typing}
           onChange={save}
         />
 

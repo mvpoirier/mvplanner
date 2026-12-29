@@ -37,6 +37,8 @@ Finished briefs and reports, moved here from [QUEUE.md](QUEUE.md) so the queue s
 | 31 | [brief-31-notes-data-audit.md](brief-31-notes-data-audit.md) | Checked (PR #137) | Non-Claude preferred | High | Neon High | All 6 findings confirmed. To-do order and wording fixed in v1.34.3; week placement, notes outside the year in exports, version counts and the search date fixed in v1.34.4 |
 | 32 | [brief-32-plan-loss-audit.md](brief-32-plan-loss-audit.md) | Checked (PR #153) | Gemini Required | High | Neon High | Can saved plans still be lost? All 11 findings confirmed: 6 Must fix fixed in v1.37.1, the rest in v1.37.2 except a one-step Change Passphrase button (an idea). See [check](check-32-plan-loss.md) |
 | 33 | [brief-33-playtest-v1351.md](brief-33-playtest-v1351.md) | Checked (PR #148) | needs a browser with print preview (phone emulation helps) | Medium | Opus Medium | Exports, calendar import, schedule warnings, print quick picks, cloning, backup reminder and the review 30 fixes. No Must fix; 14 Should fix and 3 Ideas, all confirmed and fixed in v1.35.2 |
+| 34 | [brief-34-data-safety-v1360-v1380.md](brief-34-data-safety-v1360-v1380.md) | Checked (PR #162) | any | High | Neon High · Opus Medium | 7 findings, all confirmed and fixed in v1.38.2. Not independent (Mike chose Claude, 29 Dec 2026) |
+| 35 | [brief-35-playtest-v1380.md](brief-35-playtest-v1380.md) | Checked (PR #163) | needs a browser (phone emulation helps) | High | Neon High · Opus Medium | 10 findings, all confirmed and fixed in v1.38.2. Not independent |
 
 | Report | Status | Version | Notes |
 |---|---|---|---|

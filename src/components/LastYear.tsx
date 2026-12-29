@@ -11,6 +11,7 @@ import {
   isLastYear,
   keepLastYear,
   lastYearKeys,
+  lastYearWaiting,
   matchingClass,
   notOver,
   planBring,
@@ -37,6 +38,18 @@ const edit = (change: (b: AcademicYearBinder) => AcademicYearBinder, message: st
   st.showToast(`${message} ${undoHint()}`);
 };
 
+/** Keyboard only: the button just pressed goes, so carry on at the next lesson to check (or this lesson). */
+const carryOn = (e: React.MouseEvent, cellKey: string) => {
+  if (e.detail !== 0) return;
+  const all = [...document.querySelectorAll<HTMLElement>('.ly-keep')];
+  const at = all.findIndex((b) => b.closest('[data-cell]')?.getAttribute('data-cell') === cellKey);
+  const next = (all[at + 1] ?? all[at - 1])?.closest('[data-cell]')?.getAttribute('data-cell');
+  requestAnimationFrame(() => {
+    const cell = (k?: string | null) => (k ? document.querySelector<HTMLElement>(`[data-cell="${k}"]`) : null);
+    (cell(next)?.querySelector<HTMLElement>('.ly-keep') ?? cell(cellKey))?.focus();
+  });
+};
+
 /** Under a lesson that came across: Last year · ✓ Keep · ✕ */
 export const LastYearTag: React.FC<{ cellKey: string; archived: boolean }> = ({ cellKey, archived }) => (
   <div className="ly-tag" onDoubleClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
@@ -47,12 +60,14 @@ export const LastYearTag: React.FC<{ cellKey: string; archived: boolean }> = ({ 
           type="button"
           className="ly-keep"
           title="Keep this lesson"
+          aria-label="Keep last year’s lesson"
           onClick={(e) => {
             e.stopPropagation();
+            carryOn(e, cellKey);
             usePlannerStore.getState().updateActiveBinder((b) => keepLastYear(b, [cellKey]));
           }}
         >
-          ✓ Keep
+          ✓<i> Keep</i>
         </button>
         <button
           type="button"
@@ -60,6 +75,7 @@ export const LastYearTag: React.FC<{ cellKey: string; archived: boolean }> = ({ 
           aria-label="Remove last year’s lesson"
           onClick={(e) => {
             e.stopPropagation();
+            carryOn(e, cellKey);
             edit((b) => removeLastYear(b, [cellKey]), 'Lesson removed.');
           }}
         >
@@ -78,12 +94,14 @@ export const LastYearBar: React.FC<{ binder: AcademicYearBinder; week: ResolvedW
   const days = new Set(week.days.map((d) => d.iso));
   const here = keys.filter((k) => days.has(parseCellKey(k).date));
   if (!here.length) return null;
+  const waiting = lastYearWaiting(binder);
+  const all = `${count(keys.length)}${waiting ? `, and ${waiting} not placed` : ''}`;
   return (
     <div className={`ly-bar${phone ? ' phone' : ''}`} role="region" aria-label="Last year’s lessons">
-      <span>{count(keys.length)} from last year to check</span>
+      <span>{count(keys.length)} from last year to check{waiting > 0 && `, and ${waiting} not placed`}</span>
       <button type="button" onClick={() => edit((b) => keepLastYear(b, here), `Kept ${count(here.length)}.`)}>Keep this week</button>
-      <button type="button" onClick={() => edit((b) => keepLastYear(b), `Kept ${count(keys.length)}.`)}>Keep all</button>
-      <button type="button" onClick={() => edit((b) => removeLastYear(b), `Removed ${count(keys.length)}.`)}>Remove all</button>
+      <button type="button" onClick={() => edit((b) => keepLastYear(b), `Kept ${all}.`)}>Keep all</button>
+      <button type="button" onClick={() => edit((b) => removeLastYear(b), `Removed ${all}.`)}>Remove all</button>
     </div>
   );
 };
@@ -238,7 +256,7 @@ export const LastYearModal: React.FC<{
           {over > 0 && <p className="mt-1.5 text-slate-600">{count(over)} don’t fit this year and will wait in Class View, under Not placed.</p>}
         </div>
       )}
-      {!from && target && <p className="text-slate-600">{src.binder.title} has no class called {target.code}. Choose the class to copy from.</p>}
+      {!from && target && <p className="text-slate-600">{src.binder.title} has {matchingClass(Object.values(src.binder.courses), target) ? 'no written lessons for' : 'no class called'} {target.code}. Choose the class to copy from.</p>}
     </div>
   );
 
@@ -255,7 +273,7 @@ export const LastYearModal: React.FC<{
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
           <div>
             <h2 id="lastyear-title" className="text-base font-bold text-slate-900">Bring last year’s lessons across</h2>
-            <p className="text-slate-500">Only empty lessons are filled. Nothing you have written changes.</p>
+            <p className="text-slate-500">Only empty lessons are filled. Nothing you have written changes, and lessons with a unit are left as they are.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 cursor-pointer">
             <X className="w-4 h-4" />
@@ -269,7 +287,7 @@ export const LastYearModal: React.FC<{
           </button>
           {src && (
             <button type="button" onClick={go} disabled={!placed} className="h-9 px-3 rounded-lg bg-blue-800 text-white font-semibold cursor-pointer disabled:opacity-50">
-              Bring {placed} across
+              {placed ? `Bring ${placed} across` : 'Bring across'}
             </button>
           )}
         </div>

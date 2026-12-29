@@ -15,6 +15,8 @@ html[data-th-dark="1"] :is(.tt-slot, .ph-card).last-year { --ly-stripe: rgb(255 
 /* In a narrow column the stripes say it is last year's, so the buttons get the room */
 .tt-slot .ly-tag { container-type: inline-size; }
 @container (max-width: 135px) { .ly-tag > span { display: none; } }
+@container (max-width: 80px) { .ly-keep i { display: none; } }
+.ly-keep i { font-style: normal; }
 .ly-tag > .ly-keep { background: #166534; border-color: #166534; color: #fff; }
 .ly-tag > button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }
 .ph-card .ly-tag { gap: 8px; margin-top: 8px; font-size: 13px; }
@@ -44,5 +46,8 @@ html[data-th-dark="1"] :is(.tt-slot, .ph-card).last-year { --ly-stripe: rgb(255 
 .ly-bar.phone button { flex: 1; padding: 8px 4px; }
 /* On the phone the last lesson scrolls clear of the bar, and the bar stays out of Notes and More */
 body:has(.ly-bar.phone) .ph-body { padding-bottom: 120px; }
-body:has(.ph-more, .ph-panel) .ly-bar.phone { display: none; }
+body:has(.ph-more, .ph-panel, .ph-sheet-wrap) .ly-bar.phone { display: none; }
+/* Messages show above the bar, so its buttons can be pressed */
+body:has(.ly-bar:not(.phone)) .app-toast { bottom: 74px; }
+body:has(.ly-bar.phone):not(:has(.ph-more, .ph-panel, .ph-sheet-wrap)) .app-toast { bottom: 180px; }
 @media print { .ly-bar, .ly-tag { display: none !important; } }
