@@ -8,5 +8,5 @@ Finished briefs are in [QUEUE-archive.md](QUEUE-archive.md). Once a row is Check
 
 | # | Brief | Status | Suggested reviewer | Effort | Run with | Notes |
 |---|---|---|---|---|---|---|
-| 34 | [brief-34-data-safety-v1360-v1380.md](brief-34-data-safety-v1360-v1380.md) | Open | any | High | Neon High · Opus Medium | Days off, offline copy, lock and tab fixes, last year's lessons. Checks Claude's own code. Mike chose Claude, 29 Dec 2026 |
+| 34 | [brief-34-data-safety-v1360-v1380.md](brief-34-data-safety-v1360-v1380.md) | **Done (PR #162)** | any | High | Neon High · Opus Medium | Days off, offline copy, lock and tab fixes, last year's lessons. Checks Claude's own code. Mike chose Claude, 29 Dec 2026 |
 | 35 | [brief-35-playtest-v1380.md](brief-35-playtest-v1380.md) | Open | needs a browser (phone emulation helps) | High | Neon High · Opus Medium | To plan and Bring last year's lessons across |
