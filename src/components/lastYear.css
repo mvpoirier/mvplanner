@@ -11,7 +11,10 @@ html[data-th-dark="1"] :is(.tt-slot, .ph-card).last-year { --ly-stripe: rgb(255 
 .ly-tag { display: flex; flex: none; flex-wrap: nowrap; gap: 4px; margin-top: 2px; padding-bottom: 1px; font: 700 10px/1.5 Inter, system-ui, sans-serif; }
 .ly-tag > * { border: 1px solid #64748b; border-radius: 5px; padding: 0 6px; background: #fff; color: #1f2937; white-space: nowrap; }
 .ly-tag > span { background: #475569; border-color: #475569; color: #fff; }
-.ly-tag > button { cursor: pointer; }
+.ly-tag > button { flex: none; cursor: pointer; }
+/* In a narrow column the stripes say it is last year's, so the buttons get the room */
+.tt-slot .ly-tag { container-type: inline-size; }
+@container (max-width: 135px) { .ly-tag > span { display: none; } }
 .ly-tag > .ly-keep { background: #166534; border-color: #166534; color: #fff; }
 .ly-tag > button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }
 .ph-card .ly-tag { gap: 8px; margin-top: 8px; font-size: 13px; }

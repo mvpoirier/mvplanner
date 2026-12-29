@@ -10,6 +10,7 @@ import { resolveSchedule, resolveSlot, type ResolvedSchedule } from './cycleEngi
 import { listValidCourseSlots } from './smartBumpEngine';
 import { nextCellPlan } from './clearLessons';
 import { plainText } from './richText';
+import { parseClock } from '../periods/format';
 
 const codeOf = (text: string): string => {
   let h = 5381;
@@ -163,4 +164,14 @@ export function removeLastYear(binder: AcademicYearBinder, keys?: string[]): Aca
     cellPlans,
     ...(!keys && binder.unplaced ? { unplaced: binder.unplaced.filter((u) => !isLastYear(u.plan)) } : {}),
   };
+}
+
+/** The lessons that are not over yet, so the window never suggests one from earlier today. */
+export function notOver(binder: AcademicYearBinder, keys: string[], today: string, nowMinutes: number): string[] {
+  return keys.filter((k) => {
+    const { date, periodId } = parseCellKey(k);
+    if (date !== today) return date > today;
+    const end = parseClock(binder.periods.find((p) => p.id === periodId)?.end);
+    return end === null || end > nowMinutes;
+  });
 }

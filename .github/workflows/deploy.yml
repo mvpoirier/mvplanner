@@ -5,6 +5,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    # Notes alone don't change the site. A release also changes package.json, so it still runs.
+    paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
 
 permissions:
