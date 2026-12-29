@@ -52,6 +52,21 @@ beforeEach(() => {
   usePlannerStore.setState({ ...initial, hydrated: true, workspace, past: [], future: [], editGroup: null }, true);
 });
 
+describe('emptying a lesson while typing in it (report 36)', () => {
+  it('keeps its ink when new words follow, but not after you leave it', () => {
+    store().updateCellPlan(D, P, { text: 'Test', ink: 'red' });
+    store().endEditGroup();
+    store().updateCellPlan(D, P, { text: '' });
+    expect(binder().cellPlans[KEY]).toBeUndefined();
+    store().updateCellPlan(D, P, { text: 'Q' });
+    expect(binder().cellPlans[KEY].ink).toBe('red');
+    store().updateCellPlan(D, P, { text: '' });
+    store().endEditGroup();
+    store().updateCellPlan(D, P, { text: 'New' });
+    expect(binder().cellPlans[KEY].ink).toBe('pencil');
+  });
+});
+
 describe('undo', () => {
   it('makes typing in one lesson a single undo step', () => {
     for (const t of ['P', 'Ph', 'Phy', 'Phys']) store().updateCellPlan(D, P, { text: t });
@@ -626,6 +641,21 @@ describe('Report 34: damaged plans', () => {
     const out = normaliseWorkspace(ws)!;
     expect(parts(out).unplaced).toEqual([ok]);
     expect(out.uiPreferences.coverTheme).toBeTruthy();
+  });
+
+  it('keeps a damaged Not placed lesson that still has words or a unit (report 36)', () => {
+    const ws = workspace();
+    const cls = Object.values(parts(ws).courses).find((c) => c.category === 'class')!.id;
+    (parts(ws) as unknown as { unplaced: unknown }).unplaced = [
+      { id: 'a', courseId: cls, plan: { text: 'Good lesson', ink: 'blue' } },
+      { id: 'b', courseId: cls, plan: { unit: { id: 'u', lesson: 2 }, ink: 'pencil' }, wasKey: '2026-12-01__P1' },
+      { plan: { text: 'No class' } },
+      { id: 'c', courseId: cls, plan: { text: ' ' } },
+    ];
+    const out = parts(normaliseWorkspace(ws)!).unplaced!;
+    expect(out.map((u) => [u.plan.text, u.plan.ink, u.wasKey])).toEqual([['Good lesson', 'blue', ''], ['', 'pencil', '2026-12-01__P1'], ['No class', 'pencil', '']]);
+    expect(out[1].plan.unit?.lesson).toBe(2);
+    expect(out.every((u) => u.id && parts(ws).courses[u.courseId])).toBe(true);
   });
 
   it('leaves an undamaged timetable untouched, and treats missing classes as unreadable', () => {

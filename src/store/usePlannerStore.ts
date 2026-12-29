@@ -10,7 +10,6 @@ import {
   type AcademicYearBinder,
   type BinderCoverTheme,
   type CellPlan,
-  type InkTone,
   type NoteFontMode,
   type BindingStyle,
   type PaperSize,
@@ -22,6 +21,7 @@ import {
   DEFAULT_TITLE_LOOK,
   type ClassSeating,
   type PlannerEvent,
+  type UnplacedLesson,
 } from '../types/planner';
 import { createDemoBinder, createInitialWorkspace, DEMO_BINDER_ID, withDemoClassLists } from '../presets/demoBinder';
 import { smartBumpForward, type BumpScope } from '../engine/smartBumpEngine';
@@ -180,7 +180,24 @@ const asText = (x: unknown): string => (typeof x === 'string' ? x : x === undefi
 function repairBinder(b: AcademicYearBinder): AcademicYearBinder {
   const plans = Object.entries(b.cellPlans as Record<string, unknown>);
   const badPlan = (p: unknown) => !isObject(p) || typeof p.text !== 'string';
-  const badUnplaced = (u: unknown) => !isObject(u) || badPlan(u.plan) || typeof u.wasKey !== 'string';
+  // Not placed: anything with words or a unit is kept, with what is missing filled in
+  const badUnplaced = (u: unknown) => !isObject(u) || badPlan(u.plan) || [u.id, u.courseId, u.wasKey].some((x) => typeof x !== 'string');
+  const fixUnplaced = (u: unknown, i: number): UnplacedLesson[] => {
+    if (!badUnplaced(u)) return [u as UnplacedLesson];
+    if (!isObject(u) || !isObject(u.plan)) return [];
+    const plan = { ink: 'pencil', ...u.plan, text: asText(u.plan.text) } as CellPlan;
+    if (!plan.text.trim() && !plan.unit) return [];
+    const unitClass = plan.unit && b.units?.[plan.unit.id]?.courseId;
+    const anyClass = Object.values(b.courses).find((c) => c.category === 'class')?.id;
+    return [
+      {
+        id: asText(u.id) || `up-repaired-${i}`,
+        courseId: asText(u.courseId) || unitClass || anyClass || '',
+        plan,
+        wasKey: asText(u.wasKey),
+      },
+    ];
+  };
   const waiting: unknown = b.unplaced;
   const list: unknown[] = Array.isArray(waiting) ? waiting : isObject(waiting) ? Object.values(waiting) : [];
   const fixPlans = plans.some(([, p]) => badPlan(p));
@@ -192,7 +209,7 @@ function repairBinder(b: AcademicYearBinder): AcademicYearBinder {
       plans.filter(([, p]) => isObject(p)).map(([k, p]) => [k, { ink: 'pencil', ...(p as object), text: asText((p as { text?: unknown }).text) } as CellPlan]),
     );
   }
-  if (fixWaiting) out.unplaced = list.filter((u) => !badUnplaced(u)) as AcademicYearBinder['unplaced'];
+  if (fixWaiting) out.unplaced = list.flatMap(fixUnplaced);
   return out;
 }
 
@@ -266,6 +283,8 @@ function keepThemes(restored: Binders, current: Binders): Binders {
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 /** When the oldest edit still waiting to be saved was made. */
 let waitingSince: number | null = null;
+/** The lesson whose words were just all deleted while typing in it, and how it looked. */
+let emptied: { group: string; look: Pick<CellPlan, 'ink' | 'seqFrom'> } | null = null;
 /** The dirtyRevision in this tab's closing copy, if it has one. */
 let closingRev = 0;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -809,15 +828,22 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       const binder = editable();
       if (!binder) return;
       const key = cellKey(date, periodId);
-      const existing = binder.cellPlans[key] ?? { text: '', ink: 'pencil' as InkTone };
+      const textOnly = Object.keys(patch).length === 1 && 'text' in patch;
+      const group = textOnly ? `text:${key}` : null;
+      const saved = binder.cellPlans[key];
+      // All the words deleted and new ones typed in one go: still the same lesson, in the same ink
+      const back = !saved && group && emptied?.group === group && get().editGroup === group ? emptied.look : {};
+      const existing: CellPlan = saved ?? { text: '', ink: 'pencil', ...back };
       const updated: CellPlan = { ...existing, ...patch, updatedAt: now() };
       if (updated.text !== existing.text) delete updated.lastYear; // changed words are yours
       const kept = nextCellPlan(updated);
       const nextPlans = { ...binder.cellPlans };
       if (kept) nextPlans[key] = kept;
-      else delete nextPlans[key];
-      const textOnly = Object.keys(patch).length === 1 && 'text' in patch;
-      putBinder({ ...binder, cellPlans: nextPlans }, { group: textOnly ? `text:${key}` : null });
+      else {
+        delete nextPlans[key];
+        if (saved && group) emptied = { group, look: { ink: saved.ink, ...(saved.seqFrom ? { seqFrom: saved.seqFrom } : {}) } };
+      }
+      putBinder({ ...binder, cellPlans: nextPlans }, { group });
     },
 
     endEditGroup: () => set({ editGroup: null }),

@@ -16,6 +16,9 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 - **Typing without a pause** is now saved every second, not only when you stop.
 - **Two copies differ, and the sync file changes again before you choose:** MVPlanner uses the file as it is when you choose. Before, *Keep this browser's* could write over the later words with no copy in Saved versions.
 - **An edit made while the sync file was being checked** now reaches the file by itself. Before, it waited for your next edit.
+- **Edit schedule** no longer turns a note in a free period into the lesson of the class you put there. It goes to *Not placed* in Class View, as with days off.
+- **Damaged lessons in *Not placed*** are repaired instead of removed when they still have words or a unit.
+- **Deleting all of a lesson's words and typing new ones** keeps its ink colour.
 
 ## [1.38.2] — 2026-12-29
 ### Fixed

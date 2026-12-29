@@ -39,6 +39,7 @@ Finished briefs and reports, moved here from [QUEUE.md](QUEUE.md) so the queue s
 | 33 | [brief-33-playtest-v1351.md](brief-33-playtest-v1351.md) | Checked (PR #148) | needs a browser with print preview (phone emulation helps) | Medium | Opus Medium | Exports, calendar import, schedule warnings, print quick picks, cloning, backup reminder and the review 30 fixes. No Must fix; 14 Should fix and 3 Ideas, all confirmed and fixed in v1.35.2 |
 | 34 | [brief-34-data-safety-v1360-v1380.md](brief-34-data-safety-v1360-v1380.md) | Checked (PR #162) | any | High | Neon High · Opus Medium | 7 findings, all confirmed and fixed in v1.38.2. Not independent (Mike chose Claude, 29 Dec 2026) |
 | 35 | [brief-35-playtest-v1380.md](brief-35-playtest-v1380.md) | Checked (PR #163) | needs a browser (phone emulation helps) | High | Neon High · Opus Medium | 10 findings, all confirmed and fixed in v1.38.2. Not independent |
+| 36 | [Release Check of v1.38.2](report-36-release-check-v1382.md) (no brief) | Checked (PR #166) | any | High | Neon High · Opus Medium | 3 confirmed (2 Should fix, 1 Idea), fixed in v1.38.3. Claude, not independent |
 
 | Report | Status | Version | Notes |
 |---|---|---|---|

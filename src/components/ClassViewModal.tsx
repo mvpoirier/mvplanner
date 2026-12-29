@@ -278,7 +278,7 @@ export const ClassViewModal: React.FC<{
                 {unplaced.map((u) => (
                   <div key={u.id} className="flex items-center gap-2 px-3 py-1.5 border-b border-orange-100 last:border-0">
                     <span className="flex-1 min-w-0 truncate text-slate-800">{plainText(u.plan.text) || 'Unit lesson'}</span>
-                    <span className="text-[11px] text-slate-500 whitespace-nowrap">{isLastYear(u.plan) ? 'last year, ' : 'was '}{fmtKey(u.wasKey)}</span>
+                    <span className="text-[11px] text-slate-500 whitespace-nowrap">{u.wasKey && (isLastYear(u.plan) ? 'last year, ' : 'was ') + fmtKey(u.wasKey)}</span>
                     {!binder.archived && (
                       <>
                         <button type="button" onClick={() => placeNext(u.id)} className="h-7 px-2 rounded-md border border-slate-300 bg-white font-semibold cursor-pointer hover:bg-slate-50 whitespace-nowrap">

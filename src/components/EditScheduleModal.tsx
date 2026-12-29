@@ -166,7 +166,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
     });
     const undoKey = `${modKey()}Z`;
     showToast(
-      `New schedule from ${fmt(from)}.${lost ? ` ${lost} lesson${lost === 1 ? '' : 's'} moved to Not placed in Class View.` : ''} Press ${undoKey} to undo.`,
+      `New schedule from ${fmt(from)}.${lost ? ` ${lost} lesson${lost === 1 ? '' : 's'} or note${lost === 1 ? '' : 's'} moved to Not placed in Class View.` : ''} Press ${undoKey} to undo.`,
     );
     setBusy(false);
     onClose();
@@ -504,7 +504,7 @@ const EditScheduleInner: React.FC<{ onClose: () => void; binder: AcademicYearBin
                   <strong>
                     {plan.unplaced.length} lesson{plan.unplaced.length === 1 ? '' : 's'} no longer fit{plan.unplaced.length === 1 ? 's' : ''}.
                   </strong>{' '}
-                  They go to a “Not placed” list at the top of Class View, where you can put each one in a free lesson or delete it. Nothing is thrown away.
+                  They go to a “Not placed” list at the top of Class View (so does a note in a free period that a class now has), where you can put each one in a free lesson or delete it. Nothing is thrown away.
                 </div>
               )}
               {plan && plan.replacedChanges.length > 0 && (
