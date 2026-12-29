@@ -7,7 +7,7 @@ import { richLineHtml } from '../../engine/richText';
 import { escHtml, safeColor } from '../../engine/html';
 import { readableOn } from '../../themes/colour';
 import { extraNoteSections, notesInWeek } from '../../engine/tasks';
-import { localDayOf, longDate } from '../../engine/dateUtils';
+import { localDayOf, longDate, todayISO } from '../../engine/dateUtils';
 
 export function triggerFileDownload(content: string, filename: string, mime = 'text/plain;charset=utf-8'): void {
   const blob = new Blob([content], { type: mime });
@@ -153,7 +153,7 @@ export async function downloadWorkspaceJson(
   const suffix = passphrase?.trim() ? '.encrypted.json' : '.json';
   triggerFileDownload(
     JSON.stringify(payload, null, 2),
-    `mvplanner-workspace-${new Date().toISOString().slice(0, 10)}${suffix}`,
+    `mvplanner-workspace-${todayISO()}${suffix}`,
     'application/json',
   );
 }

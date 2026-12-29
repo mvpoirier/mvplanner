@@ -433,7 +433,7 @@ export const EventsList: React.FC<{
                 key={l}
                 type="button"
                 onClick={() => setShowPast(p)}
-                className={`px-3 py-1 rounded-md cursor-pointer ${showPast === p ? 'bg-white shadow font-bold' : 'text-slate-500'}`}
+                className={`px-3 py-1 rounded-md cursor-pointer ${showPast === p ? 'bg-white shadow font-bold' : 'text-slate-600'}`}
               >
                 {l}
               </button>

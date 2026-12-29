@@ -367,7 +367,7 @@ table[data-pt="board"][data-pt-scr="dark"] .tt-divider-row td:first-child { back
 .ph-time.pt-ph { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
 .pt-ph .pt-ph-start { font-weight: 700; color: var(--pt-c, inherit); }
 .pt-ph .pt-ph-start small { font-weight: 500; opacity: 0.7; }
-.pt-ph .pt-ph-end { opacity: 0.65; }
+.pt-ph .pt-ph-end { opacity: 0.85; }
 .ph-time.pt-ph.pt-coloured { border-right: 3px solid var(--pt-c); padding-right: 5px; }
 .ph-time.pt-ph-badge, .ph-time.pt-ph-clock, .ph-time.pt-ph-digital, .ph-time.pt-ph-board { width: 56px; align-items: center; text-align: center; }
 .ph-time.pt-ph-badge .pt-badge { font-size: 12px; }

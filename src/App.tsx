@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Lock, Redo2, Undo2 } from 'lucide-react';
 import { usePlannerStore } from './store/usePlannerStore';
-import { locateToday, resolveSchedule, resolveSlot } from './engine/cycleEngine';
+import { adjacentLessonKey, locateToday, resolveSchedule, resolveSlot } from './engine/cycleEngine';
 import { todayISO } from './engine/dateUtils';
 import { pruneOldAbsent } from './services/deviceNames';
 import { SidePanel } from './components/SidePanel';
@@ -33,6 +33,7 @@ import { syncLinkView } from './services/syncLinkInfo';
 import type { SearchHit } from './engine/search';
 import { useLocalFileSync } from './hooks/useLocalFileSync';
 import { useDesktopApp } from './hooks/useDesktopApp';
+import { isAway, useToday } from './hooks/useToday';
 import { captureSpread } from './components/PageTurn';
 import { ClearLessonsModal } from './components/ClearLessonsModal';
 import { ClassViewModal } from './components/ClassViewModal';
@@ -44,7 +45,6 @@ import { modKey, redoKeys, offersUndo } from './platform/keys';
 import { BinderToolbar } from './components/BinderToolbar';
 import { ToolbarCustomizer } from './components/ToolbarCustomizer';
 import type { ToolbarId } from './store/toolbarPrefs';
-import { downloadWorkspaceJson } from './services/exporters/archiveExporter';
 import { TimerBig, TimerPill, useTimerTicker } from './components/TimerTool';
 import { YourDataModal } from './components/YourDataModal';
 import { StartupCheckModal, startupCheckEnabled } from './components/StartupCheckModal';
@@ -231,30 +231,10 @@ export default function App() {
   const tabEdit = useCallback(
     (dir: 1 | -1) => {
       if (!activeEdit) return;
-      const lessons: { key: string; weekIdx: number }[] = [];
-      const lo = Math.max(0, safeWeekIdx - 2);
-      const hi = Math.min(schedule.weeks.length - 1, safeWeekIdx + 2);
-      for (let w = lo; w <= hi; w++) {
-        for (const day of schedule.weeks[w].days) {
-          if (!day.inBinderRange) continue;
-          for (const period of activeBinder.periods) {
-            if (period.kind !== 'period') continue;
-            const slot = resolveSlot(activeBinder, day, period);
-            if (!slot.course || slot.exceptionKind === 'full') continue;
-            lessons.push({ key: `${day.iso}__${period.id}`, weekIdx: w });
-          }
-        }
-      }
-      const curKey = `${activeEdit.date}__${activeEdit.periodId}`;
-      let i = lessons.findIndex((l) => l.key === curKey);
-      if (i === -1) {
-        // Editing a non-lesson cell: start from the nearest lesson after it
-        i = lessons.findIndex((l) => l.key > curKey) - (dir === 1 ? 1 : 0);
-      }
-      const next = lessons[i + dir];
+      const next = adjacentLessonKey(activeBinder, schedule, activeEdit.date, activeEdit.periodId, dir);
       if (!next) return;
       finishEditingCell();
-      if (next.weekIdx !== safeWeekIdx) setWeekIndex(next.weekIdx);
+      if (next.weekIndex !== safeWeekIdx) setWeekIndex(next.weekIndex);
       setPendingEditKey(next.key);
     },
     [activeEdit, activeBinder, schedule, safeWeekIdx, finishEditingCell, setWeekIndex],
@@ -296,6 +276,18 @@ export default function App() {
     goToWeek(pos.weekIndex);
     setPhoneDayIndex(pos.dayIndex);
   }, [schedule, goToWeek, setPhoneDayIndex]);
+
+  // Left open overnight: the highlight follows the date. If you were on today's page (and away), so does the page.
+  const onNewDay = useCallback(
+    (was: string) => {
+      const st = usePlannerStore.getState();
+      const before = locateToday(schedule, was);
+      const onToday = st.weekIndex === before.weekIndex && (st.viewMode !== 'phone' || st.phoneDayIndex === before.dayIndex);
+      if (onToday && isAway() && !activeEdit && !isModalOpen()) goToToday();
+    },
+    [schedule, activeEdit, goToToday],
+  );
+  const today = useToday(onNewDay);
 
   const openSearchHit = useCallback(
     (hit: SearchHit) => {
@@ -592,8 +584,8 @@ export default function App() {
       case 'copyweek':
         return copyWeekOf();
       case 'backup':
-        return void downloadWorkspaceJson(usePlannerStore.getState().workspace).then(
-          () => showToast('Full backup downloaded (not locked). Print / Export can lock one with a passphrase.'),
+        return void downloadBackup().then(
+          (name) => showToast(`Backup saved as ${name} in your Downloads.`),
           () => showToast('The backup could not be saved.'),
         );
       case 'newyear':
@@ -926,7 +918,7 @@ export default function App() {
             onNextWeek={() => goToWeek(safeWeekIdx + 1)}
             onJumpWeek={goToWeek}
             onJumpToday={goToToday}
-            todayIso={todayISO()}
+            todayIso={today}
             onTabEdit={tabEdit}
             onStartWizard={() => setWizardOpen(true)}
             onOpenSync={() => setFileSyncOpen(true)}

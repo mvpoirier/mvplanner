@@ -226,7 +226,7 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
                   className={`ph-daypill${di === safeDay ? ' on' : ''}`}
                   onClick={() => p.onSelectDay(di)}
                   aria-pressed={di === safeDay}
-                  aria-label={`${phoneDayTitle(d)}${d.iso === today ? ' (today)' : ''}`}
+                  aria-label={`${phoneDayTitle(d)}${d.cycleLetter ? `, Day ${d.cycleLetter}` : ''}${d.iso === today ? ' (today)' : ''}`}
                 >
                   <span className="n">
                     {d.dow} {dayNumber(d)}
