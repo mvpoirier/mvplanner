@@ -127,6 +127,8 @@ export interface CellPlan {
   /** Line added automatically by a 1/3-style sequence started in this cell (cell key). */
   seqFrom?: string;
   updatedAt?: string;
+  /** Brought across from last year and not checked yet: a short code of the words it came with (engine/lastYear.ts). */
+  lastYear?: string;
   /** Break notes: remind me when the break starts. */
   remind?: boolean;
 }

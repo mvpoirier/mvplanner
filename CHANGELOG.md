@@ -10,6 +10,11 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.38.0] — 2026-12-29
+### Added
+- **To plan.** A list of the lessons with no plan yet, by day or by class, for the next one, two or four school weeks (holidays don't use them up). Click a lesson to open it and start typing. Free periods, duties, holidays and cancelled lessons are left out. It is in ⚙ Settings → Timetable and phone → More, and you can add its button in *Customise toolbar*.
+- **Bring last year's lessons across.** Choose a class from another timetable on your shelf, see how its lessons line up, and put them into this year's empty lessons in order. Nothing you have written changes. They stay striped and marked *Last year* until you keep, edit or remove them, one at a time, a week at a time or all at once. Lessons that don't fit wait in Class View under *Not placed*. It is in ⚙ Settings → Timetable, Class View and phone → More. Prints and exports don't show the mark.
+
 ## [1.37.3] — 2026-12-28
 ### Fixed
 - **MVPlanner left open overnight keeps up with the date.** The *today* highlight stayed on the day you opened it, and the phone app came back on yesterday. The highlight now follows the date, and if today's page was on screen and nobody has touched MVPlanner for 10 minutes, it moves to the new day as well.

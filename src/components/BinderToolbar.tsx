@@ -5,6 +5,7 @@
 import React from 'react';
 import {
   Bell,
+  ClipboardList,
   CalendarDays,
   CalendarOff,
   Copy,
@@ -50,6 +51,7 @@ export const TOOLBAR_BUTTONS: Record<ToolbarId, ToolbarButtonInfo> = {
   privacy: { label: 'Privacy mode', key: 'H', Icon: Eye, about: 'Hide or show your plans on a projector' },
   tools: { label: 'Tools', key: 'T', Icon: Wrench, about: 'Classes, seating, groups, random, timer' },
   class: { label: 'Class View', key: 'C', Icon: GraduationCap, about: 'Every lesson for one class' },
+  toplan: { label: 'To plan', key: '', Icon: ClipboardList, about: 'Lessons with no plan yet' },
   events: { label: 'Events', key: 'E', Icon: CalendarDays, about: 'One-off and repeating events' },
   reminders: { label: 'Reminders', key: 'R', Icon: Bell, about: 'A notification before each lesson' },
   print: { label: 'Print / Export', key: 'P', Icon: Printer, about: 'Binder pages, ID card, Excel, calendar' },

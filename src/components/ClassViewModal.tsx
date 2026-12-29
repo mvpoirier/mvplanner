@@ -1,7 +1,7 @@
 // Toolbar / ☰ → Class View: every lesson for one class down one list, week by week, with unit
 // progress. Click a lesson to type in it (Tab → the class's next lesson, Shift+Tab → previous,
 // Enter saves, Shift+Enter adds a line, Esc stops). ↗ opens the lesson in the binder.
-// Lessons that had no room (after a bump or a schedule change) are listed at the top under "Not placed".
+// Lessons with no room this year(after a bump or a schedule change) are listed at the top under "Not placed".
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Trash2, X } from 'lucide-react';
@@ -10,6 +10,7 @@ import { resolveSlot, type ResolvedSchedule } from '../engine/cycleEngine';
 import { plainText } from '../engine/richText';
 import { parseISO, todayISO } from '../engine/dateUtils';
 import { listValidCourseSlots } from '../engine/smartBumpEngine';
+import { isLastYear } from '../engine/lastYear';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { readableOn } from '../themes/colour';
 import { useModal } from '../hooks/useModal';
@@ -24,6 +25,7 @@ interface Row {
   /** The lesson's text as saved (with formatting marks), for editing. */
   raw: string;
   unitTag: string | null;
+  lastYear?: boolean;
   skipped?: string;
 }
 interface WeekGroup {
@@ -43,8 +45,9 @@ export const ClassViewModal: React.FC<{
   binder: AcademicYearBinder;
   schedule: ResolvedSchedule;
   initialCourseId?: string | null;
+  onLastYear: () => void;
   onOpenLesson: (weekIndex: number, date: string, periodId: string) => void;
-}> = ({ open, onClose, binder, schedule, initialCourseId, onOpenLesson }) => {
+}> = ({ open, onClose, binder, schedule, initialCourseId, onLastYear, onOpenLesson }) => {
   const classes = useMemo(
     () => Object.values(binder.courses).filter((c) => c.category === 'class').sort((a, b) => a.code.localeCompare(b.code)),
     [binder.courses],
@@ -83,7 +86,7 @@ export const ClassViewModal: React.FC<{
           total++;
           if (text) planned++;
           if (!text && !showEmpty) continue;
-          rows.push({ iso: d.iso, dow: d.dow, date: d.shortDate, periodId: p.id, periodLabel: p.label, text, raw: plan?.text ?? '', unitTag: unit ? `U${unit.number} L${plan!.unit!.lesson}` : null });
+          rows.push({ iso: d.iso, dow: d.dow, date: d.shortDate, periodId: p.id, periodLabel: p.label, text, raw: plan?.text ?? '', unitTag: unit ? `U${unit.number} L${plan!.unit!.lesson}` : null, lastYear: isLastYear(plan) });
         }
       }
       if (rows.length) out.push({ weekIndex: w.index, label: `${w.teachingWeekNumber ? `Week ${w.teachingWeekNumber} · ` : ''}${w.dateRange}`, rows });
@@ -247,6 +250,18 @@ export const ClassViewModal: React.FC<{
                 </div>
               </div>
             ))}
+            {!binder.archived && (
+              <button
+                type="button"
+                onClick={() => {
+                  commit();
+                  onLastYear();
+                }}
+                className="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-left cursor-pointer hover:bg-slate-50"
+              >
+                Bring last year’s lessons across…
+              </button>
+            )}
             <p className="mt-auto text-slate-500 leading-relaxed">
               Click a lesson to type in it. <b>Tab</b> goes to the next lesson, <b>Esc</b> stops. <ArrowUpRight className="inline w-3 h-3" /> opens it in the binder.
             </p>
@@ -265,12 +280,12 @@ export const ClassViewModal: React.FC<{
             {unplaced.length > 0 && (
               <div className="m-3 rounded-xl border border-orange-200 bg-orange-50">
                 <div className="px-3 py-2 border-b border-orange-200 text-[12px] font-bold text-orange-900">
-                  Not placed · {unplaced.length} lesson{unplaced.length === 1 ? '' : 's'} that had no room after a bump, a schedule change or a day off
+                  Not placed · {unplaced.length} lesson{unplaced.length === 1 ? '' : 's'} with no room this year
                 </div>
                 {unplaced.map((u) => (
                   <div key={u.id} className="flex items-center gap-2 px-3 py-1.5 border-b border-orange-100 last:border-0">
                     <span className="flex-1 min-w-0 truncate text-slate-800">{plainText(u.plan.text) || 'Unit lesson'}</span>
-                    <span className="text-[11px] text-slate-500 whitespace-nowrap">was {fmtKey(u.wasKey)}</span>
+                    <span className="text-[11px] text-slate-500 whitespace-nowrap">{isLastYear(u.plan) ? 'last year, ' : 'was '}{fmtKey(u.wasKey)}</span>
                     {!binder.archived && (
                       <>
                         <button type="button" onClick={() => placeNext(u.id)} className="h-7 px-2 rounded-md border border-slate-300 bg-white font-semibold cursor-pointer hover:bg-slate-50 whitespace-nowrap">
@@ -340,6 +355,7 @@ export const ClassViewModal: React.FC<{
                           onClick={() => startEdit(key)}
                           className={`text-left rounded-md border border-transparent px-2 py-1 whitespace-pre-line cursor-text hover:border-slate-300 hover:bg-white disabled:cursor-default disabled:hover:border-transparent ${r.text ? 'text-slate-800' : 'italic text-slate-500'}`}
                         >
+                          {r.lastYear && <span className="mr-1.5 text-[10px] font-bold text-slate-500 border border-slate-300 rounded px-1">Last year</span>}
                           {r.text || (binder.archived ? 'Nothing planned' : 'Type a lesson…')}
                         </button>
                       )}

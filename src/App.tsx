@@ -18,7 +18,7 @@ import { RemindersDrawer } from './components/RemindersDrawer';
 import { EventEditor, EventsList } from './components/EventEditor';
 import { PastePrompt, copyCell, copyWeekOf, pasteAt } from './components/LessonClipboard';
 import { allEvents, draftEvent } from './engine/events';
-import type { PlannerEvent } from './types/planner';
+import { parseCellKey, type PlannerEvent } from './types/planner';
 import { SequencePrompt } from './components/SequencePrompt';
 import { UnitPlannerModal } from './components/UnitPlannerModal';
 import { findSequenceStart } from './engine/richText';
@@ -37,6 +37,8 @@ import { isAway, useToday } from './hooks/useToday';
 import { captureSpread } from './components/PageTurn';
 import { ClearLessonsModal } from './components/ClearLessonsModal';
 import { ClassViewModal } from './components/ClassViewModal';
+import { ToPlanDrawer } from './components/ToPlanDrawer';
+import { LastYearBar, LastYearModal } from './components/LastYear';
 import { SavedVersionsModal } from './components/SavedVersionsModal';
 import { ensureDailyVersion, localDay } from './services/savedVersions';
 import type { PanelTool, PhoneLayout } from './components/SidePanel';
@@ -301,6 +303,20 @@ export default function App() {
     [goToWeek, schedule, setSelectedCell, setPhoneDayIndex],
   );
 
+  /** Turns to a lesson and selects it (the phone view opens on that day too). */
+  const showLesson = (wk: number, date: string, periodId: string) => {
+    goToWeek(wk);
+    setSelectedCell({ date, periodId });
+    const di = schedule.weeks[wk]?.days.findIndex((d) => d.iso === date) ?? -1;
+    if (di >= 0) setPhoneDayIndex(di);
+  };
+  const selectedCourseId = (() => {
+    if (!selectedCell) return null;
+    const day = schedule.daysByIso[selectedCell.date];
+    const period = activeBinder.periods.find((p) => p.id === selectedCell.periodId);
+    return day && period ? resolveSlot(activeBinder, day, period).courseId : null;
+  })();
+
   // Close inline editor & auto-save immediately when clicking outside
   useEffect(() => {
     if (!activeEdit) return;
@@ -539,13 +555,15 @@ export default function App() {
     };
     // While plans are hidden, windows that show them stay shut (the same rule as the keys).
     // Seating, Groups and Class lists open like the rest of Tools: they are for the projector.
-    const showsPlans = id === 'idcard' || id === 'class' || id === 'events' || id === 'reminders' || id === 'print' || id === 'schedule' || id === 'versions' || id === 'copyweek';
+    const showsPlans = id === 'idcard' || id === 'class' || id === 'toplan' || id === 'events' || id === 'reminders' || id === 'print' || id === 'schedule' || id === 'versions' || id === 'copyweek';
     if (showsPlans && isPrivate()) return privateHint();
     switch (id) {
       case 'tools':
         return setTool('tools');
       case 'class':
         return setTool('class');
+      case 'toplan':
+        return setTool('toplan');
       case 'events':
         return setEventsOpen(true);
       case 'reminders':
@@ -604,7 +622,7 @@ export default function App() {
   useLayoutEffect(() => {
     if (!privacyForced) return;
     let blocked = false;
-    if (tool === 'class' || tool === 'schedule' || tool === 'versions' || tool === 'clear') {
+    if (tool === 'class' || tool === 'toplan' || tool === 'lastyear' || tool === 'schedule' || tool === 'versions' || tool === 'clear') {
       setTool(null);
       blocked = true;
     }
@@ -888,6 +906,8 @@ export default function App() {
           }}
           onTools={() => setTool('tools')}
           onClassView={() => setTool('class')}
+          onToPlan={() => setTool('toplan')}
+          onLastYear={() => setTool('lastyear')}
           onReminders={() => setRemindersOpen(true)}
           onSchedule={() => setTool('schedule')}
           onExport={() => setExportOpen(true)}
@@ -1107,20 +1127,43 @@ export default function App() {
         onClose={() => setTool(null)}
         binder={activeBinder}
         schedule={schedule}
-        initialCourseId={(() => {
-          if (!selectedCell) return null;
-          const day = schedule.daysByIso[selectedCell.date];
-          const period = activeBinder.periods.find((p) => p.id === selectedCell.periodId);
-          return day && period ? resolveSlot(activeBinder, day, period).courseId : null;
-        })()}
+        initialCourseId={selectedCourseId}
+        onLastYear={() => setTool('lastyear')}
         onOpenLesson={(wk, date, periodId) => {
           setTool(null);
-          goToWeek(wk);
-          setSelectedCell({ date, periodId });
-          const di = schedule.weeks[wk]?.days.findIndex((d) => d.iso === date) ?? -1;
-          if (di >= 0) setPhoneDayIndex(di); // the phone view opens on that day too
+          showLesson(wk, date, periodId);
         }}
       />
+      <ToPlanDrawer
+        key={tool === 'toplan' ? 'toplan-open' : 'toplan-closed'}
+        open={tool === 'toplan'}
+        onClose={() => setTool(null)}
+        binder={activeBinder}
+        schedule={schedule}
+        today={today}
+        onOpenLesson={(l) => {
+          setTool(null);
+          showLesson(l.weekIndex, l.date, l.periodId);
+          if (viewMode === 'phone') window.dispatchEvent(new CustomEvent('mvp-phone-open-lesson', { detail: { date: l.date, periodId: l.periodId } }));
+          else if (!activeBinder.archived) setPendingEditKey(l.key);
+        }}
+      />
+      <LastYearModal
+        key={tool === 'lastyear' ? 'lastyear-open' : 'lastyear-closed'}
+        open={tool === 'lastyear' && !activeBinder.archived}
+        onClose={() => setTool(null)}
+        binder={activeBinder}
+        schedule={schedule}
+        initialCourseId={selectedCourseId}
+        onDone={(key) => {
+          setTool(null);
+          if (!key) return;
+          const { date, periodId } = parseCellKey(key);
+          const wk = schedule.weeks.findIndex((w) => w.days.some((d) => d.iso === date));
+          if (wk >= 0) showLesson(wk, date, periodId);
+        }}
+      />
+      {!activeEdit && <LastYearBar binder={activeBinder} week={currentWeek} phone={viewMode === 'phone'} />}
       {toolsMounted && (
         <Suspense fallback={null}>
           <ClassroomToolsModal
@@ -1128,12 +1171,7 @@ export default function App() {
             open={tool === 'tools'}
             onClose={() => setTool(null)}
             binder={activeBinder}
-            initialCourseId={(() => {
-              if (!selectedCell) return null;
-              const day = schedule.daysByIso[selectedCell.date];
-              const period = activeBinder.periods.find((p) => p.id === selectedCell.periodId);
-              return day && period ? resolveSlot(activeBinder, day, period).courseId : null;
-            })()}
+            initialCourseId={selectedCourseId}
           />
         </Suspense>
       )}

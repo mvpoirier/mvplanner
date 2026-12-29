@@ -1,5 +1,5 @@
 # Idea: What Still Needs Planning
-Status: Checked
+Status: Accepted (1.38.0)
 From: Claude · Date: 2026-12-28
 Area: Lessons
 
@@ -16,4 +16,4 @@ Turns ten minutes on a Sunday into a short list.
 Fits the rules. Small effort: Class View and Search already work out each class’s lessons; nothing new is stored. Suggestion: **Accept**; the best value for the work.
 
 ## Decision
-(waiting for Mike)
+Accepted by Mike, 29 Dec 2026, from the mock-up; built with a school-week count so holidays do not use up the list.

@@ -3,6 +3,8 @@
 // Supports double-click inline cell editing & double-click inline weekly note editing.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { isLastYear } from '../engine/lastYear';
+import { LastYearTag } from './LastYear';
 import { Trash2 } from 'lucide-react';
 import {
   cellKey,
@@ -435,13 +437,14 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                       ? 'ink-blue'
                       : 'ink-pencil';
                 const lines = (plan?.text ?? '').split('\n').filter(Boolean);
+                const lastYear = !isEditing && !slot.exceptionKind && isLastYear(plan);
 
                 return (
                   <td
                     key={day.iso}
                     className={`tt-slot ${extraClass} ${isSelected ? 'selected' : ''} ${
                       isEditing ? 'editing' : ''
-                    }${dropKey === cellKey(day.iso, period.id) ? ' drop-target' : ''}${todayCol(day.iso, period.id)}${reminderSkips.includes(cellKey(day.iso, period.id)) ? ' no-reminder' : ''}`}
+                    }${dropKey === cellKey(day.iso, period.id) ? ' drop-target' : ''}${todayCol(day.iso, period.id)}${reminderSkips.includes(cellKey(day.iso, period.id)) ? ' no-reminder' : ''}${lastYear ? ' last-year' : ''}`}
                     style={slot.replacedBy && slot.exceptionKind === 'blocked' ? { ...bgStyle, position: 'relative' } : bgStyle}
                     data-cls={clsCell ? '' : undefined}
                     data-cell={cellKey(day.iso, period.id)}
@@ -669,9 +672,10 @@ export const TimetableTable: React.FC<TimetableTableProps> = ({
                             })}
                           </div>
                         )}
+                        {lastYear && <LastYearTag cellKey={cellKey(day.iso, period.id)} archived={!!binder.archived} />}
                       </div>
                     )}
-                    {canEdit && !isEditing && !!plan?.text.trim() && (
+                    {canEdit && !isEditing && !!plan?.text.trim() && !lastYear && (
                       <button
                         type="button"
                         className="cell-trash"

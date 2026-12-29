@@ -22,6 +22,8 @@ interface PhoneMoreProps {
   onSearchPick: (hit: SearchHit) => void;
   onTools: () => void;
   onClassView: () => void;
+  onToPlan: () => void;
+  onLastYear: () => void;
   onReminders: () => void;
   onSchedule: () => void;
   onExport: () => void;
@@ -61,6 +63,14 @@ export const PhoneMore: React.FC<PhoneMoreProps> = (p) => (
     <div className="ph-section">PLANNING</div>
     <div className="ph-more-group">
       <Row icon="📚" title="Class View" sub="Every lesson for one class" onClick={p.onClassView} />
+      <Row icon="📝" title="To plan" sub="Lessons with no plan yet" onClick={p.onToPlan} />
+      <Row
+        icon="↩️"
+        title="Last year’s lessons"
+        sub={p.binder.archived ? 'Archived timetable: read only' : 'Bring a class’s lessons across'}
+        onClick={p.onLastYear}
+        disabled={p.binder.archived}
+      />
       <Row icon="📅" title="Events" sub="One-off and repeating events" onClick={openEventsList} />
       <Row icon="🔔" title="Reminders" sub="A notification before each lesson" onClick={p.onReminders} />
       <Row

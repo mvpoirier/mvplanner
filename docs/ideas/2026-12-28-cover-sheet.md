@@ -1,5 +1,5 @@
 # Idea: Cover Sheet for a Day
-Status: Checked
+Status: Later
 From: Mike (wish list, 2 Dec 2026), written up by Claude · Date: 2026-12-28
 Area: Print and export
 
@@ -16,4 +16,4 @@ You already wrote the plan; this saves copying it into an email or a form on a s
 Fits the rules: printed or saved as a PDF on your own computer, nothing uploaded. Medium effort. Touches Print / Export and a new page layout. Student names stay off unless a seating plan is added on purpose. Suggestion: **Accept**, with a mock-up first.
 
 ## Decision
-(waiting for Mike)
+Later (Mike, 29 Dec 2026). It must follow NIST’s own cover lesson template, which is still needed from Mike.

@@ -69,6 +69,8 @@ interface PhoneAppProps {
   onSync: () => void;
   onTools: () => void;
   onClassView: () => void;
+  onToPlan: () => void;
+  onLastYear: () => void;
   onReminders: () => void;
   onSchedule: () => void;
   onExport: () => void;
@@ -170,6 +172,16 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
     p.onSelectCell(cell);
     setSheet(cell);
   };
+  // A lesson picked in "To plan" opens on its day
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const cell = (e as CustomEvent<SelectedCell>).detail;
+      setTab('day');
+      openLesson(cell.date, cell.periodId);
+    };
+    window.addEventListener('mvp-phone-open-lesson', onOpen);
+    return () => window.removeEventListener('mvp-phone-open-lesson', onOpen);
+  });
   const closeSheet = () => {
     setSheet(null);
     p.onFinishEdit();
@@ -363,6 +375,8 @@ export const PhoneApp: React.FC<PhoneAppProps> = (p) => {
               }}
               onTools={p.onTools}
               onClassView={p.onClassView}
+              onToPlan={p.onToPlan}
+              onLastYear={p.onLastYear}
               onReminders={p.onReminders}
               onSchedule={p.onSchedule}
               onExport={p.onExport}

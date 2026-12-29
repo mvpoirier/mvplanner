@@ -9,6 +9,7 @@ import type { AcademicYearBinder, CellPlan, InkTone } from '../types/planner';
 import { cellKey } from '../types/planner';
 import { resolveSlot, type ResolvedDay, type ResolvedWeek } from './cycleEngine';
 import { nextCellPlan } from './clearLessons';
+import { isLastYear } from './lastYear';
 import { plainText } from './richText';
 import { followSequences } from './smartBumpEngine';
 
@@ -25,6 +26,8 @@ export interface ClipItem {
    * paste puts it in the same position even when an earlier lesson of the class has no words.
    */
   nth?: number;
+  /** Still marked as last year's when it was copied. */
+  lastYear?: string;
 }
 
 export interface LessonClip {
@@ -38,6 +41,7 @@ export interface PasteWrite {
   key: string;
   text: string;
   ink: InkTone;
+  lastYear?: string;
   /** The lesson already has words: the paste prompt asks what to do. */
   hasText: boolean;
 }
@@ -66,7 +70,7 @@ function itemAt(binder: AcademicYearBinder, day: ResolvedDay, dayIndex: number, 
   const slot = writableSlot(binder, day, periodId);
   const plan = binder.cellPlans[cellKey(day.iso, periodId)];
   if (!slot || !plan || !hasWords(plan)) return null;
-  return { text: plan.text, ink: plan.ink, courseId: slot.courseId, periodId, dayIndex };
+  return { text: plan.text, ink: plan.ink, courseId: slot.courseId, periodId, dayIndex, ...(isLastYear(plan) ? { lastYear: plan.lastYear } : {}) };
 }
 
 const dayIndexIn = (week: ResolvedWeek, iso: string): number => Math.max(0, week.days.findIndex((d) => d.iso === iso));
@@ -117,7 +121,7 @@ export function clipPlainText(clip: LessonClip): string {
 }
 
 function write(binder: AcademicYearBinder, key: string, item: ClipItem): PasteWrite {
-  return { key, text: item.text, ink: item.ink, hasText: hasWords(binder.cellPlans[key]) };
+  return { key, text: item.text, ink: item.ink, ...(item.lastYear ? { lastYear: item.lastYear } : {}), hasText: hasWords(binder.cellPlans[key]) };
 }
 
 /** Matches copied lessons to slots on the target days, class by class and in order. */
@@ -190,9 +194,9 @@ export function applyPaste(binder: AcademicYearBinder, writes: PasteWrite[], mod
       cellPlans[w.key] = { ...old, text: `${old.text.replace(/\s+$/, '')}\n${w.text}`, updatedAt: nowIso };
     } else {
       // New words: a sequence marker, star, circle or strike-through belonged to the old ones; the unit tag stays with the lesson
-      const { seqFrom: _s, star: _st, circled: _c, strike: _x, ...rest } = old ?? ({ text: '', ink: w.ink } as CellPlan);
-      void [_s, _st, _c, _x];
-      cellPlans[w.key] = { ...rest, text: w.text, ink: w.ink, updatedAt: nowIso };
+      const { seqFrom: _s, star: _st, circled: _c, strike: _x, lastYear: _l, ...rest } = old ?? ({ text: '', ink: w.ink } as CellPlan);
+      void [_s, _st, _c, _x, _l];
+      cellPlans[w.key] = { ...rest, text: w.text, ink: w.ink, ...(w.lastYear ? { lastYear: w.lastYear } : {}), updatedAt: nowIso };
     }
   }
   return { ...binder, cellPlans };
