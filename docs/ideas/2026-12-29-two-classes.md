@@ -1,5 +1,5 @@
 # Idea: Same Course, Two Classes
-Status: Accepted (1.39.0)
+Status: Built (1.39.0)
 From: Claude · Date: 2026-12-29
 Area: Classes
 

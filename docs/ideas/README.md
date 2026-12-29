@@ -51,7 +51,7 @@ Evidence or reasoning.
 | [Bring Last Year’s Lessons Across](2026-12-28-last-years-lessons.md) | Lessons | Mike · 2026-12-28 | Built (1.38.0) |
 | [What Still Needs Planning](2026-12-28-unplanned-lessons.md) | Lessons | Claude · 2026-12-28 | Built (1.38.0) |
 | [Change Passphrase in One Step](2026-12-28-change-passphrase.md) | Sync and backup | Review 32 · 2026-12-28 | Later |
-| [Same Course, Two Classes](2026-12-29-two-classes.md) | Classes | Claude · 2026-12-29 | Accepted (1.39.0) |
+| [Same Course, Two Classes](2026-12-29-two-classes.md) | Classes | Claude · 2026-12-29 | Built (1.39.0) |
 | [Lessons Left Before a Big Date](2026-12-29-lessons-left.md) | Classes | Claude · 2026-12-29 | Later |
 | [Next Time Notes on a Lesson](2026-12-29-next-time.md) | Lessons | Claude · 2026-12-29 | Later |
 | [Put All Unplaced Lessons Back at Once](2026-12-29-place-all.md) | Lessons | Claude · 2026-12-29 | Later |
