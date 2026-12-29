@@ -10,6 +10,13 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.38.1] — 2026-12-29
+### Fixed
+- **Last year's lessons in a small window:** *Keep* and ✕ on each lesson are no longer cut off.
+- **Bring last year's lessons across** no longer suggests starting with a lesson that is already over today.
+### Changed
+- Behind the scenes: newer test tools, and changes to notes alone no longer publish the site again.
+
 ## [1.38.0] — 2026-12-29
 ### Added
 - **To plan.** A list of the lessons with no plan yet, by day or by class, for the next one, two or four school weeks (holidays don't use them up). Click a lesson to open it and start typing. Free periods, duties, holidays and cancelled lessons are left out. It is in ⚙ Settings → Timetable and phone → More, and you can add its button in *Customise toolbar*.

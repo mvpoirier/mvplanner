@@ -12,6 +12,7 @@ import {
   keepLastYear,
   lastYearKeys,
   matchingClass,
+  notOver,
   planBring,
   removeLastYear,
   sourceBinders,
@@ -123,9 +124,11 @@ export const LastYearModal: React.FC<{
   const lessons = from?.lessons ?? [];
 
   const today = todayISO();
+  const now = new Date();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const empty = useMemo(
-    () => (open && target ? emptyLessons(binder, schedule, target.id).filter((k) => parseCellKey(k).date >= today) : []),
-    [open, binder, schedule, target?.id, today],
+    () => (open && target ? notOver(binder, emptyLessons(binder, schedule, target.id), today, nowMinutes) : []),
+    [open, binder, schedule, target?.id, today, nowMinutes],
   );
   const allKeys = useMemo(() => (open && target ? listValidCourseSlots(binder, target.id, schedule).map((s) => s.key) : []), [open, binder, schedule, target?.id]);
   if (!open) return null;

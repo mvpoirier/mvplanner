@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { AcademicYearBinder } from '../../types/planner';
+import { parseCellKey, type AcademicYearBinder } from '../../types/planner';
 import { createDemoBinder, DEMO_BINDER_ID } from '../../presets/demoBinder';
 import { resolveSchedule } from '../cycleEngine';
 import { listValidCourseSlots, smartBumpForward } from '../smartBumpEngine';
 import { applyPaste, copyLesson, planPaste } from '../lessonClipboard';
 import { lessonsToPlan } from '../toPlan';
 import {
-  applyBring, emptyLessons, isLastYear, keepLastYear, lastYearKeys, matchingClass, planBring, removeLastYear, sourceBinders, sourceLessons, suggestedStart,
+  applyBring, emptyLessons, isLastYear, keepLastYear, lastYearKeys, matchingClass, notOver, planBring, removeLastYear, sourceBinders, sourceLessons, suggestedStart,
 } from '../lastYear';
 
 const blank = (): AcademicYearBinder => ({ ...createDemoBinder('2026-12-08'), id: 'now', cellPlans: {}, events: [], exceptions: [], recurringRules: [], unplaced: [] });
@@ -73,6 +73,17 @@ describe('Last year’s lessons', () => {
     const b = bring(put(now, s[1], 'Mine'), lessons);
     expect([0, 1, 2, 3].map((i) => b.cellPlans[s[i]].text)).toEqual(['Old 1', 'Mine', 'Old 2', 'Old 3']);
     expect(lastYearKeys(b)).toEqual([s[0], s[2], s[3]]);
+  });
+
+  it('leaves out lessons that are already over today', () => {
+    const { now } = setup(1);
+    const [first, second] = slots(now);
+    const { date, periodId } = parseCellKey(first);
+    const [h, m] = now.periods.find((p) => p.id === periodId)!.end!.split(':').map(Number);
+    const end = h * 60 + m;
+    expect(notOver(now, [first, second], date, end - 1)).toEqual([first, second]);
+    expect(notOver(now, [first, second], date, end)).toEqual([second]);
+    expect(notOver(now, [first, second], parseCellKey(second).date, 0)).toEqual([second]);
   });
 
   it('sends what does not fit to Not placed, still marked', () => {

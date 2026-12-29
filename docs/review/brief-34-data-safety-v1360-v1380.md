@@ -1,6 +1,6 @@
 # Brief 34: Data Safety of v1.36.0 to v1.38.0
 
-**Suggested reviewer:** Non-Claude preferred · **Effort:** High · **Run with:** Neon High · **Branch:** `review/34-data-safety-v1360-v1380` · **Output:** `docs/review/report-34-data-safety-v1360-v1380.md` · **Version to review:** v1.38.0 (live site, or `main`)
+**Suggested reviewer:** any · **Effort:** High · **Run with:** Neon High · Opus Medium · **Branch:** `review/34-data-safety-v1360-v1380` · **Output:** `docs/review/report-34-data-safety-v1360-v1380.md` · **Version to review:** v1.38.0 (live site, or `main`)
 
 ## Goal
 
