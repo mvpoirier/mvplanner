@@ -260,7 +260,7 @@ export const ClassViewModal: React.FC<{
               <button
                 type="button"
                 onClick={() => {
-                  commit();
+                  endEditGroup();
                   onTwoClasses(courseId);
                 }}
                 className="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-left cursor-pointer hover:bg-slate-50"
