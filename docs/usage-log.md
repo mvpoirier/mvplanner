@@ -41,3 +41,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-29 | Design new MVPlanner features, then Same course, two classes (v1.39.0) | Opus 5.6 | not shown | not shown in session | not shown |
 | 2026-12-29 | Test MVPlanner in Safari and sync (v1.39.1) and check report 36 | Opus 5.6 | not shown | not shown in session | not shown |
 | 2026-12-29 | Review today's app releases (report 36; one thread shared by seven repos) | Claude Opus 5.6 | medium | not shown in session | ok |
+| 2026-12-29 | Audit and polish MVPlanner (v1.40.0, PR #169) | Opus 5.6 | not shown | not shown in session | not shown |

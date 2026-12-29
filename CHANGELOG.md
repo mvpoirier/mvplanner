@@ -9,6 +9,8 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 - **Google Drive sync** (optional) using the narrow `drive.file` / `drive.appdata` scopes, alongside the sync file.
 
 ## [Unreleased]
+
+## [1.40.0] — 2026-12-29
 ### Added
 - **Text size** in ⚙ Settings → Look: *Normal* or *Large*. Large makes the timetable's words about a quarter bigger, and the notes a little bigger. It is kept on each computer, not synced.
 - **Big monitors:** the binder (and the Flat Grid) now grows to fill a large screen, and its words grow with it. Laptops look the same as before.
