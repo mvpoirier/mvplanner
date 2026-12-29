@@ -8,4 +8,4 @@ Finished briefs are in [QUEUE-archive.md](QUEUE-archive.md). Once a row is Check
 
 | # | Brief | Status | Suggested reviewer | Effort | Run with | Notes |
 |---|---|---|---|---|---|---|
-| 36 | [Release Check of v1.38.2](report-36-release-check-v1382.md) (no brief) | In progress (Claude Opus 5.6) | any | High | Neon High · Opus Medium | v1.38.2: Class View saves, half-typed notes, repair, schedule changes. Claude, not independent |
+| 36 | [Release Check of v1.38.2](report-36-release-check-v1382.md) (no brief) | Done (PR #166) | any | High | Neon High · Opus Medium | v1.38.2: Class View saves, half-typed notes, repair, schedule changes. Claude, not independent |
