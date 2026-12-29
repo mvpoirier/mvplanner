@@ -3,7 +3,7 @@
 
 import { forgetTimetableNames } from '../services/deviceNames';
 import { create } from 'zustand';
-import { closingStore, openClosingStore } from './closingStore';
+import { closingStore, dropClosingCopy, keepClosingCopy, openClosingStore, readClosingCopies, removeClosingCopy } from './closingStore';
 import { get as idbGet, set as idbSet } from 'idb-keyval';
 import {
   cellKey,
@@ -264,6 +264,10 @@ function keepThemes(restored: Binders, current: Binders): Binders {
 }
 
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
+/** When the oldest edit still waiting to be saved was made. */
+let waitingSince: number | null = null;
+/** The dirtyRevision in this tab's closing copy, if it has one. */
+let closingRev = 0;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 /** While unreadable data is being kept aside, nothing is written over the main key until it is. */
 let persistBlocked = false;
@@ -364,6 +368,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
   };
 
   const lockThisTab = (envelope: EncryptedEnvelope) => {
+    dropClosingCopy();
     const workspace = createInitialWorkspace();
     forgetKeys();
     myToken = storedToken(envelope);
@@ -419,6 +424,32 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     });
   };
 
+  /** Edits from a page that closed before its save finished: carry on with them, or keep them in Saved versions. */
+  const takeClosingCopies = async (stored: unknown) => {
+    const token = storedToken(stored);
+    for (const copy of readClosingCopies()) {
+      const ws = normaliseWorkspace(copy.workspace);
+      if (ws && isEncryptedEnvelope(stored)) {
+        // Another tab turned the lock on: hold them until it is unlocked here, never lying about unlocked
+        if (!heldEdits || (ws.updatedAt ?? '') > (heldEdits.updatedAt ?? '')) heldEdits = ws;
+        set({ heldUnsaved: true });
+      } else if (ws && copy.base === token && myToken === token && get().dirtyRevision === savedRev) {
+        // Nobody saved since: these are simply the newest plans. The copy stays until they are saved.
+        set({ workspace: ws, dirtyRevision: get().dirtyRevision + 1, ...todayNav(ws.binders[ws.activeBinderId]) });
+        await get().flushPersist();
+        if (get().hasUnsavedEdits()) continue; // not saved: leave the copy for next time
+      } else if (ws && storedToken(ws) !== token) {
+        try {
+          await saveVersion(ws, 'before-restore', null);
+          get().showToast('A tab closed with changes that weren’t saved here. That copy is in ⚙ Settings → Saved versions.');
+        } catch {
+          continue;
+        }
+      }
+      removeClosingCopy(copy.key);
+    }
+  };
+
   /** Saves to IndexedDB (encrypted when the passphrase lock is on), if there is anything to save. */
   const persistNow = (closing = false): Promise<void> => {
     const save = async () => {
@@ -441,6 +472,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         await idbSet(IDB_KEY, data, closing ? closingStore() : undefined);
         myToken = storedToken(data);
         savedRev = dirtyRevision;
+        if (dirtyRevision >= closingRev) dropClosingCopy(); // not for an earlier save still finishing
         tabs?.postMessage(myToken);
         set({ localSaveStatus: 'saved', lastLocalSavedAt: now(), saveError: null });
       } catch (err) {
@@ -458,10 +490,13 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
   const schedulePersist = () => {
     if (persistTimer) clearTimeout(persistTimer);
     set({ localSaveStatus: 'saving' });
+    // A quarter of a second after the last key, but typing without a pause still saves every second
+    waitingSince ??= Date.now();
     persistTimer = setTimeout(() => {
       persistTimer = null;
+      waitingSince = null;
       void persistNow();
-    }, 250);
+    }, Math.min(250, Math.max(0, waitingSince + 1000 - Date.now())));
   };
 
   /** Applies a workspace change, records it for undo (unless told not to) and saves it. */
@@ -531,6 +566,12 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         clearTimeout(persistTimer);
         persistTimer = null;
       }
+      waitingSince = null;
+      const st = get();
+      if (closing && st.hydrated && !st.locked && !persistBlocked && !st.lockPassphrase && st.dirtyRevision !== savedRev) {
+        closingRev = st.dirtyRevision;
+        keepClosingCopy(myToken, st.workspace);
+      }
       await persistNow(closing);
     },
 
@@ -550,19 +591,23 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       }
       if (!stored) {
         set({ hydrated: true });
+        await takeClosingCopies(null);
         return;
       }
       if (isEncryptedEnvelope(stored)) {
         myToken = storedToken(stored);
         set({ hydrated: true, locked: true, lockedEnvelope: stored });
+        await takeClosingCopies(stored);
         return;
       }
       const ws = normaliseWorkspace(stored);
       if (ws) {
         loadStored(ws, stored, null);
+        await takeClosingCopies(stored);
         return;
       }
       await openWithoutPlans(stored, null);
+      await takeClosingCopies(stored);
     },
 
     hasUnsavedEdits: () => get().heldUnsaved || (get().hydrated && !get().locked && get().dirtyRevision !== savedRev),
@@ -1045,6 +1090,8 @@ if (typeof window !== 'undefined') {
 /** Test helper: lets a test start from a clean store. */
 export function __resetPersistForTests() {
   persistBlocked = false;
+  waitingSince = null;
+  closingRev = 0;
   savedRev = 0;
   myToken = null;
   otherTabSaved = false;

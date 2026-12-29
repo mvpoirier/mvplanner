@@ -18,6 +18,7 @@ import {
   writeSyncFile,
   fileIsThisCopy,
   fileUnchangedSince,
+  fileCopyNow,
   type SyncFileHandle,
 } from '../../services/localFileSync';
 import type { DesktopApi } from '../../platform/desktop';
@@ -294,5 +295,29 @@ describe('v1.26.1 sync wording and phone sync (reviews 12 and 15)', () => {
     const out = (await manualSyncPayload(createInitialWorkspace(), null, prior, android)) as { savedBy: { app: string }; linkedApps: Record<string, unknown> };
     expect(out.savedBy.app).toBe('phone');
     expect(Object.keys(out.linkedApps).sort()).toEqual(['mac', 'phone']);
+  });
+});
+
+describe('answering a conflict after the file has changed again', () => {
+  const file = (text: string, modified = 9): SyncFileHandle =>
+    ({ kind: 'handle', name: 'w.json', lastModified: async () => modified, readText: async () => text }) as unknown as SyncFileHandle;
+  const seen = at('2026-12-29T01:00:00.000Z');
+
+  it('uses the file as it is now, not as it was when the question came up', async () => {
+    const later = at('2026-12-29T03:00:00.000Z');
+    const got = await fileCopyNow(file(JSON.stringify(later)), null, seen);
+    expect(got.workspace?.updatedAt).toBe(later.updatedAt);
+    expect(got.modified).toBe(9);
+  });
+
+  it('falls back to the copy first seen when the file is empty or half written', async () => {
+    expect((await fileCopyNow(file(''), null, seen)).workspace).toBe(seen);
+    expect((await fileCopyNow(file('{"schemaVersion":1,'), null, seen)).workspace).toBe(seen);
+  });
+
+  it('stops rather than write over a file locked with another passphrase', async () => {
+    const locked = JSON.stringify(await encryptJSON(seen, 'other1'));
+    await expect(fileCopyNow(file(locked), null, seen)).rejects.toBeInstanceOf(SyncFileLockedError);
+    await expect(fileCopyNow(file(locked), 'mine12', seen)).rejects.toMatchObject({ name: 'OperationError' });
   });
 });

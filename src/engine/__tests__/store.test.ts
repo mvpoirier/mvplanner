@@ -636,3 +636,109 @@ describe('Report 34: damaged plans', () => {
     expect(normaliseWorkspace(ws)).toBeNull();
   });
 });
+
+describe('a page that closes before its save finishes (Safari’s engine)', () => {
+  const kept = new Map<string, string>();
+  beforeEach(() => {
+    kept.clear();
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return kept.size;
+      },
+      key: (i: number) => [...kept.keys()][i] ?? null,
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: (k: string, v: string) => void kept.set(k, v),
+      removeItem: (k: string) => void kept.delete(k),
+    });
+    return () => vi.unstubAllGlobals();
+  });
+  /** Types and closes: the ordinary save never lands, as when Safari's engine drops it. */
+  const typeAndClose = async (words: string) => {
+    store().updateCellPlan(D, P, { text: words });
+    failWrites = IDB_KEY;
+    await store().flushPersist(true);
+    failWrites = false;
+  };
+  const reopen = async () => {
+    __resetPersistForTests();
+    usePlannerStore.setState({ ...initial, hydrated: false, workspace: createInitialWorkspace() }, true);
+    await store().hydrate();
+  };
+
+  it('opens with the last words, saves them and clears the closing copy', async () => {
+    store().updateCellPlan(D, P, { text: 'Saved' });
+    await store().flushPersist();
+    await typeAndClose('Saved, then the last words');
+    expect(kept.size).toBe(1);
+    await reopen();
+    expect(text(KEY)).toBe('Saved, then the last words');
+    expect((db.get(IDB_KEY) as PlannerWorkspace).updatedAt).toBe(store().workspace.updatedAt);
+    expect(store().hasUnsavedEdits()).toBe(false);
+    expect(kept.size).toBe(0);
+  });
+
+  it('works for the very first edit in a new browser', async () => {
+    await typeAndClose('First words');
+    await reopen();
+    expect(text(KEY)).toBe('First words');
+    expect(db.has(IDB_KEY)).toBe(true);
+  });
+
+  it('leaves no copy behind when the closing save does finish', async () => {
+    store().updateCellPlan(D, P, { text: 'Fine' });
+    await store().flushPersist(true);
+    expect(kept.size).toBe(0);
+    expect(db.has(IDB_KEY)).toBe(true);
+  });
+
+  it('keeps the words in Saved versions when another tab has saved since', async () => {
+    store().updateCellPlan(D, P, { text: 'Start' });
+    await store().flushPersist();
+    await typeAndClose('Closing tab');
+    const other = structuredClone(db.get(IDB_KEY)) as PlannerWorkspace;
+    other.binders[other.activeBinderId].cellPlans[KEY].text = 'Other tab';
+    other.updatedAt = editStamp(store().workspace.updatedAt);
+    db.set(IDB_KEY, other);
+    await reopen();
+    expect(text(KEY)).toBe('Other tab');
+    const [v] = await listVersions();
+    const back = (await readVersion(v, null)) as PlannerWorkspace;
+    expect(back.binders[back.activeBinderId].cellPlans[KEY].text).toBe('Closing tab');
+    expect(kept.size).toBe(0);
+  });
+
+  it('never leaves plans unlocked while the passphrase lock is on', async () => {
+    await store().enableLocalLock('secret1');
+    await typeAndClose('Private');
+    expect(kept.size).toBe(0);
+  });
+
+  it('holds the words for unlocking when another tab turned the lock on', async () => {
+    store().updateCellPlan(D, P, { text: 'Start' });
+    await store().flushPersist();
+    const locked = await encryptJSON(db.get(IDB_KEY), 'secret1');
+    await typeAndClose('Before the lock');
+    db.set(IDB_KEY, locked);
+    await reopen();
+    expect(store().locked).toBe(true);
+    expect(store().heldUnsaved).toBe(true);
+    expect(kept.size).toBe(0);
+    expect(await store().unlockWithPassphrase('secret1')).toBe(true);
+    const all = await Promise.all((await listVersions()).map((v) => readVersion(v, 'secret1')));
+    expect(JSON.stringify(all)).toContain('Before the lock');
+  });
+
+  it('saves at least every second while someone types without a pause', async () => {
+    vi.useFakeTimers();
+    try {
+      for (let i = 0; i < 12; i++) {
+        store().updateCellPlan(D, P, { text: `Typing ${i}` });
+        await vi.advanceTimersByTimeAsync(100);
+      }
+      const saved = db.get(IDB_KEY) as PlannerWorkspace;
+      expect(saved.binders[saved.activeBinderId].cellPlans[KEY].text).toMatch(/^Typing/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

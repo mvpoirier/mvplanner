@@ -10,6 +10,13 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.38.3] — 2026-12-29
+### Fixed
+- **Last words typed in Safari** (and any iPhone browser) are no longer lost when the page closes at once. Safari drops a save that has only just started, so MVPlanner keeps those words another way and puts them back when it opens. With the passphrase lock on, up to a second of typing can still be lost there.
+- **Typing without a pause** is now saved every second, not only when you stop.
+- **Two copies differ, and the sync file changes again before you choose:** MVPlanner uses the file as it is when you choose. Before, *Keep this browser's* could write over the later words with no copy in Saved versions.
+- **An edit made while the sync file was being checked** now reaches the file by itself. Before, it waited for your next edit.
+
 ## [1.38.2] — 2026-12-29
 ### Fixed
 - **Class View never puts old words back.** A lesson left open there could write its old words over newer ones from another tab or your sync file. The same is fixed for an open note.
