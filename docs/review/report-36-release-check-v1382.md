@@ -53,8 +53,8 @@ None.
 
 | # | Verdict | Reason |
 |---|---|---|
-| 1 | Confirmed | Fixed in v1.38.3: the note goes to *Not placed* and is counted in the summary, as with days off |
-| 2 | Confirmed | Fixed in v1.38.3: an item with words or a unit is kept and what is missing is filled in. Only items with neither are dropped, so there is nothing to report |
-| 3 | Confirmed | Fixed in v1.38.3 in Class View, the binder and on the phone: the ink stays until you leave the lesson |
+| 1 | Confirmed | Fixed in v1.39.1: the note goes to *Not placed* and is counted in the summary, as with days off |
+| 2 | Confirmed | Fixed in v1.39.1: an item with words or a unit is kept and what is missing is filled in. Only items with neither are dropped, so there is nothing to report |
+| 3 | Confirmed | Fixed in v1.39.1 in Class View, the binder and on the phone: the ink stays until you leave the lesson |
 
 Checked by Claude Opus 5.6 against v1.38.2, 29 Dec 2026. Fixes are built and tested, and go live after Mike's go.

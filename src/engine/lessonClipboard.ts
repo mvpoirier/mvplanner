@@ -194,8 +194,8 @@ export function applyPaste(binder: AcademicYearBinder, writes: PasteWrite[], mod
       cellPlans[w.key] = { ...old, text: `${old.text.replace(/\s+$/, '')}\n${w.text}`, updatedAt: nowIso };
     } else {
       // New words: a sequence marker, star, circle or strike-through belonged to the old ones; the unit tag stays with the lesson
-      const { seqFrom: _s, star: _st, circled: _c, strike: _x, lastYear: _l, ...rest } = old ?? ({ text: '', ink: w.ink } as CellPlan);
-      void [_s, _st, _c, _x, _l];
+      const { seqFrom: _s, star: _st, circled: _c, strike: _x, lastYear: _l, twin: _t, ...rest } = old ?? ({ text: '', ink: w.ink } as CellPlan);
+      void [_s, _st, _c, _x, _l, _t];
       cellPlans[w.key] = { ...rest, text: w.text, ink: w.ink, ...(w.lastYear ? { lastYear: w.lastYear } : {}), updatedAt: nowIso };
     }
   }

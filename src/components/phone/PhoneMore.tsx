@@ -24,6 +24,7 @@ interface PhoneMoreProps {
   onClassView: () => void;
   onToPlan: () => void;
   onLastYear: () => void;
+  onTwoClasses: () => void;
   onReminders: () => void;
   onSchedule: () => void;
   onExport: () => void;
@@ -64,6 +65,7 @@ export const PhoneMore: React.FC<PhoneMoreProps> = (p) => (
     <div className="ph-more-group">
       <Row icon="📚" title="Class View" sub="Every lesson for one class" onClick={p.onClassView} />
       <Row icon="📝" title="To plan" sub="Lessons with no plan yet" onClick={p.onToPlan} />
+      <Row icon="👥" title="Same course, two classes" sub="Copy lessons to another class" onClick={p.onTwoClasses} />
       <Row
         icon="↩️"
         title="Last year’s lessons"

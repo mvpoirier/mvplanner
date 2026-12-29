@@ -129,6 +129,8 @@ export interface CellPlan {
   updatedAt?: string;
   /** Brought across from last year and not checked yet: a short code of the words it came with (engine/lastYear.ts). */
   lastYear?: string;
+  /** Copied between two classes of one course: the copies share this link (engine/twoClasses.ts). */
+  twin?: string;
   /** Break notes: remind me when the break starts. */
   remind?: boolean;
 }

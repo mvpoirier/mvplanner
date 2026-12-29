@@ -38,6 +38,7 @@ import { captureSpread } from './components/PageTurn';
 import { ClearLessonsModal } from './components/ClearLessonsModal';
 import { ClassViewModal } from './components/ClassViewModal';
 import { ToPlanDrawer } from './components/ToPlanDrawer';
+import { TwoClassesModal } from './components/TwoClassesModal';
 import { LastYearBar, LastYearModal } from './components/LastYear';
 import { SavedVersionsModal } from './components/SavedVersionsModal';
 import { ensureDailyVersion, localDay } from './services/savedVersions';
@@ -130,6 +131,12 @@ export default function App() {
   const [unitPlanner, setUnitPlanner] = useState<{ courseId: string; startKey: string } | null>(null);
   const [seqMake, setSeqMake] = useState(false);
   const [tool, setTool] = useState<PanelTool | null>(null);
+  /** Same course, two classes: the class to start with, when opened from Class View. */
+  const [twoClassesFrom, setTwoClassesFrom] = useState<string | null>(null);
+  const openTwoClasses = (courseId: string | null) => {
+    setTwoClassesFrom(courseId);
+    setTool('twoclasses');
+  };
   const wizardMounted = useOpenedOnce(wizardOpen);
   const exportMounted = useOpenedOnce(exportOpen);
   const themesMounted = useOpenedOnce(themesOpen || !!editTheme);
@@ -624,7 +631,7 @@ export default function App() {
   useLayoutEffect(() => {
     if (!privacyForced) return;
     let blocked = false;
-    if (tool === 'class' || tool === 'toplan' || tool === 'lastyear' || tool === 'schedule' || tool === 'versions' || tool === 'clear') {
+    if (tool === 'class' || tool === 'toplan' || tool === 'lastyear' || tool === 'twoclasses' || tool === 'schedule' || tool === 'versions' || tool === 'clear') {
       setTool(null);
       blocked = true;
     }
@@ -916,6 +923,7 @@ export default function App() {
           onClassView={() => setTool('class')}
           onToPlan={() => setTool('toplan')}
           onLastYear={() => setTool('lastyear')}
+          onTwoClasses={() => openTwoClasses(null)}
           onReminders={() => setRemindersOpen(true)}
           onSchedule={() => setTool('schedule')}
           onExport={() => setExportOpen(true)}
@@ -1137,6 +1145,7 @@ export default function App() {
         schedule={schedule}
         initialCourseId={selectedCourseId}
         onLastYear={() => setTool('lastyear')}
+        onTwoClasses={openTwoClasses}
         onOpenLesson={(wk, date, periodId) => {
           setTool(null);
           showLesson(wk, date, periodId);
@@ -1155,6 +1164,17 @@ export default function App() {
           if (viewMode === 'phone') window.dispatchEvent(new CustomEvent('mvp-phone-open-lesson', { detail: { date: l.date, periodId: l.periodId } }));
           else if (!activeBinder.archived) setPendingEditKey(l.key);
         }}
+      />
+      <TwoClassesModal
+        key={tool === 'twoclasses' ? 'twoclasses-open' : 'twoclasses-closed'}
+        open={tool === 'twoclasses'}
+        onClose={() => {
+          setTool(null);
+          setTwoClassesFrom(null);
+        }}
+        binder={activeBinder}
+        schedule={schedule}
+        initialCourseId={twoClassesFrom ?? selectedCourseId}
       />
       <LastYearModal
         key={tool === 'lastyear' ? 'lastyear-open' : 'lastyear-closed'}

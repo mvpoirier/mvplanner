@@ -10,7 +10,7 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
-## [1.38.3] — 2026-12-29
+## [1.39.1] — 2026-12-29
 ### Fixed
 - **Last words typed in Safari** (and any iPhone browser) are no longer lost when the page closes at once. Safari drops a save that has only just started, so MVPlanner keeps those words another way and puts them back when it opens. With the passphrase lock on, up to a second of typing can still be lost there.
 - **Typing without a pause** is now saved every second, not only when you stop.
@@ -19,6 +19,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 - **Edit schedule** no longer turns a note in a free period into the lesson of the class you put there. It goes to *Not placed* in Class View, as with days off.
 - **Damaged lessons in *Not placed*** are repaired instead of removed when they still have words or a unit.
 - **Deleting all of a lesson's words and typing new ones** keeps its ink colour.
+
+## [1.39.0] — 2026-12-29
+### Added
+- **Same course, two classes.** Put two classes side by side to see which lessons the second one is missing, and copy them across one at a time or all together. Copies go into that class's empty lessons, in course order; words already written are never changed. A copy still counts as the same lesson after you reword, bump or drag it. It is in ⚙ Settings → Timetable, Class View and phone → More.
 
 ## [1.38.2] — 2026-12-29
 ### Fixed
