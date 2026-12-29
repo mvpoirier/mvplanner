@@ -39,3 +39,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-28 | Improve MVPlanner with a self-check (v1.37.3), then To plan and Last year’s lessons (v1.38.0) and its fixes (v1.38.1, v1.38.2) | Opus 5.6 | not shown | not shown in session | not shown |
 | 2026-12-29 | Review newest MVPlanner and Espanso changes (reports 34 and 35; shared with espanso-helper) | Opus 5.6 | medium | not shown in session | ok |
 | 2026-12-29 | Design new MVPlanner features, then Same course, two classes (v1.39.0) | Opus 5.6 | not shown | not shown in session | not shown |
+| 2026-12-29 | Test MVPlanner in Safari and sync (v1.39.1) and check report 36 | Opus 5.6 | not shown | not shown in session | not shown |

@@ -52,6 +52,21 @@ beforeEach(() => {
   usePlannerStore.setState({ ...initial, hydrated: true, workspace, past: [], future: [], editGroup: null }, true);
 });
 
+describe('emptying a lesson while typing in it (report 36)', () => {
+  it('keeps its ink when new words follow, but not after you leave it', () => {
+    store().updateCellPlan(D, P, { text: 'Test', ink: 'red' });
+    store().endEditGroup();
+    store().updateCellPlan(D, P, { text: '' });
+    expect(binder().cellPlans[KEY]).toBeUndefined();
+    store().updateCellPlan(D, P, { text: 'Q' });
+    expect(binder().cellPlans[KEY].ink).toBe('red');
+    store().updateCellPlan(D, P, { text: '' });
+    store().endEditGroup();
+    store().updateCellPlan(D, P, { text: 'New' });
+    expect(binder().cellPlans[KEY].ink).toBe('pencil');
+  });
+});
+
 describe('undo', () => {
   it('makes typing in one lesson a single undo step', () => {
     for (const t of ['P', 'Ph', 'Phy', 'Phys']) store().updateCellPlan(D, P, { text: t });
@@ -628,11 +643,132 @@ describe('Report 34: damaged plans', () => {
     expect(out.uiPreferences.coverTheme).toBeTruthy();
   });
 
+  it('keeps a damaged Not placed lesson that still has words or a unit (report 36)', () => {
+    const ws = workspace();
+    const cls = Object.values(parts(ws).courses).find((c) => c.category === 'class')!.id;
+    (parts(ws) as unknown as { unplaced: unknown }).unplaced = [
+      { id: 'a', courseId: cls, plan: { text: 'Good lesson', ink: 'blue' } },
+      { id: 'b', courseId: cls, plan: { unit: { id: 'u', lesson: 2 }, ink: 'pencil' }, wasKey: '2026-12-01__P1' },
+      { plan: { text: 'No class' } },
+      { id: 'c', courseId: cls, plan: { text: ' ' } },
+    ];
+    const out = parts(normaliseWorkspace(ws)!).unplaced!;
+    expect(out.map((u) => [u.plan.text, u.plan.ink, u.wasKey])).toEqual([['Good lesson', 'blue', ''], ['', 'pencil', '2026-12-01__P1'], ['No class', 'pencil', '']]);
+    expect(out[1].plan.unit?.lesson).toBe(2);
+    expect(out.every((u) => u.id && parts(ws).courses[u.courseId])).toBe(true);
+  });
+
   it('leaves an undamaged timetable untouched, and treats missing classes as unreadable', () => {
     const ws = workspace();
     const before = structuredClone(ws);
     expect(parts(normaliseWorkspace(ws)!).cellPlans).toEqual(parts(before).cellPlans);
     delete (parts(ws) as Partial<AcademicYearBinder>).courses;
     expect(normaliseWorkspace(ws)).toBeNull();
+  });
+});
+
+describe('a page that closes before its save finishes (Safari’s engine)', () => {
+  const kept = new Map<string, string>();
+  beforeEach(() => {
+    kept.clear();
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return kept.size;
+      },
+      key: (i: number) => [...kept.keys()][i] ?? null,
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: (k: string, v: string) => void kept.set(k, v),
+      removeItem: (k: string) => void kept.delete(k),
+    });
+    return () => vi.unstubAllGlobals();
+  });
+  /** Types and closes: the ordinary save never lands, as when Safari's engine drops it. */
+  const typeAndClose = async (words: string) => {
+    store().updateCellPlan(D, P, { text: words });
+    failWrites = IDB_KEY;
+    await store().flushPersist(true);
+    failWrites = false;
+  };
+  const reopen = async () => {
+    __resetPersistForTests();
+    usePlannerStore.setState({ ...initial, hydrated: false, workspace: createInitialWorkspace() }, true);
+    await store().hydrate();
+  };
+
+  it('opens with the last words, saves them and clears the closing copy', async () => {
+    store().updateCellPlan(D, P, { text: 'Saved' });
+    await store().flushPersist();
+    await typeAndClose('Saved, then the last words');
+    expect(kept.size).toBe(1);
+    await reopen();
+    expect(text(KEY)).toBe('Saved, then the last words');
+    expect((db.get(IDB_KEY) as PlannerWorkspace).updatedAt).toBe(store().workspace.updatedAt);
+    expect(store().hasUnsavedEdits()).toBe(false);
+    expect(kept.size).toBe(0);
+  });
+
+  it('works for the very first edit in a new browser', async () => {
+    await typeAndClose('First words');
+    await reopen();
+    expect(text(KEY)).toBe('First words');
+    expect(db.has(IDB_KEY)).toBe(true);
+  });
+
+  it('leaves no copy behind when the closing save does finish', async () => {
+    store().updateCellPlan(D, P, { text: 'Fine' });
+    await store().flushPersist(true);
+    expect(kept.size).toBe(0);
+    expect(db.has(IDB_KEY)).toBe(true);
+  });
+
+  it('keeps the words in Saved versions when another tab has saved since', async () => {
+    store().updateCellPlan(D, P, { text: 'Start' });
+    await store().flushPersist();
+    await typeAndClose('Closing tab');
+    const other = structuredClone(db.get(IDB_KEY)) as PlannerWorkspace;
+    other.binders[other.activeBinderId].cellPlans[KEY].text = 'Other tab';
+    other.updatedAt = editStamp(store().workspace.updatedAt);
+    db.set(IDB_KEY, other);
+    await reopen();
+    expect(text(KEY)).toBe('Other tab');
+    const [v] = await listVersions();
+    const back = (await readVersion(v, null)) as PlannerWorkspace;
+    expect(back.binders[back.activeBinderId].cellPlans[KEY].text).toBe('Closing tab');
+    expect(kept.size).toBe(0);
+  });
+
+  it('never leaves plans unlocked while the passphrase lock is on', async () => {
+    await store().enableLocalLock('secret1');
+    await typeAndClose('Private');
+    expect(kept.size).toBe(0);
+  });
+
+  it('holds the words for unlocking when another tab turned the lock on', async () => {
+    store().updateCellPlan(D, P, { text: 'Start' });
+    await store().flushPersist();
+    const locked = await encryptJSON(db.get(IDB_KEY), 'secret1');
+    await typeAndClose('Before the lock');
+    db.set(IDB_KEY, locked);
+    await reopen();
+    expect(store().locked).toBe(true);
+    expect(store().heldUnsaved).toBe(true);
+    expect(kept.size).toBe(0);
+    expect(await store().unlockWithPassphrase('secret1')).toBe(true);
+    const all = await Promise.all((await listVersions()).map((v) => readVersion(v, 'secret1')));
+    expect(JSON.stringify(all)).toContain('Before the lock');
+  });
+
+  it('saves at least every second while someone types without a pause', async () => {
+    vi.useFakeTimers();
+    try {
+      for (let i = 0; i < 12; i++) {
+        store().updateCellPlan(D, P, { text: `Typing ${i}` });
+        await vi.advanceTimersByTimeAsync(100);
+      }
+      const saved = db.get(IDB_KEY) as PlannerWorkspace;
+      expect(saved.binders[saved.activeBinderId].cellPlans[KEY].text).toMatch(/^Typing/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

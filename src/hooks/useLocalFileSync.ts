@@ -25,6 +25,7 @@ import {
   rememberSyncBase,
   fileIsThisCopy,
   fileUnchangedSince,
+  fileCopyNow,
   rememberHandle,
   SyncFileLockedError,
   writeSyncFile,
@@ -327,6 +328,13 @@ export function useLocalFileSync(): FileSyncControls {
     }
   }, [enterConflict, fail, noteSnap, writeNow]);
 
+  /** A check or load of the file is over: save edits made meanwhile, which found the file busy or not ready yet. */
+  const doneWithFile = useCallback(() => {
+    busyRef.current = false;
+    pendingRef.current = false;
+    void saveNow(); // does nothing when there is nothing new
+  }, [saveNow]);
+
   /** Bring file and browser in step, newest copy wins. Used on app open and after reconnecting. */
   const reconcile = useCallback(async () => {
     const handle = handleRef.current;
@@ -337,8 +345,8 @@ export function useLocalFileSync(): FileSyncControls {
       const snap = await readSyncFile(handle, passphrase());
       noteSnap(snap);
       knownModifiedRef.current = snap.lastModified;
-      const local = usePlannerStore.getState().workspace;
       const base = await loadSyncBase();
+      const local = usePlannerStore.getState().workspace; // read last: nothing typed while waiting is missed
       const winner = reconcileDecision(local, snap.workspace, base);
       if (winner === 'conflict') {
         // Both changed since they last matched (e.g. edits made while the file was out of reach),
@@ -370,9 +378,9 @@ export function useLocalFileSync(): FileSyncControls {
     } catch (err) {
       fail(err);
     } finally {
-      busyRef.current = false;
+      doneWithFile();
     }
-  }, [applyFileWorkspace, enterConflict, fail, noteSnap, patch, signIfNeeded, writeNow]);
+  }, [applyFileWorkspace, doneWithFile, enterConflict, fail, noteSnap, patch, signIfNeeded, writeNow]);
 
   const adoptHandle = useCallback(
     async (handle: SyncFileHandle) => {
@@ -477,7 +485,7 @@ export function useLocalFileSync(): FileSyncControls {
       } catch (err) {
         fail(err);
       } finally {
-        busyRef.current = false;
+        doneWithFile();
       }
     };
     const onVis = () => void check();
@@ -487,7 +495,7 @@ export function useLocalFileSync(): FileSyncControls {
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('focus', onVis);
     };
-  }, [applyFileWorkspace, enterConflict, fail, noteSnap]);
+  }, [applyFileWorkspace, doneWithFile, enterConflict, fail, noteSnap]);
 
   // Turning the passphrase lock on or off: re-read the file at once (e.g. a file locked on another
   // computer opens as soon as the same lock is on here), instead of waiting for a click on Reconnect.
@@ -745,18 +753,20 @@ export function useLocalFileSync(): FileSyncControls {
   const resolveConflict = useCallback(
     async (keep: 'mine' | 'file') => {
       try {
+        // Another device may have saved again since the question came up: use the file as it is now.
+        const theirs = await fileCopyNow(handleRef.current, passphrase(), state.conflictFileWorkspace);
+        if (theirs.modified !== null) knownModifiedRef.current = theirs.modified;
         if (keep === 'file') {
           // The file is empty or gone: never write this copy when the file's copy was chosen.
-          if (!state.conflictFileWorkspace) throw new DOMException('The sync file is empty or missing.', 'NotFoundError');
+          if (!theirs.workspace) throw new DOMException('The sync file is empty or missing.', 'NotFoundError');
           await keepCopyFirst();
-          applyFileWorkspace(state.conflictFileWorkspace);
+          applyFileWorkspace(theirs.workspace);
           activeRef.current = true;
           patch({ status: 'idle', conflictFileWorkspace: null, error: null });
           await signIfNeeded();
         } else {
           // The file's copy is about to be overwritten: keep it in Saved versions so neither choice loses work.
-          const theirs = state.conflictFileWorkspace;
-          if (theirs && !isUntouchedDemo(theirs)) await saveVersion(theirs, 'before-restore', passphrase());
+          if (theirs.workspace && !isUntouchedDemo(theirs.workspace)) await saveVersion(theirs.workspace, 'before-restore', passphrase());
           await writeNow(); // overwrite the file with this browser's copy
         }
       } catch (err) {

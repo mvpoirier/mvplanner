@@ -526,6 +526,25 @@ export function fileIsThisCopy(
   return fileUnchangedSince(file.workspace, stamp ?? null) && !!file.encrypted === lockedHere;
 }
 
+/**
+ * A conflict can wait for hours while the other device goes on saving: the file's copy as it is now,
+ * or the one first seen (`seen`) when the file is empty or damaged by now.
+ */
+export async function fileCopyNow(
+  handle: SyncFileHandle | null,
+  passphrase: string | null,
+  seen: PlannerWorkspace | null,
+): Promise<{ workspace: PlannerWorkspace | null; modified: number | null }> {
+  if (!handle) return { workspace: seen, modified: null };
+  try {
+    const snap = await readSyncFile(handle, passphrase);
+    return { workspace: snap.workspace ?? seen, modified: snap.lastModified };
+  } catch (err) {
+    if (err instanceof SyntaxError) return { workspace: seen, modified: null };
+    throw err;
+  }
+}
+
 const ts = (iso?: string) => (iso ? Date.parse(iso) || 0 : 0);
 
 /**

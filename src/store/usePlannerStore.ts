@@ -3,14 +3,13 @@
 
 import { forgetTimetableNames } from '../services/deviceNames';
 import { create } from 'zustand';
-import { closingStore, openClosingStore } from './closingStore';
+import { closingStore, dropClosingCopy, keepClosingCopy, openClosingStore, readClosingCopies, removeClosingCopy } from './closingStore';
 import { get as idbGet, set as idbSet } from 'idb-keyval';
 import {
   cellKey,
   type AcademicYearBinder,
   type BinderCoverTheme,
   type CellPlan,
-  type InkTone,
   type NoteFontMode,
   type BindingStyle,
   type PaperSize,
@@ -22,6 +21,7 @@ import {
   DEFAULT_TITLE_LOOK,
   type ClassSeating,
   type PlannerEvent,
+  type UnplacedLesson,
 } from '../types/planner';
 import { createDemoBinder, createInitialWorkspace, DEMO_BINDER_ID, withDemoClassLists } from '../presets/demoBinder';
 import { smartBumpForward, type BumpScope } from '../engine/smartBumpEngine';
@@ -180,7 +180,24 @@ const asText = (x: unknown): string => (typeof x === 'string' ? x : x === undefi
 function repairBinder(b: AcademicYearBinder): AcademicYearBinder {
   const plans = Object.entries(b.cellPlans as Record<string, unknown>);
   const badPlan = (p: unknown) => !isObject(p) || typeof p.text !== 'string';
-  const badUnplaced = (u: unknown) => !isObject(u) || badPlan(u.plan) || typeof u.wasKey !== 'string';
+  // Not placed: anything with words or a unit is kept, with what is missing filled in
+  const badUnplaced = (u: unknown) => !isObject(u) || badPlan(u.plan) || [u.id, u.courseId, u.wasKey].some((x) => typeof x !== 'string');
+  const fixUnplaced = (u: unknown, i: number): UnplacedLesson[] => {
+    if (!badUnplaced(u)) return [u as UnplacedLesson];
+    if (!isObject(u) || !isObject(u.plan)) return [];
+    const plan = { ink: 'pencil', ...u.plan, text: asText(u.plan.text) } as CellPlan;
+    if (!plan.text.trim() && !plan.unit) return [];
+    const unitClass = plan.unit && b.units?.[plan.unit.id]?.courseId;
+    const anyClass = Object.values(b.courses).find((c) => c.category === 'class')?.id;
+    return [
+      {
+        id: asText(u.id) || `up-repaired-${i}`,
+        courseId: asText(u.courseId) || unitClass || anyClass || '',
+        plan,
+        wasKey: asText(u.wasKey),
+      },
+    ];
+  };
   const waiting: unknown = b.unplaced;
   const list: unknown[] = Array.isArray(waiting) ? waiting : isObject(waiting) ? Object.values(waiting) : [];
   const fixPlans = plans.some(([, p]) => badPlan(p));
@@ -192,7 +209,7 @@ function repairBinder(b: AcademicYearBinder): AcademicYearBinder {
       plans.filter(([, p]) => isObject(p)).map(([k, p]) => [k, { ink: 'pencil', ...(p as object), text: asText((p as { text?: unknown }).text) } as CellPlan]),
     );
   }
-  if (fixWaiting) out.unplaced = list.filter((u) => !badUnplaced(u)) as AcademicYearBinder['unplaced'];
+  if (fixWaiting) out.unplaced = list.flatMap(fixUnplaced);
   return out;
 }
 
@@ -264,6 +281,12 @@ function keepThemes(restored: Binders, current: Binders): Binders {
 }
 
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
+/** When the oldest edit still waiting to be saved was made. */
+let waitingSince: number | null = null;
+/** The lesson whose words were just all deleted while typing in it, and how it looked. */
+let emptied: { group: string; look: Pick<CellPlan, 'ink' | 'seqFrom'> } | null = null;
+/** The dirtyRevision in this tab's closing copy, if it has one. */
+let closingRev = 0;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 /** While unreadable data is being kept aside, nothing is written over the main key until it is. */
 let persistBlocked = false;
@@ -364,6 +387,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
   };
 
   const lockThisTab = (envelope: EncryptedEnvelope) => {
+    dropClosingCopy();
     const workspace = createInitialWorkspace();
     forgetKeys();
     myToken = storedToken(envelope);
@@ -419,6 +443,32 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
     });
   };
 
+  /** Edits from a page that closed before its save finished: carry on with them, or keep them in Saved versions. */
+  const takeClosingCopies = async (stored: unknown) => {
+    const token = storedToken(stored);
+    for (const copy of readClosingCopies()) {
+      const ws = normaliseWorkspace(copy.workspace);
+      if (ws && isEncryptedEnvelope(stored)) {
+        // Another tab turned the lock on: hold them until it is unlocked here, never lying about unlocked
+        if (!heldEdits || (ws.updatedAt ?? '') > (heldEdits.updatedAt ?? '')) heldEdits = ws;
+        set({ heldUnsaved: true });
+      } else if (ws && copy.base === token && myToken === token && get().dirtyRevision === savedRev) {
+        // Nobody saved since: these are simply the newest plans. The copy stays until they are saved.
+        set({ workspace: ws, dirtyRevision: get().dirtyRevision + 1, ...todayNav(ws.binders[ws.activeBinderId]) });
+        await get().flushPersist();
+        if (get().hasUnsavedEdits()) continue; // not saved: leave the copy for next time
+      } else if (ws && storedToken(ws) !== token) {
+        try {
+          await saveVersion(ws, 'before-restore', null);
+          get().showToast('A tab closed with changes that weren’t saved here. That copy is in ⚙ Settings → Saved versions.');
+        } catch {
+          continue;
+        }
+      }
+      removeClosingCopy(copy.key);
+    }
+  };
+
   /** Saves to IndexedDB (encrypted when the passphrase lock is on), if there is anything to save. */
   const persistNow = (closing = false): Promise<void> => {
     const save = async () => {
@@ -441,6 +491,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         await idbSet(IDB_KEY, data, closing ? closingStore() : undefined);
         myToken = storedToken(data);
         savedRev = dirtyRevision;
+        if (dirtyRevision >= closingRev) dropClosingCopy(); // not for an earlier save still finishing
         tabs?.postMessage(myToken);
         set({ localSaveStatus: 'saved', lastLocalSavedAt: now(), saveError: null });
       } catch (err) {
@@ -458,10 +509,13 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
   const schedulePersist = () => {
     if (persistTimer) clearTimeout(persistTimer);
     set({ localSaveStatus: 'saving' });
+    // A quarter of a second after the last key, but typing without a pause still saves every second
+    waitingSince ??= Date.now();
     persistTimer = setTimeout(() => {
       persistTimer = null;
+      waitingSince = null;
       void persistNow();
-    }, 250);
+    }, Math.min(250, Math.max(0, waitingSince + 1000 - Date.now())));
   };
 
   /** Applies a workspace change, records it for undo (unless told not to) and saves it. */
@@ -531,6 +585,12 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
         clearTimeout(persistTimer);
         persistTimer = null;
       }
+      waitingSince = null;
+      const st = get();
+      if (closing && st.hydrated && !st.locked && !persistBlocked && !st.lockPassphrase && st.dirtyRevision !== savedRev) {
+        closingRev = st.dirtyRevision;
+        keepClosingCopy(myToken, st.workspace);
+      }
       await persistNow(closing);
     },
 
@@ -550,19 +610,23 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       }
       if (!stored) {
         set({ hydrated: true });
+        await takeClosingCopies(null);
         return;
       }
       if (isEncryptedEnvelope(stored)) {
         myToken = storedToken(stored);
         set({ hydrated: true, locked: true, lockedEnvelope: stored });
+        await takeClosingCopies(stored);
         return;
       }
       const ws = normaliseWorkspace(stored);
       if (ws) {
         loadStored(ws, stored, null);
+        await takeClosingCopies(stored);
         return;
       }
       await openWithoutPlans(stored, null);
+      await takeClosingCopies(stored);
     },
 
     hasUnsavedEdits: () => get().heldUnsaved || (get().hydrated && !get().locked && get().dirtyRevision !== savedRev),
@@ -764,15 +828,22 @@ export const usePlannerStore = create<PlannerState>((set, get) => {
       const binder = editable();
       if (!binder) return;
       const key = cellKey(date, periodId);
-      const existing = binder.cellPlans[key] ?? { text: '', ink: 'pencil' as InkTone };
+      const textOnly = Object.keys(patch).length === 1 && 'text' in patch;
+      const group = textOnly ? `text:${key}` : null;
+      const saved = binder.cellPlans[key];
+      // All the words deleted and new ones typed in one go: still the same lesson, in the same ink
+      const back = !saved && group && emptied?.group === group && get().editGroup === group ? emptied.look : {};
+      const existing: CellPlan = saved ?? { text: '', ink: 'pencil', ...back };
       const updated: CellPlan = { ...existing, ...patch, updatedAt: now() };
       if (updated.text !== existing.text) delete updated.lastYear; // changed words are yours
       const kept = nextCellPlan(updated);
       const nextPlans = { ...binder.cellPlans };
       if (kept) nextPlans[key] = kept;
-      else delete nextPlans[key];
-      const textOnly = Object.keys(patch).length === 1 && 'text' in patch;
-      putBinder({ ...binder, cellPlans: nextPlans }, { group: textOnly ? `text:${key}` : null });
+      else {
+        delete nextPlans[key];
+        if (saved && group) emptied = { group, look: { ink: saved.ink, ...(saved.seqFrom ? { seqFrom: saved.seqFrom } : {}) } };
+      }
+      putBinder({ ...binder, cellPlans: nextPlans }, { group });
     },
 
     endEditGroup: () => set({ editGroup: null }),
@@ -1045,6 +1116,8 @@ if (typeof window !== 'undefined') {
 /** Test helper: lets a test start from a clean store. */
 export function __resetPersistForTests() {
   persistBlocked = false;
+  waitingSince = null;
+  closingRev = 0;
   savedRev = 0;
   myToken = null;
   otherTabSaved = false;

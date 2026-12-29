@@ -48,3 +48,63 @@ export function closingStore(): UseStore | undefined {
     return result;
   };
 }
+
+// ---- A copy that needs no waiting -----------------------------------------------------------------
+// Safari's engine drops a write that a closing page has only just started, even one finished at once
+// as above. localStorage saves before the next line runs, so the plans go there as well, and the next
+// start picks them up. The copy goes again as soon as a normal save succeeds. Never used while the
+// passphrase lock is on: the plans would sit there unlocked.
+
+const COPY_KEY = 'mvplanner-closing.';
+/** One copy per tab, so two tabs closing together keep both. */
+const tabId = Math.random().toString(36).slice(2, 10);
+let keptHere = false;
+
+export interface ClosingCopy {
+  key: string;
+  /** The saved copy these edits were made on (see storedToken in usePlannerStore). */
+  base: string | null;
+  workspace: unknown;
+}
+
+export function keepClosingCopy(base: string | null, workspace: unknown): void {
+  try {
+    localStorage.setItem(COPY_KEY + tabId, JSON.stringify({ base, workspace }));
+    keptHere = true;
+  } catch {
+    /* no room, or storage blocked: the normal closing save still runs */
+  }
+}
+
+/** This tab's edits are saved the normal way now (or must not stay here unlocked). */
+export function dropClosingCopy(): void {
+  if (keptHere) removeClosingCopy(COPY_KEY + tabId);
+  keptHere = false;
+}
+
+export function removeClosingCopy(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/** Copies left by pages that closed before their save finished. */
+export function readClosingCopies(): ClosingCopy[] {
+  const out: ClosingCopy[] = [];
+  try {
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((k): k is string => !!k?.startsWith(COPY_KEY));
+    for (const key of keys) {
+      try {
+        const { base, workspace } = JSON.parse(localStorage.getItem(key) ?? '') as ClosingCopy;
+        out.push({ key, base, workspace });
+      } catch {
+        removeClosingCopy(key); // cut short: nothing to read
+      }
+    }
+  } catch {
+    /* storage blocked */
+  }
+  return out;
+}

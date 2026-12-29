@@ -30,7 +30,7 @@ export function planDayChange(binder: AcademicYearBinder, exceptions: CalendarEx
   if (!changed.length) return nothing;
   const from = changed.map((e) => e.start).sort()[0];
   const move = structuredClone(stay);
-  const { movesByCourse, unplaced } = moveLessonsWithClasses(binder, move, from, now, true);
+  const { movesByCourse, unplaced } = moveLessonsWithClasses(binder, move, from, now);
   const moves = [...movesByCourse]
     .flatMap(([courseId, list]) => list.map((m) => ({ ...m, courseId })))
     .sort((a, b) => a.wasKey.localeCompare(b.wasKey));

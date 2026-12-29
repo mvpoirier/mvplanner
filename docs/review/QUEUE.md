@@ -4,7 +4,7 @@ Statuses: Waiting (version) → Open → In progress (model) → Done (PR #n) �
 
 The builder writes the briefs and adds rows here. Reviewers take the next Open brief from the top (see `REVIEWER.md`). Briefs are numbered in sequence and never renumbered. New briefs start from `TEMPLATE-brief.md`; reports follow `TEMPLATE-report.md`. **Suggested reviewer** says "any" or the capability needed (for example "needs a browser"), not a model.
 
-Finished briefs are in [QUEUE-archive.md](QUEUE-archive.md). Once a row is Checked, the builder moves it there. **Next free brief number: 36.**
+Finished briefs are in [QUEUE-archive.md](QUEUE-archive.md). Once a row is Checked, the builder moves it there. **Next free brief number: 37.**
 
 | # | Brief | Status | Suggested reviewer | Effort | Run with | Notes |
 |---|---|---|---|---|---|---|

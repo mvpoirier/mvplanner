@@ -46,6 +46,24 @@ describe('Edit schedule from a date', () => {
     expect(next.scheduleChanges).toHaveLength(1);
   });
 
+  it('sends a note in a free period to Not placed when a class is given that time (report 36)', () => {
+    const b = setup();
+    const sched = resolveSchedule(b);
+    const free = Object.values(sched.daysByIso)
+      .filter((d) => d.iso >= '2027-01-18' && d.inBinderRange && d.cycleLetter)
+      .flatMap((d) => b.periods.filter((p) => p.kind === 'period').map((p) => ({ d, p })))
+      .find(({ d, p }) => !resolveSlot(b, d, p).courseId && !resolveSlot(b, d, p).exceptionKind)!;
+    const key = `${free.d.iso}__${free.p.id}`;
+    b.cellPlans[key] = { text: 'Free note', ink: 'pencil' };
+    const e = edit(b, free.d.iso);
+    e.cycleGrid[free.d.cycleLetter!] = { ...e.cycleGrid[free.d.cycleLetter!], [free.p.id]: 'PHY12' };
+    const plan = planScheduleChange(b, e);
+    expect(courseAt(plan.next, free.d.iso, free.p.id)).toBe('PHY12');
+    expect(plan.next.cellPlans[key]).toBeUndefined();
+    expect(plan.next.unplaced?.map((u) => [u.courseId, u.plan.text, u.wasKey])).toEqual([['PHY12', 'Free note', key]]);
+    expect(plan.unplaced).toHaveLength(1);
+  });
+
   it('moves a class’s lessons with it, in order, and leaves earlier lessons alone', () => {
     const b = setup();
     const slots = listValidCourseSlots(b, 'PHY10');
