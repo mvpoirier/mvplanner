@@ -1,0 +1,45 @@
+/* Lessons brought across from last year, not checked yet: striped, with Keep and Remove. Screen only:
+   printing builds its own pages from the words alone. */
+.tt-slot.last-year, .ph-card.last-year {
+  background-image: repeating-linear-gradient(45deg, transparent 0 7px, var(--ly-stripe, rgb(255 255 255 / 0.3)) 7px 14px) !important;
+  outline: 2px dashed #475569;
+  outline-offset: -3px;
+}
+html[data-th-dark="1"] :is(.tt-slot, .ph-card).last-year { --ly-stripe: rgb(255 255 255 / 0.06); outline-color: #94a3b8; }
+.last-year .note-line, .last-year .ph-card-note { font-style: italic; }
+
+.ly-tag { display: flex; flex: none; flex-wrap: nowrap; gap: 4px; margin-top: 2px; padding-bottom: 1px; font: 700 10px/1.5 Inter, system-ui, sans-serif; }
+.ly-tag > * { border: 1px solid #64748b; border-radius: 5px; padding: 0 6px; background: #fff; color: #1f2937; white-space: nowrap; }
+.ly-tag > span { background: #475569; border-color: #475569; color: #fff; }
+.ly-tag > button { cursor: pointer; }
+.ly-tag > .ly-keep { background: #166534; border-color: #166534; color: #fff; }
+.ly-tag > button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }
+.ph-card .ly-tag { gap: 8px; margin-top: 8px; font-size: 13px; }
+.ph-card .ly-tag > * { padding: 5px 12px; border-radius: 8px; }
+
+.ly-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 14px;
+  border-radius: 12px;
+  background: #0f172a;
+  color: #fff;
+  font: 600 12.5px Inter, system-ui, sans-serif;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.4);
+  white-space: nowrap;
+}
+.ly-bar button { border: 1px solid #64748b; border-radius: 8px; padding: 5px 10px; background: #1e293b; color: #fff; font: inherit; cursor: pointer; }
+.ly-bar button:hover { background: #334155; }
+.ly-bar.phone { left: 12px; right: 12px; bottom: 80px; transform: none; flex-wrap: wrap; padding: 10px 12px; }
+.ly-bar.phone span { flex: 1 0 100%; }
+.ly-bar.phone button { flex: 1; padding: 8px 4px; }
+/* On the phone the last lesson scrolls clear of the bar, and the bar stays out of Notes and More */
+body:has(.ly-bar.phone) .ph-body { padding-bottom: 120px; }
+body:has(.ph-more, .ph-panel) .ly-bar.phone { display: none; }
+@media print { .ly-bar, .ly-tag { display: none !important; } }

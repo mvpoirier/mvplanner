@@ -8,6 +8,7 @@ export const TOOLBAR_IDS = [
   'privacy',
   'tools',
   'class',
+  'toplan',
   'events',
   'reminders',
   'print',

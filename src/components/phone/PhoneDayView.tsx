@@ -1,6 +1,8 @@
 // Phone view → Day: every lesson of one day, the one happening now outlined with the time left.
 // Empty lessons stay one line; tap any lesson to open the lesson sheet. Swipe sideways to change day.
 
+import { isLastYear } from '../../engine/lastYear';
+import { LastYearTag } from '../LastYear';
 import React, { useMemo, useRef, useState } from 'react';
 import { cellKey, type AcademicYearBinder, type PeriodRow } from '../../types/planner';
 import { noSchoolRows, resolveSlot, type ResolvedDay, type ResolvedWeek } from '../../engine/cycleEngine';
@@ -284,7 +286,7 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                 tabIndex={0}
                 data-cell={key}
                 data-cls={clsCell ? '' : undefined}
-                className={`ph-card${isSelected ? ' selected' : ''}${slot.exceptionKind ? ' exception' : ''}`}
+                className={`ph-card${isSelected ? ' selected' : ''}${slot.exceptionKind ? ' exception' : ''}${!slot.exceptionKind && isLastYear(plan) ? ' last-year' : ''}`}
                 style={style}
                 onClick={() => onOpenLesson(day.iso, p.id)}
                 onContextMenu={longPress(p.id)}
@@ -333,6 +335,7 @@ export const PhoneDayView: React.FC<PhoneDayViewProps> = ({
                     </div>
                   )
                 )}
+                {!slot.exceptionKind && isLastYear(plan) && <LastYearTag cellKey={key} archived={!!binder.archived} />}
                 {(!slot.exceptionKind || !!slot.replacedBy) && overlay(slot.course && themed ? undefined : slot.course?.color)}
               </div>
             </div>

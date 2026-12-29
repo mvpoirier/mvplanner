@@ -59,6 +59,7 @@ export function applyClear(binder: AcademicYearBinder, plan: ClearPlan, o: Clear
   for (const key of plan.keys) {
     const p = { ...cellPlans[key], text: '' };
     delete p.seqFrom;
+    delete p.lastYear;
     if (o.units) delete p.unit;
     if (!p.unit) delete cellPlans[key];
     else cellPlans[key] = p;
@@ -79,7 +80,8 @@ export function applyClear(binder: AcademicYearBinder, plan: ClearPlan, o: Clear
  */
 export function nextCellPlan(updated: CellPlan): CellPlan | null {
   if (updated.text.trim() !== '') return updated;
-  const { seqFrom: _drop, ...rest } = updated;
+  const { seqFrom: _drop, lastYear: _mark, ...rest } = updated;
+  void [_drop, _mark];
   if (!rest.unit && !rest.circled && !rest.star && !rest.strike && !rest.seq) return null;
   return rest;
 }

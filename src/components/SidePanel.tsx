@@ -36,7 +36,7 @@ import { usePlannerStore } from '../store/usePlannerStore';
 import { downloadBackup } from '../services/backup';
 import { readBackupReminder, setBackupReminder } from '../services/backupReminder';
 
-export type PanelTool = 'class' | 'schedule' | 'versions' | 'clear' | 'demo' | 'delete' | 'tools' | 'startup';
+export type PanelTool = 'class' | 'toplan' | 'lastyear' | 'schedule' | 'versions' | 'clear' | 'demo' | 'delete' | 'tools' | 'startup';
 
 const BINDINGS: { id: BindingStyle; label: string; title: string }[] = [
   { id: 'notebook', label: 'Notebook', title: 'Stitched notebook, no rings' },
@@ -566,6 +566,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             </button>
             {([
               ['class', 'Class View…', 'Every lesson for one class, with unit progress (C)', 'text-slate-800'],
+              ['toplan', 'To plan…', 'Lessons with no plan yet, for the next two weeks', 'text-slate-800'],
               ['schedule', 'Edit schedule…', 'Change which class is in which period from a date onward (S)', 'text-slate-800'],
             ] as const).map(([id, label, title, color]) => (
               <button
@@ -631,6 +632,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             </button>
 
             {([
+              ['lastyear', 'Bring last year’s lessons across…', 'Put a class’s lessons from another timetable into this one', 'text-slate-800'],
               ['clear', 'Clear lessons…', 'Clear lesson text for a week, month, term or dates', 'text-red-700'],
             ] as const).map(([id, label, title, color]) => (
               <button
