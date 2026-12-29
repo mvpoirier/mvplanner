@@ -10,6 +10,10 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.39.0] — 2026-12-29
+### Added
+- **Same course, two classes.** Put two classes side by side to see which lessons the second one is missing, and copy them across one at a time or all together. Copies go into that class's empty lessons, in course order; words already written are never changed. A copy still counts as the same lesson after you reword, bump or drag it. It is in ⚙ Settings → Timetable, Class View and phone → More.
+
 ## [1.38.2] — 2026-12-29
 ### Fixed
 - **Class View never puts old words back.** A lesson left open there could write its old words over newer ones from another tab or your sync file. The same is fixed for an open note.
