@@ -39,6 +39,8 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 31 | [brief-31-notes-data-audit.md](brief-31-notes-data-audit.md) | Checked (PR #137) | Non-Claude preferred | High | Neon High | All 6 findings confirmed. To-do order and wording fixed in v1.34.3; week placement, notes outside the year in exports, version counts and the search date fixed in v1.34.4 |
 | 32 | [brief-32-plan-loss-audit.md](brief-32-plan-loss-audit.md) | Checked (PR #153) | Gemini Required | High | Neon High | Can saved plans still be lost? All 11 findings confirmed: 6 Must fix fixed in v1.37.1, the rest in v1.37.2 except a one-step Change Passphrase button (an idea). See [check](check-32-plan-loss.md) |
 | 33 | [brief-33-playtest-v1351.md](brief-33-playtest-v1351.md) | Checked (PR #148) | needs a browser with print preview (phone emulation helps) | Medium | Opus Medium | Exports, calendar import, schedule warnings, print quick picks, cloning, backup reminder and the review 30 fixes. No Must fix; 14 Should fix and 3 Ideas, all confirmed and fixed in v1.35.2 |
+| 34 | [brief-34-data-safety-v1360-v1380.md](brief-34-data-safety-v1360-v1380.md) | Open | Non-Claude preferred | High | Neon High | Days off, offline copy, lock and tab fixes, last year's lessons. Checks Claude's own code |
+| 35 | [brief-35-playtest-v1380.md](brief-35-playtest-v1380.md) | Open | needs a browser (phone emulation helps) | High | Neon High · Opus Medium | To plan and Bring last year's lessons across |
 
 Briefs 04 to 07 were written for v1.11.0 and reviewed at v1.16.0. All of 04–10 were code reads (the reviewer had no browser), so a hands-on playtest is still to do.
 
