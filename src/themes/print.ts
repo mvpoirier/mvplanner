@@ -67,9 +67,14 @@ export const PRINT_THEME_CSS = `
   [data-themed] [data-cls] .ink-red { color: var(--cls-ink-red); }
   [data-themed][data-th-class="bar"] [data-cls] { box-shadow: inset 3px 0 0 var(--cls-accent); }
   [data-themed][data-th-class="outline"] [data-cls] { box-shadow: inset 0 0 0 1.6px var(--cls-accent); }
-  [data-themed][data-th-class="tint"] [data-cls] .course-tag, [data-themed][data-th-class="tint"] .div-cell[data-cls] { color: var(--cls-accent); }
+  [data-themed][data-th-class="tint"] [data-cls] .course-tag, [data-themed][data-th-class="tint"] .div-cell[data-cls] { color: var(--cls-ink, var(--cls-accent)); }
   [data-themed][data-th-class="highlight"] [data-cls] { box-shadow: inset 2.5px 0 0 var(--cls-accent); }
   [data-themed][data-th-class="highlight"] [data-cls] .course-tag { align-self: flex-start; padding: 0 3px; background: linear-gradient(transparent 35%, var(--cls-base) 35%, var(--cls-base) 90%, transparent 90%); }
   [data-themed][data-th-class="tape"] [data-cls] .course-tag { align-self: flex-start; padding: 0 8px; background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--cls-base) 85%, transparent) 0 5px, color-mix(in srgb, var(--cls-base) 55%, transparent) 5px 10px); }
+  /* Dark pages: dark writing on the pieces that stay pale (holiday yellow, cancelled lessons, highlights, unit tags) */
+  [data-themed][data-th-dark="1"] .pt-pale, [data-themed][data-th-dark="1"] .note-mark, [data-themed][data-th-dark="1"] .seq { color: #111827; }
+  [data-themed][data-th-dark="1"] .pt-pale .ink-pencil { color: #1f2937; }
+  [data-themed][data-th-dark="1"] .pt-pale .ink-blue { color: #1648a8; }
+  [data-themed][data-th-dark="1"] .pt-pale .ink-red { color: #c02323; }
   [data-themed][data-th-class="wash"] [data-cls] { background: radial-gradient(ellipse 70% 60% at 40% 45%, color-mix(in srgb, var(--cls-wash) 80%, transparent), color-mix(in srgb, var(--cls-wash) 30%, transparent) 60%, transparent 85%); }
 `;

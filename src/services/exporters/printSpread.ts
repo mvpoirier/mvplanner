@@ -216,7 +216,9 @@ function renderPrintTable(
           }
 
           if (style.cls && theme) return `<td class="slot-td"${clsAttrs(style.cls, theme)}>${inner}</td>`;
-          return `<td class="slot-td" style="${bgStyle}">${inner}</td>`;
+          // Holiday yellow and the cancelled-lesson stripes stay pale on dark pages too
+          const pale = style.striped || style.bg === '#f6df00' ? ' pt-pale' : '';
+          return `<td class="slot-td${pale}" style="${bgStyle}">${inner}</td>`;
         })
         .join('');
 
