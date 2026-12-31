@@ -10,6 +10,11 @@ All notable changes to MVPlanner. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [1.40.1] — 2026-12-31
+### Fixed
+- **Printed class codes and duty labels** on Chalkboard, Sunset, Blueprint and Retro Terminal could be hard to read (yellow duty writing on yellow). They now print in the same shade as on screen.
+- **Dark themes printed "As on screen":** holiday names, crossed-out class codes, highlighted words and unit tags such as 1/3 were nearly invisible on their pale backgrounds. They now print in dark writing.
+
 ## [1.40.0] — 2026-12-29
 ### Added
 - **Text size** in ⚙ Settings → Look: *Normal* or *Large*. Large makes the timetable's words about a quarter bigger, and the notes a little bigger. It is kept on each computer, not synced.

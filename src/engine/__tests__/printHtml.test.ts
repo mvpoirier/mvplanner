@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDemoBinder } from '../../presets/demoBinder';
+import { createNist2026Binder } from '../../presets/nist2026_2027';
+import { BUILT_IN_THEMES } from '../../themes/builtins';
 import { buildPrintSpreadHTML } from '../../services/exporters/printSpread';
 import { extractPrintParts, printFileName } from '../../services/exporters/printHtml';
 
@@ -46,5 +48,20 @@ describe('double-sided binder print order', () => {
     const html = buildPrintSpreadHTML(createDemoBinder(), 11, 12, { paperSize: 'A4', noteFont: 'sans', blankMode: false });
     const pages = [...html.matchAll(/<section class="print-page (blank|verso|recto)"/g)].map((m) => m[1]);
     expect(pages).toEqual(['blank', 'verso', 'recto', 'verso', 'recto']);
+  });
+});
+
+describe('themed print stays readable', () => {
+  const theme = BUILT_IN_THEMES.find((t) => t.id === 'midnight')!;
+  const binder = createNist2026Binder();
+  const html = buildPrintSpreadHTML(binder, 0, 3, { paperSize: 'A4', noteFont: 'sans', blankMode: false, theme, look: { look: 'screen', backgrounds: true, fonts: true, strength: 'normal' } });
+
+  it('marks the pale holiday cells so dark pages write on them in dark ink', () => {
+    expect(html).toContain('slot-td pt-pale');
+    expect(html).toContain('[data-themed][data-th-dark="1"] .pt-pale');
+  });
+
+  it('prints class codes in the screen shade on tint themes', () => {
+    expect(html).toContain('.div-cell[data-cls] { color: var(--cls-ink, var(--cls-accent)); }');
   });
 });
