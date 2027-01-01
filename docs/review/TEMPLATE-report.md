@@ -5,6 +5,7 @@
 - **Brief:** [brief-NN-<short-name>.md](brief-NN-<short-name>.md)
 - **Model:** <name and version> · **Effort:** <thinking level> · **Date:** YYYY-MM-DD
 - **Version reviewed:** <version, commit or live site>
+- **Releases covered:** <the releases you looked at, such as 1.2.0 to 1.2.4, or none> · **Parts looked at:** <a few words, such as saving and printing>
 - <If you are a Claude model on a Non-Claude preferred brief: **not independent**>
 
 ## What I Checked
