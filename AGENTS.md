@@ -47,10 +47,13 @@ The Claude artifact / Mac app build is `npm run build:app` (output in `dist-app/
 
 ## Saving Tokens
 
-Mike's weekly Claude limit is shared by every repo (Mike, 10 Dec 2026):
-- Routine work (queue checks, small fixes, bank or data updates, docs) runs on Sonnet at medium effort; usage log lines and small doc edits at low. Tricky bugs start on Sonnet at medium, then Opus at medium if stuck; say when a task needed Opus. Design work uses Opus at medium, not Fable, unless Mike asks. Names without a number mean the latest version (Mike, 22 Dec 2026).
+Mike is on the $20 Pro plan, and its limit is shared by every repo (Mike, 2 Jan 2027):
+- Build on Sonnet at medium effort; usage log lines and small doc edits at low; tiny chores on Haiku. No extra high or max unless Mike asks. Names without a number mean the latest version.
+- Offer Opus only for: the plan and hardest core of a new 3D feature, sim or big design (Sonnet does the rest); a bug Sonnet has failed twice; changes to saved data, sign-in or database rules; final checks on hard physics questions. Ask first, and say when a task used Opus. No Fable: Pro bills it as extra.
+- Gemini does the reviews. Claude reviews only when Mike asks for that review.
+- One thread at a time, small fixes together, no overnight audits or big review rounds unless Mike asks.
 - Never read a big built or data file whole (over about 20 KB, such as a built page or JSON data): use `grep`, `head` or a line range.
-- Start a fresh thread after two or three releases, or once a thread gets long, with a short hand-off note.
+- Start a fresh thread after a break, after two or three releases, or once a thread gets long, with a short hand-off note.
 
 ## Usage Log
 

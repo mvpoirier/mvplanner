@@ -7,6 +7,7 @@
 - **Never change product code, config or content**, even when the fix looks obvious. Describe the fix instead. Don't edit `src/`, `index.html`, `package.json`, `.github/` or any other file outside `docs/review/` and `docs/ideas/`.
 - **Write only in `docs/review/`** (reports and the queue row) **and `docs/ideas/`** (ideas and mock-ups).
 - A brief whose Suggested reviewer is **Gemini Required** is critical and needs an independent check: if you are a Claude model, skip it unless Mike says otherwise. A **Non-Claude preferred** brief checks Claude's own work but isn't critical: a Claude reviewer may take it, and writes "not independent" at the top of the report.
+- Claude reviews a brief only when Mike asks for it; Gemini does all the others (Mike, 2 Jan 2027: Pro plan).
 - Never read, paste, store or ask for passwords, tokens, keys or access codes.
 
 ## How to Work
