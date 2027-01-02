@@ -1,4 +1,10 @@
-<!-- Builder pull request? Delete the checklist below and describe every change and what still needs checking. -->
+<!-- Builder pull request? Delete the checklist below and describe every change and what still needs checking. Keep Fix Proof only if it fixes a bug. -->
+
+### Fix Proof (Builder, Bug Fixes Only)
+
+- **Bug:** …
+- **Test:** name · **Without the fix:** failed with "…" · **With the fix:** passed
+- **No test possible?** Why, and what you saw before and after
 
 ### Reviewer PR checklist
 
