@@ -27,6 +27,8 @@ npm run dev       # local dev server
 ```
 The Claude artifact / Mac app build is `npm run build:app` (output in `dist-app/`).
 
+**Prove every bug fix.** Add a test for the bug. Run it without the fix and see it fail because of that bug, not because of a crash or a typo. Then run it with the fix and see it pass. With several fixes, take them out one at a time. Record both results under **Fix Proof** in the pull request. If a test can't show the bug, write why, and how you saw the bug before the fix and saw it gone after.
+
 ## Mike's Hard Rules
 
 - **Ask first, then wait for "go".** Before changing code, content, config, the repo or anything published: summarise the plan, ask for any last feedback, and start only after Mike says "start" or "go". Reading, research and review notes need no "go".
